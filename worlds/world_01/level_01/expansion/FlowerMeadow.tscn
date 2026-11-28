@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://collectibles/GoldenCarrot.tscn" id="GoldenCarrot"]
 [ext_resource type="PackedScene" path="res://worlds/world_01/level_01/expansion/FloatingPlatform.tscn" id="FloatingPlatform"]
 [ext_resource type="Script" path="res://worlds/world_01/level_01/expansion/flower_bed.gd" id="flower_bed"]
 [ext_resource type="PackedScene" path="res://environment/Rosette.glb" id="Rosette"]
@@ -389,3 +390,9 @@ scale = Vector3(15, 4.25, 1)
 cast_shadow = 0
 visibility_range_end = 59.0
 visibility_range_end_margin = 5.0
+
+
+[node name="GoldenCarrot" parent="." instance=ExtResource("GoldenCarrot")]
+position = Vector3(89.35, 5.76, 0)
+power = &"ima_cristal"
+persistent_id = "meadow_carrot"
