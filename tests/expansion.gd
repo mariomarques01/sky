@@ -246,6 +246,7 @@ func test_new_sections() -> void:
 	# Leave enough runway for an unshortened jump over the crate.
 	check(await run_to(177.55, 90) and await stomp(corridor.get_node("SurpriseCrate")),
 		"caixa do corredor libera a passagem e entrega o prêmio")
+	check(player.health.crystal_guard, "caixa do corredor entrega a Casca de Cristal")
 	check(await run_to(187.95, 150) and player.is_on_floor(), "corredor se conecta à trilha final a pé")
 
 func reach_cannon(trail: Node3D) -> bool:
@@ -326,6 +327,9 @@ func test_final_trail(hud: Node, lookout_time: float) -> void:
 	check(Game.complete, "cristal do Guardião conclui a fase")
 	var seconds := floori(Game.run_time)
 	var displayed_time := "Tempo · %02d:%02d" % [seconds / 60, seconds % 60]
+	check(Game.treasure_progress() == "8/9" and hud.treasure_label.text == "Tesouros · 8/9",
+		"HUD conta oito dos nove tesouros únicos da fase")
+	check("Tesouros · 8/9" in hud.result.text, "resultado mostra total de tesouros")
 	check(hud.result.is_visible_in_tree() and displayed_time in hud.result.text
 		and ("Moedas · %d" % Game.counts[1]) in hud.result.text, "resultado exibe tempo e moedas da partida")
 	var previous_split := 0.0
@@ -352,6 +356,31 @@ func test_cascade_recovery() -> void:
 	check(await run_to(142.0, 90) and checkpoint_is_current(ruins.get_node("CascadeCheckpoint")),
 		"rota de recuperação alcança o checkpoint das cascatas")
 
+func test_optional_feather() -> void:
+	var walk := expansion.get_node("WindWalk")
+	player.reset_moves()
+	player.position = Vector3(108.55, 3.16, 0)
+	player.velocity = Vector3.ZERO
+	await frames(10)
+	check(await jump_to(walk.get_node("FeatherShelf"), true, false, 42),
+		"rota opcional leva à prateleira da Pluma")
+	var crate := walk.get_node_or_null("FeatherCrate") as StaticBody3D
+	if is_instance_valid(crate):
+		check(await run_to(109.78, 65), "alcança a caixa opcional de lado")
+		Input.action_press("right")
+		Input.action_press("touch_attack")
+		await frames(2)
+		Input.action_release("touch_attack")
+		Input.action_release("right")
+		await frames(20)
+		if not is_instance_valid(crate):
+			await run_to(110.55, 60)
+		await frames(12)
+	check(player.wind_feather_time > 0.0, "caixa opcional entrega a Pluma de Vento")
+	var hud := world.get_node("CanvasLayer")
+	check(hud.feather_icon.is_visible_in_tree() and hud.feather_timer.text.ends_with(" s"),
+		"HUD exibe o ícone e o tempo restante da Pluma")
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	world.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -359,6 +388,7 @@ func _ready() -> void:
 	# Start at the end of the original continuously tested route.
 	player.position = Vector3(20.8, 1.85, 0)
 	await frames(18)
+	check(Game.treasure_progress() == "0/9", "fase nova exibe zero de nove tesouros")
 	var crossing: Node3D = expansion.get_node("IslandCrossing")
 	for island in ["FirstIsland", "LowIsland", "Ferry", "HighIsland"]:
 		if not await jump_to(crossing.get_node(island)):
@@ -440,12 +470,16 @@ func _ready() -> void:
 	check(world.get_node("Expansion/FlowerMeadow").has_node("EntryCrate"), "caixas comuns voltam em nova partida")
 	for treasure_path in ["WindWalk/WindTreasure", "CascadeRuins/CascadeTreasure", "SpikeCorridor/CorridorTreasure"]:
 		check(not world.get_node("Expansion").has_node(treasure_path), "tesouro da expansão não reaparece: " + treasure_path)
+	check(Game.treasure_progress() == "8/9", "contador mantém tesouros do save ao reiniciar")
+	check(player.wind_feather_time == 0.0 and not player.health.crystal_guard,
+		"itens temporários não passam para a nova partida")
 	await test_cascade_recovery()
 	player.position = Vector3(223.2, 3.91, 0)
 	await frames(6)
 	var fresh_boss := world.get_node("Expansion/LookoutTrail/Guardian")
 	check(fresh_boss.active and fresh_boss.health == 3 and not Game.complete and Game.counts[2] == 0,
 		"nova partida disponibiliza outra luta sem conceder a vitória")
+	await test_optional_feather()
 	get_tree().paused = false
 	Audio.stop_all()
 	await get_tree().create_timer(.5).timeout

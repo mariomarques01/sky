@@ -10,6 +10,9 @@
 
 [ext_resource type="PackedScene" path="res://worlds/world_01/level_01/expansion/Checkpoint.tscn" id="Checkpoint"]
 
+[ext_resource type="PackedScene" path="res://worlds/world_01/level_01/expansion/SurpriseCrate.tscn" id="Crate"]
+[ext_resource type="PackedScene" path="res://collectibles/items/WindFeather.tscn" id="WindFeather"]
+
 [sub_resource type="BoxShape3D" id="IntroWind"]
 size = Vector3(3.3, 2.8, 2.6)
 
@@ -56,6 +59,14 @@ position = Vector3(123.8, 3.8, 0)
 [node name="CloudNook" parent="." instance=ExtResource("Island")]
 position = Vector3(121.7, 5.46, 0)
 dimensions = Vector3(1.85, 0.88, 3.5)
+
+[node name="FeatherShelf" parent="." instance=ExtResource("Island")]
+position = Vector3(110, 6.45, 0)
+dimensions = Vector3(2.1, 0.85, 2.6)
+
+[node name="FeatherCrate" parent="." instance=ExtResource("Crate")]
+position = Vector3(110.55, 6.45, 0)
+prize = ExtResource("WindFeather")
 
 [node name="IntroGust" type="Area3D" parent="." groups=["movement_wind"]]
 position = Vector3(111.9, 4.1, 0)

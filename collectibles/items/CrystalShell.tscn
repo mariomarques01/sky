@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://collectibles/items/item.gd" id="Item"]
+[ext_resource type="Texture2D" path="res://collectibles/items/crystal_shell.svg" id="Icon"]
+
+[sub_resource type="SphereShape3D" id="Pickup"]
+radius = 0.44
+
+[node name="CrystalShell" type="Area3D"]
+collision_layer = 0
+monitorable = false
+script = ExtResource("Item")
+effect = 1
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+shape = SubResource("Pickup")
+
+[node name="Visual" type="Sprite3D" parent="."]
+texture = ExtResource("Icon")
+pixel_size = 0.014
+billboard = 1
+shaded = false

@@ -1,5 +1,22 @@
 # Relatório de validação
 
+## Itens, barris e tesouros
+
+A caixa opcional acima do degrau do Caminho dos Ventos entrega a Pluma
+de Vento. Segurar salto durante a queda limita a descida a 2,5 unidades/s
+por seis segundos, ou a 1,15 em uma corrente. A caixa do Corredor entrega
+a Casca de Cristal, que absorve um golpe. Os itens têm ícones próprios
+e sons sintetizados, assim como o bônus de raspão no barril.
+
+`movement` cobre a coleta dos dois itens, o fim do planeio, a sustentação
+extra na corrente e a perda do escudo após um golpe. `enemies` verifica
+que o segundo salto limpo sobre o mesmo barril rende zero cristais
+adicionais e que a Pedra Rolante acionada por soco quebra uma caixa e
+derrota uma patrulha. `expansion` chega à Caixa da Pluma pelo salto duplo,
+confere a recompensa das duas caixas e verifica o HUD e o resultado.
+O denominador conta os nove tesouros únicos da fase, incluindo o baú
+e os prêmios já coletados no save.
+
 ## Câmera, salvamento e consultas do jogador
 
 O teste de salto em solo plano espera a câmera estabilizar e mede todo o

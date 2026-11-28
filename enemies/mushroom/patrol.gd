@@ -107,3 +107,6 @@ func emit_defeat_particles() -> void:
 	spores.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	spores.position = get_parent().to_local(visual.global_position + Vector3.UP * .35)
 	get_parent().add_child(spores)
+
+func take_rolling_stone_hit(stone: CharacterBody3D) -> void:
+	defeat(stone, false)
