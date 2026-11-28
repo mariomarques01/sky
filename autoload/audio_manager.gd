@@ -48,6 +48,14 @@ func _ready() -> void:
 		for stream in EFFECTS.values():
 			_register_sample(stream)
 		supports_haptics = JavaScriptBridge.eval("typeof navigator.vibrate === 'function'") == true
+	else:
+		var warmup := AudioStreamPlayer.new()
+		warmup.bus = SFX_BUS
+		warmup.volume_linear = 0.0
+		warmup.stream = EFFECTS[&"checkpoint"]
+		add_child(warmup)
+		warmup.finished.connect(warmup.queue_free)
+		warmup.play()
 
 func _register_sample(stream: AudioStream) -> void:
 	if OS.has_feature("web") and stream and not AudioServer.is_stream_registered_as_sample(stream):

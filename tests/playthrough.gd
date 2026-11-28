@@ -265,7 +265,11 @@ func _ready() -> void:
 	check(player.position.x>10 and player.position.y>0,"travessia da ponte curva")
 	await frames(22)
 	check(Game.counts[0]>0,"Area3D de coleta")
-	check(Game.checkpoint.x>0,"checkpoint")
+	var beacon := world.get_node("Gameplay/Checkpoints/Beacon") as Area3D
+	check(beacon.get("activated") and Game.checkpoint.is_equal_approx(Vector3(10.6, .8, 0))
+		and hud.notice.is_visible_in_tree(), "primeiro checkpoint mantém respawn e exibe o aviso")
+	check(beacon.get_node("Flame").scale.is_equal_approx(beacon.get("activated_flame_scale")),
+		"chama chega à escala final do checkpoint")
 	player.position.y=-9
 	await frames(32)
 	check(absf(player.position.x-Game.checkpoint.x)<.2 and Game.health==3,"respawn no checkpoint")

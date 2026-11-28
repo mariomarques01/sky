@@ -10,6 +10,7 @@ radius = 0.67
 
 [node name="Checkpoint" type="Area3D"]
 script = ExtResource("checkpoint")
+activated_flame_scale = Vector3(1.162, 1.162, 1.162)
 
 [node name="Collision" type="CollisionShape3D" parent="."]
 shape = SubResource("CollisionShape")

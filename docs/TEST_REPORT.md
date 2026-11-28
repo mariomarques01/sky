@@ -24,6 +24,28 @@ variaram entre as execuções, e a travada relatada no aparelho ainda precisa
 de validação em hardware móvel. `tests/movement.tscn` confirma que os pousos
 sobre as caixas quebram e quicam sem hit-stop.
 
+## Ativação de checkpoint
+
+Na mesma medição, após as duas quebras o jogador entrou pela primeira vez
+em uma instância de `Checkpoint.tscn`. A ativação e o aviso ocorreram no
+quadro 242. O tempo de `_activate()` inclui a emissão do sinal e a chamada
+síncrona a `show_checkpoint()`.
+
+| Medida | Antes | Depois |
+| --- | ---: | ---: |
+| CPU em `_activate()` | 140 µs | 174 µs |
+| CPU em `show_checkpoint()` | 43 µs | 44 µs |
+| Quadros 241–244 (ms) | 117,65 · 121,89 · 123,53 · 113,38 | 121,87 · 119,98 · 127,36 · 128,90 |
+
+O aviso é preparado com a fonte de 38 px e contorno de 5 px durante dois
+quadros transparentes. A chama é renderizada fora da câmera durante o
+carregamento e o áudio é preparado na inicialização. O tween de 150 ms
+leva a chama a uma escala final explícita. `tests/playthrough.tscn`
+confirma o aviso, a escala final e o respawn do primeiro checkpoint da
+ponte. Esta medição por software não mostrou redução no tempo de quadro
+do checkpoint. O áudio Dummy e o renderizador por software deixam em
+aberto o efeito dessas mudanças no aparelho.
+
 ## Áudio e resposta ao impacto
 
 `tests/playthrough.tscn` verifica a expansão do pool sem cortes, os buses, o

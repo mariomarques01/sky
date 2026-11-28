@@ -1,4 +1,5 @@
 [gd_scene format=3]
+[ext_resource type="Script" path="res://worlds/world_01/level_01/expansion/checkpoint.gd" id="CheckpointScript"]
 [ext_resource type="Shader" path="res://shaders/water.gdshader" id="e0"]
 [ext_resource type="Shader" path="res://shaders/cloud.gdshader" id="e1"]
 [ext_resource type="Shader" path="res://shaders/vegetation.gdshader" id="e2"]
@@ -1211,6 +1212,10 @@ position = Vector3(14,0.65,0)
 [node name="Beacon" type="Area3D" parent="Gameplay/Checkpoints"]
 position = Vector3(11,0.95,0)
 rotation = Vector3(0,0,0)
+script = ExtResource("CheckpointScript")
+respawn_offset = Vector3(-0.4, -0.15, 0)
+activated_flame_scale = Vector3(0.672, 0.91, 0.672)
+initial_only = true
 [node name="Collision" type="CollisionShape3D" parent="Gameplay/Checkpoints/Beacon"]
 shape = SubResource("shape44")
 [node name="Flame"  parent="Gameplay/Checkpoints/Beacon" instance=ExtResource("e18")]
