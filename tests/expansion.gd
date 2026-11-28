@@ -423,6 +423,7 @@ func _ready() -> void:
 	world.queue_free()
 	await frames(3)
 	var from_disk := ConfigFile.new()
+	Save.flush()
 	check(from_disk.load(Save.PATH) == OK, "arquivo de recompensas gravado")
 	check(from_disk.get_value("Jardins", "concluido", false)
 		and from_disk.get_value("Jardins", "recorde", -1) >= Game.counts[0], "conclusão e recorde persistem em disco")

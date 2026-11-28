@@ -319,6 +319,7 @@ func _ready() -> void:
 	hud.change_opacity()
 	check((stick_x < pad.size.x / 2) != (pad.get("stick_center").x < pad.size.x / 2), "modo canhoto espelha o direcional")
 	var saved := ConfigFile.new()
+	Save.flush()
 	saved.load(Save.PATH)
 	check(saved.get_value("toque", "canhoto") == pad.get("left_handed")
 		and saved.get_value("toque", "tamanho") == hud.size_index
@@ -362,9 +363,11 @@ func _ready() -> void:
 	await frames(4)
 	check(Game.run_time == completed_time, "relógio congela na conclusão")
 	var results := ConfigFile.new()
+	Save.flush()
 	check(results.load(Save.PATH) == OK, "resultado gravado em disco")
 	var best_time := float(results.get_value("Jardins", "melhor_tempo", INF))
-	check(best_time > 0.0 and best_time <= completed_time, "a conclusão grava o melhor tempo")
+	check(best_time > 0.0 and (best_time < completed_time or is_equal_approx(best_time, completed_time)),
+		"a conclusão grava o melhor tempo")
 	if OS.is_debug_build():
 		var lines := FileAccess.get_file_as_string(Game.RUN_LOG_PATH).strip_edges().split("\n")
 		var entry: Variant = JSON.parse_string(lines[-1])
@@ -378,11 +381,13 @@ func _ready() -> void:
 	check(Game.run_time == 0.0 and Game.splits.is_empty(), "nova partida zera tempo e parciais")
 	Game.run_time = best_time + 5.0
 	Game.finish_level()
+	Save.flush()
 	check(results.load(Save.PATH) == OK and results.get_value("Jardins", "melhor_tempo", -1) == best_time,
 		"corrida mais lenta conserva o melhor tempo em disco")
 	Game.begin()
 	Game.run_time = best_time * .5
 	Game.finish_level()
+	Save.flush()
 	check(results.load(Save.PATH) == OK and results.get_value("Jardins", "melhor_tempo", -1) < best_time,
 		"corrida mais rápida substitui o melhor tempo em disco")
 	Audio.stop_all()

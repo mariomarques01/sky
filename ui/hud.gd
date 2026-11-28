@@ -289,6 +289,7 @@ func toggle_pause() -> void:
 	Audio.play(&"ui")
 	modal.visible = not modal.visible
 	get_tree().paused = modal.visible
+	Save.flush()
 	title.text = "Jardins Celestiais"
 	pad.release_all()
 	pad.set_process_input(not modal.visible)
