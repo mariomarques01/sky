@@ -255,10 +255,9 @@ func reach_cannon(trail: Node3D) -> bool:
 			Input.action_release("jump")
 		if player.is_on_floor() and frame > last_jump + 27:
 			for child in trail.get_children():
-				if child is RigidBody3D or child.name == "StoneShell":
+				if child is RigidBody3D:
 					var distance: float = child.global_position.x - player.global_position.x
-					var jump_distance := 2.0 if child.name == "StoneShell" else 3.0
-					if distance > .4 and distance < jump_distance:
+					if distance > .4 and distance < 3.0:
 						last_jump = frame
 						Input.action_press("jump")
 						break
@@ -269,8 +268,15 @@ func reach_cannon(trail: Node3D) -> bool:
 func test_final_trail(hud: Node, lookout_time: float) -> void:
 	var trail := expansion.get_node("LookoutTrail")
 	check_features(trail, ["Spiked", "Flyer", "StoneShell", "BarrelSpawner", "Cannon", "Vine", "VineAnchor", "TrailCheckpoint", "Guardian"])
+	check(not trail.has_node("Sign0") and not trail.has_node("ShellSign"), "Mirante dispensa as placas do Corredor")
+	check_features(trail, ["BarrelSign", "Sign1", "Sign2", "Sign3"])
+	var entry_health: int = Game.health
 	check(await run_to(188.7, 50), "entrada da trilha deslocada")
-	await jump_toward(192.15, 2.73)
+	check(await ground_pound_enemy(trail.get_node("Spiked")), "impacto vertical derrota os espinhos no Mirante")
+	var shell := trail.get_node("StoneShell") as Area3D
+	check(await jump_toward(193.25, 2.73, true) and not shell.get("defeated")
+		and player.position.x > shell.global_position.x and Game.health == entry_health,
+		"salta sobre o Casco de Pedra após os espinhos sem sofrer dano")
 	check(await reach_cannon(trail), "atravessa a rampa dos barris e alcança o canhão")
 	if player.cannon:
 		for frame in 230:

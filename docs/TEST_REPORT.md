@@ -55,6 +55,13 @@ sobrepostos e o menu pausado. Dois stomps medem três ciclos de física a
 `tests/movement.tscn` verifica o hit-stop do ground pound.
 `tests/enemies.tscn` valida a pausa de impacto e a transição musical do Guardião.
 
+## Entrada do Mirante
+
+`tests/expansion.tscn` verifica a remoção das duas placas de combate na
+entrada do Mirante e a presença das demais. O percurso usa impacto vertical
+nos espinhos e salta sobre o Casco de Pedra, com o Flyer ativo e sem perder
+vida no desafio combinado.
+
 ## Caminho dos Ventos, Ruínas das Cascatas e Corredor de Espinhos
 
 `tests/expansion.tscn` percorre do mirante à nova arena com as ações do

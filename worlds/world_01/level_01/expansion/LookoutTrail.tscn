@@ -44,15 +44,15 @@ meadow = true
 rotation = Vector3(0, 0, 0)
 
 [node name="Spiked" parent="." instance=ExtResource("Spikes")]
-position = Vector3(190, 2.73, 0)
-limits = Vector2(188.5, 191.5)
+position = Vector3(190.65, 2.73, 0)
+limits = Vector2(190.4, 191.0)
 
 [node name="Flyer" parent="." instance=ExtResource("Flyer")]
 position = Vector3(194, 4.2, 0)
 
 [node name="StoneShell" parent="." instance=ExtResource("Shell")]
-position = Vector3(194.8, 2.73, 0)
-limits = Vector2(194.2, 195.3)
+position = Vector3(192.35, 2.73, 0)
+limits = Vector2(192.1, 192.65)
 
 [node name="BarrelSpawner" type="Marker3D" parent="."]
 position = Vector3(203, 4.86, 0)
@@ -90,18 +90,6 @@ position = Vector3(210.2, 5.5, 0)
 
 [node name="TrailCrystal5" parent="." instance=ExtResource("Crystal")]
 position = Vector3(222.4, 4.65, 0)
-
-[node name="Sign0" type="Label3D" parent="."]
-position = Vector3(189, 5.0, -0.65)
-text = "Espinhos · impacto vertical"
-font_size = 44
-pixel_size = 0.006
-
-[node name="ShellSign" type="Label3D" parent="."]
-position = Vector3(195, 5.4, -0.65)
-text = "Casco de pedra · direcional para baixo no ar"
-font_size = 40
-pixel_size = 0.006
 
 [node name="BarrelSign" type="Label3D" parent="."]
 position = Vector3(197.1, 5.35, -0.75)
