@@ -49,6 +49,19 @@ func add_block(center: Vector3, size: Vector3) -> StaticBody3D:
 	body.position = center
 	return body
 
+func check_single_jump_gap() -> void:
+	add_block(Vector3(-15.5, 2.5, 0), Vector3(5, 1, 2))
+	add_block(Vector3(-9.09, 3.12, 0), Vector3(3, 1, 2))
+	await reset_at(Vector3(-16, 3, 0))
+	Input.action_press("right")
+	while player.position.x < -13.15 and player.is_on_floor():
+		await frames(1)
+	await jump()
+	var single_jump: bool = player.air_move == &"Jump"
+	await frames(2)
+	check(await wait_for_ground() and single_jump and player.position.x > -10.59
+		and absf(player.position.y - 3.62) < .05, "salto simples cruza vão de 2,41 com desnível de 0,62")
+
 func check_grounded_poses() -> void:
 	await reset_at(Vector3(0, 0, 0))
 	Input.action_press("right")
@@ -137,7 +150,7 @@ func _ready() -> void:
 	check(player.air_move == &"SideFlip" and player.velocity.x < 0, "mortal lateral")
 
 	await reset_at(Vector3(38.9, 2.4, 0))
-	player.velocity.x = 5.2
+	player.velocity.x = player.run_speed
 	Input.action_press("right")
 	for index in 20:
 		if player.wall_time > 0:
@@ -175,7 +188,7 @@ func _ready() -> void:
 	var ledge := add_block(Vector3(22, .66, 0), Vector3(2, 1.32, 2))
 	await reset_at(Vector3(20.35, .75, 0))
 	Input.action_press("right")
-	player.velocity.x = 5.8
+	player.velocity.x = player.run_speed
 	for index in 15:
 		if player.ledge == ledge:
 			break
@@ -184,6 +197,7 @@ func _ready() -> void:
 	await jump()
 	check(player.ledge == null and player.position.y > 1.3, "sobe da borda com salto")
 
+	await check_single_jump_gap()
 	await check_grounded_poses()
 	add_block(Vector3(10, .12, 0), Vector3(1.3, .24, 2))
 	await reset_at(Vector3(8.5, 0, 0))

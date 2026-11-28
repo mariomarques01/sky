@@ -4,13 +4,13 @@ signal ground_pound(point: Vector3)
 
 const GroundDust = preload("res://environment/effects/GroundDust.tscn")
 const IMPACT_STOP_SECONDS := 0.05
-@export var run_speed := 6.6
+@export var run_speed := 5.2
 @export var crouch_speed := 2.2
 @export var crouch_height := 0.92
-@export var slide_speed := 9.0
+@export var slide_speed := 7.5
 @export var slide_braking := 19.0
-@export var acceleration := 21.0
-@export var braking := 35.0
+@export var acceleration := 16.0
+@export var braking := 28.0
 @export var air_control := .7
 @export var jump_speed := 8.6
 @export var double_jump_multiplier := 1.22

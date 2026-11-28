@@ -23,7 +23,8 @@ func stop_input() -> void:
 
 func steer(target_x: float) -> void:
 	var remaining := target_x - player.position.x
-	var braking_distance := player.velocity.x * absf(player.velocity.x) / 49.0
+	var braking: float = player.braking * (1.0 if player.is_on_floor() else player.air_control)
+	var braking_distance := player.velocity.x * absf(player.velocity.x) / (2.0 * braking)
 	var side := signf(remaining)
 	var still_approaching := signf(braking_distance) == side and absf(remaining) > absf(braking_distance)
 	Input.action_release("left")
@@ -34,6 +35,7 @@ func steer(target_x: float) -> void:
 func jump_to(target: Node3D, double_jump := false, dash := false, delay := 0) -> bool:
 	var left_floor := false
 	var used_dash := false
+	var second_jump_frame := 26 if dash else 19
 	var start_x := player.position.x
 	if dash:
 		steer(target.global_position.x)
@@ -43,14 +45,14 @@ func jump_to(target: Node3D, double_jump := false, dash := false, delay := 0) ->
 		var goal := target.global_position
 		if frame >= delay:
 			steer(goal.x)
-		if double_jump and frame == 17:
+		if double_jump and frame == second_jump_frame - 2:
 			Input.action_release("jump")
-		if double_jump and frame == 19:
+		if double_jump and frame == second_jump_frame:
 			Input.action_press("jump")
 		if dash and frame == 6:
 			Input.action_press("dash")
 		await frames(1)
-		used_dash = used_dash or absf(player.velocity.x) > 10.0
+		used_dash = used_dash or player.dash.remaining > 0.0
 		left_floor = left_floor or not player.is_on_floor()
 		if left_floor and player.is_on_floor() and absf(player.position.x - goal.x) < 0.55 and absf(player.position.y - goal.y) < 0.2:
 			stop_input()
@@ -105,7 +107,7 @@ func stomp_patrol(patrol: Area3D) -> bool:
 
 func test_meadow() -> void:
 	var meadow := expansion.get_node("FlowerMeadow")
-	check(await run_to(71.9, 350) and player.is_on_floor() and not Game.complete, "continua pelo templo até o prado")
+	check(await run_to(71.9, 450) and player.is_on_floor() and not Game.complete, "continua pelo templo até o prado")
 	var first := meadow.get_node("EntryCrate") as StaticBody3D
 	var coins: int = Game.counts[1]
 	check(not await run_to(first.position.x, 42) and is_instance_valid(first), "impacto lateral conserva a caixa")
@@ -161,7 +163,8 @@ func ground_pound_enemy(enemy: Area3D) -> bool:
 	Input.action_press("jump")
 	for frame in 85:
 		steer(enemy.global_position.x)
-		if frame >= 12 and player.air_move in [&"Jump", &"DoubleJump"] and not player.is_on_floor() 			and absf(player.position.x - enemy.global_position.x) < .95:
+		if (frame >= 12 and player.air_move in [&"Jump", &"DoubleJump"] and not player.is_on_floor()
+			and absf(player.position.x - enemy.global_position.x) < .48):
 			Input.action_press("crouch")
 		await frames(1)
 		if enemy.defeated:
@@ -241,7 +244,7 @@ func test_new_sections() -> void:
 func reach_cannon(trail: Node3D) -> bool:
 	var cannon := trail.get_node("Cannon")
 	var last_jump := -60
-	for frame in 350:
+	for frame in 450:
 		if player.cannon == cannon:
 			stop_input()
 			return true
@@ -252,9 +255,10 @@ func reach_cannon(trail: Node3D) -> bool:
 			Input.action_release("jump")
 		if player.is_on_floor() and frame > last_jump + 27:
 			for child in trail.get_children():
-				if child is RigidBody3D:
+				if child is RigidBody3D or child.name == "StoneShell":
 					var distance: float = child.global_position.x - player.global_position.x
-					if distance > .4 and distance < 3.8:
+					var jump_distance := 2.0 if child.name == "StoneShell" else 3.0
+					if distance > .4 and distance < jump_distance:
 						last_jump = frame
 						Input.action_press("jump")
 						break
@@ -346,9 +350,9 @@ func _ready() -> void:
 	var landing := Marker3D.new()
 	landing.name = "EntradaDasRuinas"
 	ruins.add_child(landing)
-	landing.position = Vector3(38.65, 1.54, 0)
+	landing.position = Vector3(38.25, 1.54, 0)
 	await jump_to(landing)
-	await jump_to(ruins.get_node("UpperWalk"))
+	await jump_to(ruins.get_node("UpperWalk"), true)
 	await jump_to(ruins.get_node("HiddenShelf"), true, false, 17)
 	check(Save.data.get_value(Pickup.CLAIMS, "ruins_alcove", false), "coleta na passagem secreta")
 	landing.position = Vector3(47, 1.54, 0)
