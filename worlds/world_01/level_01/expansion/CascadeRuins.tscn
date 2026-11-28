@@ -11,6 +11,11 @@
 [ext_resource type="Script" path="res://environment/movement/falling_platform.gd" id="Fall"]
 [ext_resource type="Resource" path="res://collectibles/rarities/epic.tres" id="TreasureProfile"]
 
+[ext_resource type="PackedScene" path="res://environment/Pillar.glb" id="Pillar"]
+[ext_resource type="PackedScene" path="res://environment/Horizon.glb" id="Rock"]
+[ext_resource type="PackedScene" path="res://environment/Blossoms.glb" id="Moss"]
+[ext_resource type="PackedScene" path="res://environment/Sign.glb" id="Sign"]
+
 [sub_resource type="StandardMaterial3D" id="Wood"]
 albedo_color = Color(0.45, 0.27, 0.16, 1)
 
@@ -21,13 +26,54 @@ bottom_radius = 0.13
 height = 3.75
 radial_segments = 9
 
-[sub_resource type="StandardMaterial3D" id="Slate"]
-albedo_color = Color(0.32, 0.47, 0.5, 1)
-roughness = 0.94
+[sub_resource type="StandardMaterial3D" id="ChannelWater"]
+albedo_color = Color(0.11, 0.56, 0.6, 1)
+roughness = 0.32
 
-[sub_resource type="BoxMesh" id="WallMesh"]
-size = Vector3(1.1, 2.6, 2.4)
-material = SubResource("Slate")
+[sub_resource type="SphereMesh" id="ChannelMesh"]
+material = SubResource("ChannelWater")
+radial_segments = 16
+rings = 6
+
+[sub_resource type="StandardMaterial3D" id="Foam"]
+albedo_color = Color(0.78, 0.94, 0.92, 1)
+roughness = 0.85
+
+[sub_resource type="SphereMesh" id="FoamMesh"]
+material = SubResource("Foam")
+radial_segments = 10
+rings = 4
+
+[sub_resource type="Gradient" id="MistGradient"]
+offsets = PackedFloat32Array(0, 0.32, 1)
+colors = PackedColorArray(0.9, 0.98, 0.98, 0.76, 0.82, 0.94, 0.97, 0.48, 0.82, 0.94, 0.97, 0)
+
+[sub_resource type="GradientTexture2D" id="MistTexture"]
+gradient = SubResource("MistGradient")
+width = 64
+height = 64
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="Mist"]
+transparency = 1
+shading_mode = 0
+albedo_texture = SubResource("MistTexture")
+billboard_mode = 1
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="MistBillboard"]
+material = SubResource("Mist")
+size = Vector2(2.2, 1.05)
+
+[sub_resource type="StandardMaterial3D" id="SignFace"]
+albedo_color = Color(0.19, 0.105, 0.069, 1)
+roughness = 0.93
+
+[sub_resource type="BoxMesh" id="SignFaceMesh"]
+material = SubResource("SignFace")
+size = Vector3(1.88, 0.71, 0.055)
 
 [sub_resource type="BoxShape3D" id="WallShape"]
 size = Vector3(1.1, 2.6, 2.4)
@@ -62,8 +108,30 @@ position = Vector3(133.1, 6.25, 0)
 [node name="Collision" type="CollisionShape3D" parent="WestWall"]
 shape = SubResource("WallShape")
 
-[node name="Mesh" type="MeshInstance3D" parent="WestWall"]
-mesh = SubResource("WallMesh")
+[node name="RockFoot" parent="WestWall" instance=ExtResource("Rock")]
+position = Vector3(-0.78, -0.7, -0.74)
+rotation = Vector3(0, 0.12, 0)
+scale = Vector3(0.37, 0.42, 0.7)
+
+[node name="StoneCourses" parent="WestWall" instance=ExtResource("Pillar")]
+position = Vector3(0, -1.3, 0.04)
+rotation = Vector3(0, 0.035, -0.018)
+scale = Vector3(1.43, 1.08, 2.55)
+
+[node name="RearCourses" parent="WestWall" instance=ExtResource("Pillar")]
+position = Vector3(0.32, -1.48, -0.73)
+rotation = Vector3(0, -0.17, 0.07)
+scale = Vector3(0.88, 1.19, 1.25)
+
+[node name="BrokenCrown" parent="WestWall" instance=ExtResource("Arch")]
+position = Vector3(0.08, 1.02, -0.46)
+rotation = Vector3(0, -0.12, 0.17)
+scale = Vector3(0.32, 0.41, 1.15)
+
+[node name="Moss" parent="WestWall" instance=ExtResource("Moss")]
+position = Vector3(-0.23, 1.18, 0.58)
+rotation = Vector3(0, 0.45, 0)
+scale = Vector3(0.98, 0.65, 0.88)
 
 [node name="EastWall" type="StaticBody3D" parent="."]
 position = Vector3(148.35, 10.68, 0)
@@ -71,8 +139,30 @@ position = Vector3(148.35, 10.68, 0)
 [node name="Collision" type="CollisionShape3D" parent="EastWall"]
 shape = SubResource("WallShape")
 
-[node name="Mesh" type="MeshInstance3D" parent="EastWall"]
-mesh = SubResource("WallMesh")
+[node name="RockFoot" parent="EastWall" instance=ExtResource("Rock")]
+position = Vector3(0.16, -3.27, -0.6)
+rotation = Vector3(0, -0.05, 0)
+scale = Vector3(0.3, 0.38, 0.66)
+
+[node name="LowerCourses" parent="EastWall" instance=ExtResource("Pillar")]
+position = Vector3(0.02, -3.23, -0.77)
+rotation = Vector3(0, -0.1, 0.036)
+scale = Vector3(1.15, 0.95, 1.56)
+
+[node name="StoneCourses" parent="EastWall" instance=ExtResource("Pillar")]
+position = Vector3(0, -1.29, 0.03)
+rotation = Vector3(0, -0.026, 0.015)
+scale = Vector3(1.43, 1.08, 2.52)
+
+[node name="BrokenCrown" parent="EastWall" instance=ExtResource("Arch")]
+position = Vector3(-0.04, 1.0, -0.42)
+rotation = Vector3(0, 0.13, -0.14)
+scale = Vector3(0.31, 0.4, 1.1)
+
+[node name="Moss" parent="EastWall" instance=ExtResource("Moss")]
+position = Vector3(0.3, 1.2, 0.52)
+rotation = Vector3(0, -0.2, 0)
+scale = Vector3(0.94, 0.68, 0.91)
 
 [node name="FallsApproach" parent="." instance=ExtResource("Island")]
 position = Vector3(135.35, 8.1, 0)
@@ -116,9 +206,68 @@ position = Vector3(153.5, 5.95, 0)
 dimensions = Vector3(4.55, 2.25, 3.5)
 meadow = true
 
+[node name="CascadeCliff" parent="." instance=ExtResource("Rock")]
+position = Vector3(136.65, 10.22, -4.05)
+rotation = Vector3(0, -0.08, 0)
+scale = Vector3(0.57, 2.04, 0.7)
+
+[node name="CascadeShoulder" parent="." instance=ExtResource("Rock")]
+position = Vector3(137.76, 10.28, -4.35)
+rotation = Vector3(0, 0.23, 0)
+scale = Vector3(0.25, 1.15, 0.56)
+
+[node name="CascadeChannel" type="MeshInstance3D" parent="."]
+position = Vector3(136.7, 10.215, -3.04)
+scale = Vector3(2.15, 0.14, 1.78)
+mesh = SubResource("ChannelMesh")
+cast_shadow = 0
+visibility_range_end = 30.0
+
+[node name="CascadeFoamLip" type="MeshInstance3D" parent="."]
+position = Vector3(136.7, 10.2, -2.29)
+rotation = Vector3(0, -0.1, -0.025)
+scale = Vector3(1.94, 0.105, 0.37)
+mesh = SubResource("FoamMesh")
+cast_shadow = 0
+visibility_range_end = 30.0
+
 [node name="WaterfallMain" parent="." instance=ExtResource("Water")]
 position = Vector3(136.7, 4.45, -2.1)
 scale = Vector3(3.25, 11.5, 1)
+curtain_opacity = 1.0
+
+[node name="WaterfallVeil" parent="." instance=ExtResource("Water")]
+position = Vector3(136.48, 4.62, -1.94)
+rotation = Vector3(0.026, 0.12, -0.024)
+scale = Vector3(1.56, 11.1, 1.24)
+curtain_opacity = 0.45
+
+[node name="CascadeMistBank" type="MeshInstance3D" parent="."]
+position = Vector3(136.74, -0.98, -1.71)
+scale = Vector3(2.35, 1.45, 1)
+mesh = SubResource("MistBillboard")
+cast_shadow = 0
+visibility_range_end = 26.0
+
+[node name="CascadeSpray" type="CPUParticles3D" parent="."]
+emitting = false
+position = Vector3(136.73, -1.02, -1.49)
+amount = 10
+lifetime = 1.35
+preprocess = 1.35
+visibility_aabb = AABB(-3, -1, -2, 6, 4, 4)
+emission_shape = 3
+emission_box_extents = Vector3(1.48, 0.09, 0.22)
+direction = Vector3(0, 1, 0)
+spread = 56.0
+gravity = Vector3(0, -0.42, 0)
+initial_velocity_min = 0.55
+initial_velocity_max = 1.35
+scale_amount_min = 0.26
+scale_amount_max = 0.64
+mesh = SubResource("MistBillboard")
+cast_shadow = 0
+visibility_range_end = 25.0
 
 [node name="RuinsArch" parent="." instance=ExtResource("Arch")]
 position = Vector3(143, 8.9, -1.55)
@@ -135,23 +284,53 @@ position = Vector3(146.65, 11.66, 0)
 reward = ExtResource("TreasureProfile")
 persistent_id = "cascade_alcove"
 
+[node name="PoleSignSupport" parent="." instance=ExtResource("Sign")]
+position = Vector3(126.15, 3.35, -1.04)
+scale = Vector3(1.67, 2.35, 1)
+
+[node name="PoleSignFace" type="MeshInstance3D" parent="."]
+position = Vector3(126.15, 5.97, -0.92)
+mesh = SubResource("SignFaceMesh")
+
 [node name="PoleSign" type="Label3D" parent="."]
-position = Vector3(126.65, 5.34, -0.95)
-text = "Cascatas · segure cima no poste, depois pule"
-font_size = 40
-pixel_size = 0.0055
+position = Vector3(126.15, 5.97, -0.88)
+text = "Segure ↑ no poste
+Depois, pule"
+font_size = 48
+outline_size = 7
+pixel_size = 0.0039
+
+[node name="WallSignSupport" parent="." instance=ExtResource("Sign")]
+position = Vector3(131.4, 6.6, -1.13)
+scale = Vector3(1.65, 2.02, 1)
+
+[node name="WallSignFace" type="MeshInstance3D" parent="."]
+position = Vector3(131.4, 8.85, -1.01)
+mesh = SubResource("SignFaceMesh")
 
 [node name="WallSign" type="Label3D" parent="."]
-position = Vector3(131.2, 8.65, -0.95)
-text = "Toque na parede no ar e pule de novo"
-font_size = 40
-pixel_size = 0.0055
+position = Vector3(131.4, 8.85, -0.97)
+text = "Toque na parede
+e pule de novo"
+font_size = 48
+outline_size = 7
+pixel_size = 0.0039
+
+[node name="FallSignSupport" parent="." instance=ExtResource("Sign")]
+position = Vector3(135.32, 8.07, -0.95)
+scale = Vector3(1.68, 2.10, 1)
+
+[node name="FallSignFace" type="MeshInstance3D" parent="."]
+position = Vector3(135.32, 10.43, -0.83)
+mesh = SubResource("SignFaceMesh")
 
 [node name="FallSign" type="Label3D" parent="."]
-position = Vector3(135.95, 10.29, -0.95)
-text = "Pule antes que a plataforma caia"
-font_size = 40
-pixel_size = 0.0055
+position = Vector3(135.32, 10.43, -0.79)
+text = "Pule antes que
+a plataforma caia"
+font_size = 48
+outline_size = 7
+pixel_size = 0.0039
 
 [node name="GuideCrystal1" parent="." instance=ExtResource("Gold")]
 position = Vector3(128, 4.07, 0)

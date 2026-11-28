@@ -1,5 +1,35 @@
 # Relatório de validação
 
+## Visual das Ruínas das Cascatas
+
+As duas paredes usam módulos de pedra apoiados nas ilhas. A cachoeira
+sai de um canal no penhasco, passa por um lábio com espuma e se dissipa
+na névoa. As três placas ganharam suportes, e o aviso de checkpoint tem
+margem dentro da área segura. As formas de colisão, os corpos, as áreas
+e as posições de plataformas, poste, checkpoint e itens foram comparados
+com a versão anterior.
+
+| Enquadramento | Antes | Depois |
+| --- | --- | --- |
+| Oeste, poste, torre e cachoeira | [Captura](cascatas_oeste_antes.png) | [Captura](cascatas_oeste_depois.png) |
+| Leste, torre e aviso de checkpoint | [Captura](cascatas_leste_antes.png) | [Captura](cascatas_leste_depois.png) |
+
+As capturas foram feitas com Godot 4.7.2 e Compatibility, a 960 × 540.
+Para reproduzir na versão atual, execute
+`godot --rendering-method gl_compatibility --resolution 960x540 --fixed-fps 60 tests/captures.tscn -- --cascades`
+com renderização habilitada. Na revisão anterior, copie o mesmo script de
+captura e acrescente `--before` para salvar com o sufixo `antes`.
+
+No perfil Baixo, os respingos e a segunda cortina ficam desligados, e
+as pedras das Cascatas usam iluminação simplificada e LOD mais agressivo.
+Com `--cascades --benchmark-low`, foram medidos 75 intervalos entre quadros
+renderizados por câmera, após 24 ciclos de física de aquecimento. No
+Compatibility com Mesa llvmpipe e quatro threads, as medianas antes e
+depois foram 27,82 → 25,34 ms no oeste e 25,73 → 22,83 ms no leste.
+Os percentis 90 foram 34,54 → 32,82 ms e 37,34 → 27,90 ms,
+respectivamente. A medição foi feita por software e não mede FPS em um
+aparelho móvel.
+
 ## Quebra de caixas
 
 Medição antes e depois com Godot 4.7.2 no Linux, janela de 480 × 270,
