@@ -25,6 +25,8 @@ func set_quality(value: int) -> void:
 		waterfall.material_override = water
 func _process(dt: float) -> void:
 	clock += dt
+	if not Game.complete:
+		Game.run_time += dt
 	$Gameplay/WoodenBridge/Planks.position.y = sin(clock*1.8)*.019
 	for butterfly: Node3D in $Environment/Butterflies.get_children():
 		butterfly.position.y = 1.9+sin(clock*1.6+butterfly.position.x)*.32

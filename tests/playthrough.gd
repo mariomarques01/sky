@@ -113,7 +113,7 @@ func measure_stomp(enemy: Area3D, hold_jump: bool) -> float:
 	var impact_samples: Array = []
 	var record := func() -> void:
 		if Game.is_hit_stopped():
-			impact_samples.append([Engine.get_physics_frames(), player.position])
+			impact_samples.append([Game.impact_timer.time_left, player.position])
 	player.connect("impact", record)
 	if hold_jump:
 		Input.action_press("jump")
@@ -129,10 +129,10 @@ func measure_stomp(enemy: Area3D, hold_jump: bool) -> float:
 		var launch := player.velocity.y
 		while Game.is_hit_stopped():
 			await frames(1)
-		var impact_frame: int = impact_samples[0][0]
+		var duration: float = impact_samples[0][0]
 		var impact_position: Vector3 = impact_samples[0][1]
-		check(player.position.is_equal_approx(impact_position) and Engine.get_physics_frames() - impact_frame == 3,
-			"stomp mantém o impacto por três ciclos a 60 Hz")
+		check(player.position.is_equal_approx(impact_position) and absf(duration - .050) < .001,
+			"stomp congela o jogador durante o impacto de 50 ms")
 		var peak := player.position.y
 		for sample in 32:
 			await frames(1)
@@ -291,6 +291,9 @@ func _ready() -> void:
 	check(Game.counts[1] >= 2 and held_height > normal_height + 0.55, "segurar pulo no stomp aumenta a altura do quique")
 	hud.toggle_pause()
 	check(get_tree().paused,"menu pausa")
+	var paused_time := Game.run_time
+	await frames(8)
+	check(paused_time > 0.0 and Game.run_time == paused_time, "relógio da partida para no menu")
 	var stick_x: float = pad.get("stick_center").x
 	var dash_x: float = pad.get("dash_center").x
 	hud.change_side()
@@ -304,6 +307,8 @@ func _ready() -> void:
 		and saved.get_value("toque", "tamanho") == hud.size_index
 		and saved.get_value("toque", "opacidade") == hud.opacity_index, "preferências de toque gravadas")
 	hud.toggle_pause()
+	await frames(4)
+	check(Game.run_time > paused_time, "relógio volta a contar após fechar o menu")
 	hud.cycle_profile()
 	check(world.quality==int(Save.data.get_value("video","perfil",-1)),"perfil persistido")
 	player.position=Vector3(19.7,2,0)
@@ -330,12 +335,39 @@ func _ready() -> void:
 		"pausa do menu não impede que o impacto restaure a velocidade anterior")
 	Engine.time_scale = 1.0
 	get_tree().paused = false
+	var completed_time := Game.run_time
 	Game.finish_level()
 	var victory_playing := false
 	for voice in Audio.voices:
 		victory_playing = victory_playing or (voice.stream == Audio.EFFECTS[&"victory"] and voice.playing)
 	check(victory_playing and not Audio.music.playing and not Audio.spare_music.playing,
 		"vitória para a música e toca o jingle com o jogo pausado")
+	await frames(4)
+	check(Game.run_time == completed_time, "relógio congela na conclusão")
+	var results := ConfigFile.new()
+	check(results.load(Save.PATH) == OK, "resultado gravado em disco")
+	var best_time := float(results.get_value("Jardins", "melhor_tempo", INF))
+	check(best_time > 0.0 and best_time <= completed_time, "a conclusão grava o melhor tempo")
+	if OS.is_debug_build():
+		var lines := FileAccess.get_file_as_string(Game.RUN_LOG_PATH).strip_edges().split("\n")
+		var entry: Variant = JSON.parse_string(lines[-1])
+		check(entry is Dictionary and not str(entry.get("data", "")).is_empty()
+			and is_equal_approx(float(entry.get("total", -1)), completed_time)
+			and entry.get("splits", {}).has("Beacon")
+			and is_equal_approx(float(entry.get("splits", {}).get("Conclusão", -1)), completed_time),
+			"log de debug registra data, total e parciais por checkpoint")
+
+	Game.begin()
+	check(Game.run_time == 0.0 and Game.splits.is_empty(), "nova partida zera tempo e parciais")
+	Game.run_time = best_time + 5.0
+	Game.finish_level()
+	check(results.load(Save.PATH) == OK and results.get_value("Jardins", "melhor_tempo", -1) == best_time,
+		"corrida mais lenta conserva o melhor tempo em disco")
+	Game.begin()
+	Game.run_time = best_time * .5
+	Game.finish_level()
+	check(results.load(Save.PATH) == OK and results.get_value("Jardins", "melhor_tempo", -1) < best_time,
+		"corrida mais rápida substitui o melhor tempo em disco")
 	Audio.stop_all()
 	await get_tree().create_timer(.3,true,false,true).timeout
 	get_tree().quit(failed)

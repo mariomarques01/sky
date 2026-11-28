@@ -144,7 +144,7 @@ func test_meadow() -> void:
 	var camera := world.get_node("CameraRig") as Camera3D
 	check(camera.position.x > 98.0, "câmera acompanha o mirante")
 
-	var lookout_time := float(world.clock)
+	var lookout_time := Game.run_time
 	await test_new_sections()
 	await test_final_trail(hud, lookout_time)
 
@@ -301,7 +301,7 @@ func test_final_trail(hud: Node, lookout_time: float) -> void:
 	check(checkpoint_is_current(final_checkpoint),
 		"checkpoint anterior ao chefe ativado pela travessia")
 	check(await run_to(215.0, 100), "chegada à arena final")
-	print("INFO Do mirante à arena com os três tesouros: %.1f s de jogo" % (float(world.clock) - lookout_time))
+	print("INFO Do mirante à arena com os três tesouros: %.1f s de jogo" % (Game.run_time - lookout_time))
 	var boss := trail.get_node("Guardian")
 	check(boss.active and not Game.complete and not trail.has_node("GuardianCrystal"),
 		"Guardião deslocado ativa a luta antes da conclusão")
@@ -324,7 +324,17 @@ func test_final_trail(hud: Node, lookout_time: float) -> void:
 	if crystal:
 		check(await run_to(crystal.global_position.x, 140), "recompensa alcançável a partir da arena")
 	check(Game.complete, "cristal do Guardião conclui a fase")
-	check(hud.result.is_visible_in_tree() and ("Moedas · %d" % Game.counts[1]) in hud.result.text, "resultado exibe as moedas da partida")
+	var seconds := floori(Game.run_time)
+	var displayed_time := "Tempo · %02d:%02d" % [seconds / 60, seconds % 60]
+	check(hud.result.is_visible_in_tree() and displayed_time in hud.result.text
+		and ("Moedas · %d" % Game.counts[1]) in hud.result.text, "resultado exibe tempo e moedas da partida")
+	var previous_split := 0.0
+	for split_name in [&"BridgeCheckpoint", &"MeadowCheckpoint", &"WindCheckpoint",
+			&"CascadeCheckpoint", &"CorridorCheckpoint", &"TrailCheckpoint", &"Conclusão"]:
+		var split := float(Game.splits.get(split_name, -1.0))
+		check(split > previous_split, "parcial registrada em ordem para %s" % split_name)
+		previous_split = split
+	check(is_equal_approx(previous_split, Game.run_time), "parcial final corresponde ao total")
 
 func test_cascade_recovery() -> void:
 	var ruins := expansion.get_node("CascadeRuins")
