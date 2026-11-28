@@ -17,6 +17,11 @@ Atravesse a primeira ponte, passe pelo cogumelo e suba os terraços. Depois do a
 | Dash | X ou Shift | Botão esquerdo | Deslize horizontalmente na metade inferior, fora dos botões |
 | Pausa | Esc | Start | Ⅱ |
 | Exibir ou ocultar controles virtuais no computador | T | | |
+| Orelhas Planadoras | Segure Pulo durante a queda | Segure o botão inferior | Segure ↑ durante a queda |
+| Salto Dourado | Pressione Pulo pela terceira vez no ar | Terceiro toque no botão inferior | Terceiro toque em ↑ |
+| Dash Duplo | Use Dash até duas vezes antes de pousar | Botão de Dash até duas vezes no ar | Botão Dash ou deslize horizontal até duas vezes no ar |
+| Escavar | Impacto vertical na terra macia | Para baixo no ar sobre terra macia | Para baixo no direcional virtual, no ar sobre terra macia |
+| Ímã de Cristal | Aproxime-se de cristais e moedas | Efeito automático | Efeito automático |
 
 Soltar o salto cedo reduz a altura. Um salto sobre o cogumelo rende uma moeda. O menu de pausa permite reiniciar e alternar os perfis Baixo, Médio e Alto, ajustar tamanho e opacidade dos controles e inverter o lado do direcional. As preferências ficam salvas para a próxima partida.
 
@@ -42,6 +47,13 @@ O resultado mostra o tempo de jogo e as moedas. O relógio para durante a
 pausa, e o melhor tempo só é atualizado ao concluir a fase. Builds de
 debug acrescentam uma linha JSON por partida concluída em
 `user://run_log.txt`, com data UTC, tempo total e parciais por checkpoint.
+
+As **Cenouras Douradas** são opcionais e liberam poderes permanentes.
+Explore a prateleira do Prado Florido, a prateleira alta das Cascatas e
+o fim da rota alta do Corredor de Espinhos. O HUD mostra os poderes
+conquistados, e o menu de pausa explica como usar cada um. Dash Duplo
+e Escavar estão preparados para fases futuras. Todos usam os controles
+existentes.
 
 ## Projeto
 
