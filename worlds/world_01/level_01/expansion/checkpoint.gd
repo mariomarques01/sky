@@ -17,7 +17,7 @@ func _activate(body: Node3D) -> void:
 	if activated or not body.is_in_group("player") or (initial_only and Game.checkpoint.x >= 0.0):
 		return
 	activated = true
-	Game.activate_checkpoint(global_position + respawn_offset)
+	Game.activate_checkpoint(global_position + respawn_offset, name)
 	var glow := create_tween()
 	glow.tween_property(flame, "scale", activated_flame_scale, .15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	Audio.play(&"checkpoint")

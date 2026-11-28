@@ -298,8 +298,8 @@ func finish() -> void:
 	for item in [resume, profile, size_button, opacity_button, side_button]:
 		item.hide()
 	notice.hide()
-	var seconds := floori(float(get_parent().get("clock")))
-	result.text = "Tempo · %d:%02d\nMoedas · %d\nRecorde de cristais dourados · %d" % [
+	var seconds := floori(Game.run_time)
+	result.text = "Tempo · %02d:%02d\nMoedas · %d\nRecorde de cristais dourados · %d" % [
 		seconds / 60, seconds % 60, Game.counts[1], Save.data.get_value("Jardins", "recorde", 0)]
 	result.show()
 	modal.show()

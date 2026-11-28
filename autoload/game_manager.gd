@@ -7,6 +7,9 @@ var health := 3
 var counts := [0,0,0]
 var checkpoint := Vector3.ZERO
 var complete := false
+var run_time := 0.0
+var splits: Dictionary[StringName, float] = {}
+const RUN_LOG_PATH := "user://run_log.txt"
 var dash_hint := 0.0
 const MIN_IMPACT_TIME_SCALE := .001
 const TIMER_EPSILON := .000001
@@ -40,11 +43,15 @@ func begin() -> void:
 	health = 3
 	counts = [0,0,0]
 	complete = false
+	run_time = 0.0
+	splits.clear()
 	dash_hint = 0.0
 	checkpoint = Vector3(-3,0.12,0)
 	changed.emit()
-func activate_checkpoint(point: Vector3) -> void:
+func activate_checkpoint(point: Vector3, checkpoint_name: StringName = &"Checkpoint") -> void:
 	checkpoint = point
+	if not complete:
+		splits[checkpoint_name] = run_time
 	checkpoint_activated.emit()
 
 func collect(kind: int, completes_level := true) -> void:
@@ -62,4 +69,24 @@ func finish_level() -> void:
 		Audio.play(&"victory")
 		Save.write("Jardins","concluido",true)
 		Save.write("Jardins","recorde",maxi(counts[0],int(Save.data.get_value("Jardins","recorde",0))))
+		splits[&"Conclusão"] = run_time
+		if run_time > 0.0:
+			var best_time := float(Save.data.get_value("Jardins", "melhor_tempo", INF))
+			if run_time < best_time:
+				Save.write("Jardins", "melhor_tempo", run_time)
+			if OS.is_debug_build():
+				append_run_log()
 		finished.emit()
+
+func append_run_log() -> void:
+	var mode := FileAccess.READ_WRITE if FileAccess.file_exists(RUN_LOG_PATH) else FileAccess.WRITE
+	var log_file := FileAccess.open(RUN_LOG_PATH, mode)
+	if log_file == null:
+		push_warning("Falha ao abrir o registro de partidas (%s)" % error_string(FileAccess.get_open_error()))
+		return
+	log_file.seek_end()
+	log_file.store_line(JSON.stringify({
+		"data": Time.get_datetime_string_from_system(true) + "Z",
+		"total": run_time,
+		"splits": splits,
+	}, "", false))

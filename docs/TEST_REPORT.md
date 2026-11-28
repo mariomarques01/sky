@@ -50,10 +50,17 @@ aberto o efeito dessas mudanças no aparelho.
 
 `tests/playthrough.tscn` verifica a expansão do pool sem cortes, os buses, o
 loop da fase, o jingle de vitória e o fim do hit-stop com impactos
-sobrepostos e o menu pausado. Dois stomps medem três ciclos de física a
-60 Hz e comparam o ápice com o botão de pulo solto e segurado.
+sobrepostos e o menu pausado. Dois stomps verificam o congelamento durante
+o impacto de 50 ms e comparam o ápice com o botão de pulo solto e segurado.
 `tests/movement.tscn` verifica o hit-stop do ground pound.
 `tests/enemies.tscn` valida a pausa de impacto e a transição musical do Guardião.
+
+## Entrada do Mirante
+
+`tests/expansion.tscn` verifica a remoção das duas placas de combate na
+entrada do Mirante e a presença das demais. O percurso usa impacto vertical
+nos espinhos e salta sobre o Casco de Pedra, com o Flyer ativo e sem perder
+vida no desafio combinado.
 
 ## Caminho dos Ventos, Ruínas das Cascatas e Corredor de Espinhos
 
@@ -65,13 +72,25 @@ corredor e atravessa a rampa dos barris e o vão do canhão.
 
 Uma tentativa adicional espera a plataforma da cascata cair e voltar, e
 confirma o acesso ao checkpoint pelos degraus de recuperação. O teste
-ativa os três checkpoints após o mirante e simula uma queda na
-arena para verificar o retorno ao último checkpoint. Ele verifica o
-cristal final, a gravação da conclusão e do recorde e a ausência dos
-tesouros já coletados na nova partida. Uma execução automatizada fez
-o percurso do mirante à arena, com os três tesouros, em cerca de 41 s
-de jogo. Esse trecho isolado mantém em aberto a validação do tempo
-da fase inteira com jogadores.
+ativa os quatro checkpoints a partir do Caminho dos Ventos, incluindo o
+novo marco na ilha WindRest. Simula quedas ali e na arena para verificar
+os respawns e percorre a CloudNook e o acesso ao poste após o novo marco.
+Também verifica o cristal final, a gravação da conclusão e do recorde e
+a ausência dos tesouros já coletados na nova partida. Uma execução
+automatizada fez o percurso do mirante à arena, com os três tesouros, em
+cerca de 46 s de jogo.
+
+## Cronômetro e parciais
+
+`tests/playthrough.tscn` verifica que o cronômetro avança em jogo, congela
+na pausa e na conclusão e zera em uma nova partida. O melhor tempo é lido
+de volta do disco após conclusões com tempos melhores e piores. O teste
+em debug também lê `user://run_log.txt` e confere a data, o total e as
+parciais. `tests/expansion.tscn` verifica a ordem das parciais na rota e a
+exibição de tempo e moedas no resultado.
+
+Os tempos são de execuções automatizadas do Godot 4.7.2 em modo headless.
+O ritmo da fase não foi medido com jogadores em aparelhos.
 
 ## Luta do Guardião
 

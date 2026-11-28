@@ -29,11 +29,19 @@ pelas **Ruínas das Cascatas** e pelo **Corredor de Espinhos**. Espere as
 plataformas móveis, suba pelo poste e prepare o impacto vertical com o
 direcional para baixo no ar para derrotar espinhos e Cascos de Pedra. Os
 três trechos têm um tesouro único. O do corredor fica na rota alta opcional.
+O Caminho dos Ventos tem um checkpoint na ilha de descanso, entre a
+plataforma móvel e a subida para as Cascatas.
 
-Na trilha final, pule os barris e use o canhão ou o cipó. Passe pelo
+No Mirante, combine impacto vertical e salto para passar pelos espinhos e
+pelo Casco de Pedra. Na trilha final, pule os barris e use o canhão ou o cipó. Passe pelo
 checkpoint na ilha de chegada antes de enfrentar o Guardião. Espere os
 flashes para esquivar de saltos e investidas. Recolha o cristal que o chefe
 deixa para concluir a fase.
+
+O resultado mostra o tempo de jogo e as moedas. O relógio para durante a
+pausa, e o melhor tempo só é atualizado ao concluir a fase. Builds de
+debug acrescentam uma linha JSON por partida concluída em
+`user://run_log.txt`, com data UTC, tempo total e parciais por checkpoint.
 
 ## Projeto
 
