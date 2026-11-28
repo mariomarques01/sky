@@ -2,8 +2,12 @@ extends Node3D
 @export var stage_music_intro: AudioStreamWAV
 @export var stage_music_loop: AudioStreamWAV
 
+const TERRAIN_SHADER = preload("res://shaders/terrain.gdshader")
+const CASCADE_STONE_LOW = preload("res://shaders/cascade_stone_low.gdshader")
+
 var clock := 0.0
 var quality := 1
+var cascade_terrain: ShaderMaterial
 func _ready() -> void:
 	Game.begin()
 	Audio.play_stage_music(stage_music_intro, stage_music_loop)
@@ -22,7 +26,21 @@ func set_quality(value: int) -> void:
 	var water := $Environment/Waterfalls/Falls0.material_override as ShaderMaterial
 	water.set_shader_parameter("simple",quality==0)
 	for waterfall: MeshInstance3D in $Expansion.find_children("Waterfall*", "MeshInstance3D", true, false):
-		waterfall.material_override = water
+		if waterfall.get("curtain_opacity"):
+			waterfall.material_override.set_shader_parameter(&"simple", quality == 0)
+		else:
+			waterfall.material_override = water
+	var cascades := $Expansion/CascadeRuins
+	var full_detail := quality > 0
+	for detail in ["WaterfallVeil", "CascadeShoulder", "WestWall/RearCourses", "WestWall/Moss", "EastWall/Moss"]:
+		cascades.get_node(detail).visible = full_detail
+	var spray := cascades.get_node("CascadeSpray") as CPUParticles3D
+	spray.process_mode = Node.PROCESS_MODE_INHERIT if full_detail else Node.PROCESS_MODE_DISABLED
+	spray.emitting = full_detail
+	spray.visible = full_detail
+	cascade_terrain.shader = TERRAIN_SHADER if full_detail else CASCADE_STONE_LOW
+	for model: MeshInstance3D in cascades.find_children("*", "MeshInstance3D", true, false):
+		model.lod_bias = 1.0 if full_detail else 0.45
 func _process(dt: float) -> void:
 	clock += dt
 	if not Game.complete:
@@ -40,7 +58,9 @@ func decorate() -> void:
 	var wind := ShaderMaterial.new()
 	wind.shader = preload("res://shaders/vegetation.gdshader")
 	var terrain := ShaderMaterial.new()
-	terrain.shader = preload("res://shaders/terrain.gdshader")
+	terrain.shader = TERRAIN_SHADER
+	cascade_terrain = terrain.duplicate() as ShaderMaterial
+	var cascades := $Expansion/CascadeRuins
 	for surface in mesh.mesh.get_surface_count():
 		var original := mesh.mesh.surface_get_material(surface)
 		mesh.mesh.surface_set_material(surface,wind if original.resource_name=="Foliage" else terrain)
@@ -50,7 +70,7 @@ func decorate() -> void:
 		for surface in model.mesh.get_surface_count():
 			var mat := model.mesh.surface_get_material(surface)
 			if mat and mat.resource_name == "Stone":
-				model.set_surface_override_material(surface,terrain)
+				model.set_surface_override_material(surface, cascade_terrain if cascades.is_ancestor_of(model) else terrain)
 			elif mat and mat.resource_name == "Foliage":
 				model.set_surface_override_material(surface,wind)
 	var amber := ShaderMaterial.new()

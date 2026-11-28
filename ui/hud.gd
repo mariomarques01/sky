@@ -192,6 +192,7 @@ func layout() -> void:
 			safe.size = Vector2(rect.size)*visible_size/screen
 	var unit := minf(safe.size.x / 1280.0, safe.size.y / 590.0)
 	status.position = Vector2(16, 15) * unit
+	notice.offset_top = 24.0 * unit
 	status.scale = Vector2.ONE * .555 * unit
 	var window_size := Vector2(DisplayServer.window_get_size())
 	if window_size.x <= 0.0 or window_size.y <= 0.0:

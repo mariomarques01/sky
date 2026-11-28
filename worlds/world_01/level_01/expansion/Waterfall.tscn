@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Shader" path="res://shaders/water.gdshader" id="WaterShader"]
+[ext_resource type="Script" path="res://worlds/world_01/level_01/expansion/waterfall.gd" id="WaterfallScript"]
 
 [sub_resource type="ShaderMaterial" id="Water"]
 shader = ExtResource("WaterShader")
@@ -9,6 +10,7 @@ shader = ExtResource("WaterShader")
 size = Vector2(1, 1)
 
 [node name="Waterfall" type="MeshInstance3D"]
+script = ExtResource("WaterfallScript")
 mesh = SubResource("WaterPlane")
 material_override = SubResource("Water")
 cast_shadow = 0
