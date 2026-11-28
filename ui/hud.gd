@@ -141,7 +141,7 @@ func _ready() -> void:
 	notice.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	notice.text = "Checkpoint ativado"
 	label_style(notice, 38, Color("#ffe4a7"))
-	notice.hide()
+	warm_checkpoint_notice()
 	Game.checkpoint_activated.connect(show_checkpoint)
 	Game.collected.connect(pulse_counter)
 	for candidate in get_tree().get_nodes_in_group("arena_boss"):
@@ -252,6 +252,17 @@ func pulse_counter(kind: int) -> void:
 	var tween := create_tween()
 	counter_tweens[kind] = tween
 	tween.tween_property(label, "scale", Vector2.ONE, .22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+func warm_checkpoint_notice() -> void:
+	if DisplayServer.get_name() == "headless":
+		notice.hide()
+		return
+	notice.modulate.a = 0.0
+	notice.show()
+	for frame in 2:
+		await RenderingServer.frame_post_draw
+	if not notice_tween:
+		notice.hide()
 
 func show_checkpoint() -> void:
 	if notice_tween:

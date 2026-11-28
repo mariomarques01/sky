@@ -9,13 +9,7 @@ func _ready() -> void:
 	Audio.play_stage_music(stage_music_intro, stage_music_loop)
 	decorate()
 	$Player.position = Game.checkpoint
-	$Gameplay/Checkpoints/Beacon.body_entered.connect(_checkpoint)
 	set_quality(int(Save.data.get_value("video","perfil",1)))
-func _checkpoint(body: Node3D) -> void:
-	if body.is_in_group("player") and Game.checkpoint.x<0:
-		Game.activate_checkpoint(Vector3(10.6,.8,0))
-		Audio.play(&"checkpoint")
-		$Gameplay/Checkpoints/Beacon/Flame.scale *= 1.4
 func set_quality(value: int) -> void:
 	quality = clampi(value,0,2)
 	get_viewport().scaling_3d_scale = [0.65,0.82,1.0][quality]
