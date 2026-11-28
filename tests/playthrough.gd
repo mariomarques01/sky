@@ -147,6 +147,57 @@ func measure_stomp(enemy: Area3D, hold_jump: bool) -> float:
 	check(false, "o salto deve atingir o inimigo por cima")
 	return 0.0
 
+func check_touch_dash(pad: Control) -> void:
+	var unit: float = pad.get("unit")
+	var dash_center: Vector2 = pad.get("dash_center")
+	var jump_center: Vector2 = pad.get("jump_center")
+	var action_center: Vector2 = pad.get("action_center")
+	var dash_target := Rect2(dash_center - Vector2.ONE * 48 * unit, Vector2.ONE * 96 * unit)
+	check(Rect2(Vector2.ZERO, pad.size).encloses(dash_target)
+		and dash_target.size.x >= pad.get("minimum_target")
+		and (dash_center.x - jump_center.x) * (dash_center.x - action_center.x) < 0.0,
+		"alvo de Dash tem pelo menos 9 mm e fica entre Pulo e Ação na área segura")
+
+	for mode: String in ["deslize", "neutro", "analógico", "analógico e deslize"]:
+		player.reset_moves()
+		player.dash.reset()
+		player.position = Vector3(-3, .12, 0)
+		player.velocity = Vector3.ZERO
+		await frames(8)
+		var use_swipe := mode in ["deslize", "analógico e deslize"]
+		var use_stick := mode in ["analógico", "analógico e deslize"]
+		player.facing = -1 if mode == "neutro" else 1
+		var stick := InputEventScreenTouch.new()
+		stick.index = 4
+		stick.position = pad.global_position + Vector2(pad.get("stick_center")) + Vector2.RIGHT * 66 * unit
+		if use_stick:
+			stick.pressed = true
+			get_viewport().push_input(stick, true)
+		if mode == "analógico":
+			player.facing = -1
+		var touch := InputEventScreenTouch.new()
+		touch.index = 5
+		touch.position = pad.global_position + (pad.size * Vector2(.5, .75) if use_swipe else dash_center)
+		touch.pressed = true
+		get_viewport().push_input(touch, true)
+		if use_swipe:
+			var swipe := InputEventScreenDrag.new()
+			swipe.index = touch.index
+			swipe.position = touch.position - Vector2.RIGHT * 50 * unit
+			get_viewport().push_input(swipe, true)
+		touch.pressed = false
+		get_viewport().push_input(touch, true)
+		var expected_direction := 1 if use_stick else -1
+		check(Input.is_action_pressed("dash") and not Input.is_action_pressed("touch_attack"),
+			"Dash por toque não aciona Ação (%s)" % mode)
+		await frames(2)
+		check(player.facing == expected_direction and is_equal_approx(player.velocity.x, expected_direction * player.dash.speed)
+			and Game.dash_hint == 0.0, "prioridade da direção de Dash (%s)" % mode)
+		if use_stick:
+			stick.pressed = false
+			get_viewport().push_input(stick, true)
+		await frames(4)
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	world.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -174,19 +225,7 @@ func _ready() -> void:
 		up.index=index
 		up.pressed=false
 		get_viewport().push_input(up,true)
-	var dash_touch := InputEventScreenTouch.new()
-	dash_touch.index = 4
-	dash_touch.position = pad.global_position + pad.size * Vector2(.5, .75)
-	dash_touch.pressed = true
-	get_viewport().push_input(dash_touch, true)
-	var swipe := InputEventScreenDrag.new()
-	swipe.index = dash_touch.index
-	swipe.position = dash_touch.position + Vector2.RIGHT * 50 * float(pad.get("unit"))
-	get_viewport().push_input(swipe, true)
-	dash_touch.pressed = false
-	get_viewport().push_input(dash_touch, true)
-	check(Input.is_action_pressed("dash") and not Input.is_action_pressed("touch_attack"), "gesto horizontal dispara dash")
-	await frames(70)
+	await check_touch_dash(pad)
 	player.position = Vector3(-3, .12, 0)
 	player.velocity = Vector3.ZERO
 	player.get_node("Dash").reset()
@@ -249,7 +288,9 @@ func _ready() -> void:
 	hud.toggle_pause()
 	check(get_tree().paused,"menu pausa")
 	var stick_x: float = pad.get("stick_center").x
+	var dash_x: float = pad.get("dash_center").x
 	hud.change_side()
+	check(is_equal_approx(dash_x + pad.get("dash_center").x, pad.size.x), "modo canhoto espelha o botão Dash")
 	hud.change_size()
 	hud.change_opacity()
 	check((stick_x < pad.size.x / 2) != (pad.get("stick_center").x < pad.size.x / 2), "modo canhoto espelha o direcional")

@@ -7,12 +7,14 @@ const JUMP = preload("res://ui/hud_art/jump.png")
 
 var stick_center := Vector2.ZERO
 var jump_center := Vector2.ZERO
+var dash_center := Vector2.ZERO
 var action_center := Vector2.ZERO
 var unit := 1.0
 var stick_vector := Vector2.ZERO
 var stick_finger := -1
 var jump_fingers: Dictionary = {}
 var action_finger := -1
+var dash_finger := -1
 var gesture_finger := -1
 var gesture_origin := Vector2.ZERO
 var size_factor := 1.0
@@ -26,10 +28,12 @@ func layout() -> void:
 	unit = maxf(minf(size.x / 1280.0, size.y / 590.0) * size_factor, minimum_target / 96.0)
 	stick_center = Vector2(110, -108) * unit + Vector2.DOWN * size.y
 	jump_center = size - Vector2(82, 96) * unit
-	action_center = size - Vector2(204, 82) * unit
+	dash_center = size - Vector2(204, 82) * unit
+	action_center = size - Vector2(312, 82) * unit
 	if left_handed:
 		stick_center.x = size.x - stick_center.x
 		jump_center.x = size.x - jump_center.x
+		dash_center.x = size.x - dash_center.x
 		action_center.x = size.x - action_center.x
 	queue_redraw()
 
@@ -42,12 +46,16 @@ func _draw() -> void:
 		return
 	paint(STICK, stick_center, 190, Color(1, 1, 1, .78))
 	paint(THUMB, stick_center + stick_vector * 42 * unit, 73, Color.WHITE)
-	draw_circle(action_center, 48 * unit, Color("#443c38"))
-	draw_arc(action_center, 46 * unit, 0, TAU, 48, Color("#efba66"), 3 * unit, true)
-	draw_string(HUD_FONT, action_center + Vector2(-48, 8) * unit, "Ação",
-		HORIZONTAL_ALIGNMENT_CENTER, 96 * unit, maxi(1, roundi(23 * unit)),
-		Color("#ffcd82") if action_finger >= 0 else Color.WHITE)
+	draw_button(dash_center, "Dash", dash_finger >= 0)
+	draw_button(action_center, "Ação", action_finger >= 0)
 	paint(JUMP, jump_center, 130, Color(1, .86, .58) if not jump_fingers.is_empty() else Color.WHITE)
+
+func draw_button(center: Vector2, label: String, pressed: bool) -> void:
+	draw_circle(center, 48 * unit, Color("#443c38"))
+	draw_arc(center, 46 * unit, 0, TAU, 48, Color("#efba66"), 3 * unit, true)
+	draw_string(HUD_FONT, center + Vector2(-48, 8) * unit, label,
+		HORIZONTAL_ALIGNMENT_CENTER, 96 * unit, maxi(1, roundi(23 * unit)),
+		Color("#ffcd82") if pressed else Color.WHITE)
 
 func set_action(action: StringName, strength: float) -> void:
 	var previous := float(active_actions.get(action, 0.0))
@@ -69,7 +77,9 @@ func update_stick(point: Vector2) -> void:
 	set_action(&"climb", strength if not horizontal and stick_vector.y < 0 else 0.0)
 	set_action(&"crouch", strength if not horizontal and stick_vector.y > 0 else 0.0)
 
-func pulse(action: StringName) -> void:
+func pulse(action: StringName, direction := 0.0) -> void:
+	if action == &"dash":
+		Game.dash_hint = direction
 	pulse_version += 1
 	var version := pulse_version
 	pulses[action] = version
@@ -77,9 +87,13 @@ func pulse(action: StringName) -> void:
 	await get_tree().create_timer(.045, true, true).timeout
 	if pulses.get(action) == version:
 		pulses.erase(action)
+		if action == &"dash":
+			Game.dash_hint = 0.0
 		set_action(action, 0.0)
 
 func release_all() -> void:
+	Game.dash_hint = 0.0
+	dash_finger = -1
 	for action: StringName in active_actions.keys():
 		set_action(action, 0.0)
 	stick_finger = -1
@@ -109,6 +123,10 @@ func handle_touch(event: InputEvent) -> void:
 				jump_fingers[event.index] = true
 				set_action(&"jump", 1.0)
 				handled = true
+			elif dash_finger < 0 and point.distance_to(dash_center) <= 48 * unit:
+				dash_finger = event.index
+				pulse(&"dash")
+				handled = true
 			elif action_finger < 0 and point.distance_to(action_center) <= 48 * unit:
 				action_finger = event.index
 				set_action(&"touch_attack", 1.0)
@@ -123,6 +141,9 @@ func handle_touch(event: InputEvent) -> void:
 			handled = true
 		elif jump_fingers.erase(event.index):
 			set_action(&"jump", 0.0 if jump_fingers.is_empty() else 1.0)
+			handled = true
+		elif event.index == dash_finger:
+			dash_finger = -1
 			handled = true
 		elif event.index == action_finger:
 			action_finger = -1
@@ -139,13 +160,13 @@ func handle_touch(event: InputEvent) -> void:
 		elif event.index == gesture_finger:
 			var travel: Vector2 = point - gesture_origin
 			if absf(travel.x) >= 42 * unit and absf(travel.x) > absf(travel.y):
-				pulse(&"dash")
+				pulse(&"dash", signf(travel.x))
 				gesture_finger = -1
 			elif -travel.y >= 42 * unit and -travel.y > absf(travel.x):
 				pulse(&"dive")
 				gesture_finger = -1
 			handled = true
-		elif jump_fingers.has(event.index):
+		elif jump_fingers.has(event.index) or event.index == dash_finger:
 			handled = true
 	if handled:
 		get_viewport().set_input_as_handled()

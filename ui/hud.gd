@@ -194,6 +194,8 @@ func layout() -> void:
 	status.position = Vector2(16, 15) * unit
 	status.scale = Vector2.ONE * .555 * unit
 	var window_size := Vector2(DisplayServer.window_get_size())
+	if window_size.x <= 0.0 or window_size.y <= 0.0:
+		window_size = visible_size
 	var pixels_to_ui := visible_size / window_size.max(Vector2.ONE)
 	var dpi := DisplayServer.screen_get_dpi(DisplayServer.window_get_current_screen())
 	pad.minimum_target = ceilf(9.0 * maxi(dpi, 96) / 25.4 * maxf(pixels_to_ui.x, pixels_to_ui.y))

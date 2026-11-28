@@ -35,7 +35,7 @@ func steer(target_x: float) -> void:
 func jump_to(target: Node3D, double_jump := false, dash := false, delay := 0) -> bool:
 	var left_floor := false
 	var used_dash := false
-	var second_jump_frame := 26 if dash else 19
+	var second_jump_frame := 34 if dash else 19
 	var start_x := player.position.x
 	if dash:
 		steer(target.global_position.x)

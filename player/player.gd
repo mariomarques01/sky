@@ -533,6 +533,11 @@ func handle_landing(incoming: Vector3) -> void:
 			break
 
 func _physics_process(dt: float) -> void:
+	var dash_pressed := Input.is_action_just_pressed("dash")
+	var dash_hint := 0.0
+	if dash_pressed:
+		dash_hint = Game.dash_hint
+		Game.dash_hint = 0.0
 	if Game.is_hit_stopped():
 		return
 	if is_instance_valid(cannon):
@@ -605,13 +610,15 @@ func _physics_process(dt: float) -> void:
 				start_dive(floor_before and air_move == &"", true)
 			elif Input.is_action_just_pressed("dive"):
 				start_dive(floor_before and air_move == &"")
-			if Input.is_action_just_pressed("dash") and not crouched:
-				if not floor_before and absf(axis) > .1:
-					facing = signf(axis)
-				dash.launch(floor_before)
-				if dash.remaining > 0:
-					air_move = &""
-					ground_jump_stage = 0
+			if dash_pressed and not crouched and dash.launch(floor_before):
+				if absf(raw_axis) > .1:
+					facing = signf(raw_axis)
+				elif dash_hint != 0.0:
+					facing = dash_hint
+				skid_direction = 0
+				wall_time = 0.0
+				air_move = &""
+				ground_jump_stage = 0
 		if dash.remaining > 0:
 			strike_index = -1
 			combo_buffered = false
