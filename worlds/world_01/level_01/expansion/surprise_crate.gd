@@ -5,9 +5,17 @@ const WoodBurst = preload("res://environment/effects/WoodBurst.tscn")
 @export var prize: PackedScene = preload("res://collectibles/Coin.tscn")
 var broken := false
 
-func break_from_above(player: CharacterBody3D) -> bool:
-	if broken or absf(player.global_position.x - global_position.x) > 0.48:
+func break_from_above(contact: KinematicCollision3D, descending_in_air: bool) -> bool:
+	if broken:
 		return false
+	var up_normal := contact.get_normal().y
+	if up_normal <= .7:
+		# A rounded capsule can glance off the top edge without registering a floor.
+		var box := $Collision.shape as BoxShape3D
+		var top: float = $Collision.position.y + box.size.y * .5
+		var hit_height := to_local(contact.get_position()).y
+		if not descending_in_air or up_normal <= .001 or absf(hit_height - top) > .01:
+			return false
 	take_movement_hit()
 	return true
 
