@@ -1,5 +1,29 @@
 # Relatório de validação
 
+## Quebra de caixas
+
+Medição antes e depois com Godot 4.7.2 no Linux, janela de 480 × 270,
+renderizador Compatibility (Mesa llvmpipe), áudio Dummy, VSync desativado
+e simulação a 60 Hz. Uma cena de diagnóstico carregou a fase com qualidade
+alta, aguardou 90 quadros e soltou o jogador de 2,4 unidades sobre cada
+uma de duas caixas com moeda, em sequência. Cada versão rodou em um
+processo novo. A instrumentação temporária usou `Time.get_ticks_usec()`
+dentro de `_shatter()` e entre chamadas consecutivas de `_process()`.
+O tempo de quadro inclui o trabalho de renderização por software.
+
+| Quebra | CPU antes | CPU depois | Quadros antes (ms) | Quadros depois (ms) |
+| --- | ---: | ---: | --- | --- |
+| Primeira (quadro 115) | 286 µs | 97 µs | 131,77 · 124,77 · 124,41 · 120,13 | 128,40 · 129,43 · 127,30 · 128,17 |
+| Segunda (quadro 190) | 263 µs | 74 µs | 122,07 · 122,56 · 119,92 · 135,58 | 122,24 · 123,31 · 126,46 · 125,03 |
+
+A janela de amostragem contém o quadro anterior, o quadro do evento e os
+dois seguintes. A recompensa e o efeito de madeira ficam preparados por
+caixa, e as cópias visuais de aquecimento são liberadas após três quadros.
+O custo de CPU de `_shatter()` caiu nesta execução. Os tempos de quadro
+variaram entre as execuções, e a travada relatada no aparelho ainda precisa
+de validação em hardware móvel. `tests/movement.tscn` confirma que os pousos
+sobre as caixas quebram e quicam sem hit-stop.
+
 ## Áudio e resposta ao impacto
 
 `tests/playthrough.tscn` verifica a expansão do pool sem cortes, os buses, o

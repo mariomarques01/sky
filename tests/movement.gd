@@ -120,11 +120,14 @@ func check_crate_landings() -> void:
 		crate.position = Vector3(-30, 0, 0)
 		await reset_at(crate.position + Vector3(offset, 2.4, 0))
 		var bounced := false
+		var paused_for_impact := false
 		for frame in 60:
 			await frames(1)
 			bounced = bounced or player.air_move == &"Bounce"
+			paused_for_impact = paused_for_impact or Game.is_hit_stopped()
 		if absf(offset) < .9:
-			check(not is_instance_valid(crate) and bounced, "quebra e quica ao pousar a %+.1f do centro" % offset)
+			check(not is_instance_valid(crate) and bounced and not paused_for_impact,
+				"quebra e quica sem hit-stop ao pousar a %+.1f do centro" % offset)
 		else:
 			check(is_instance_valid(crate) and player.is_on_floor() and absf(player.position.y) < .02,
 				"cai ao lado da caixa intacta a %+.1f do centro" % offset)
