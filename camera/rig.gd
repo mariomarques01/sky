@@ -1,5 +1,11 @@
 extends Camera3D
-@export var bounds := Vector2(-2,20)
+@export var bounds := Vector2(-2, 20)
+@export var vertical_dead_zone := 1.6
+@export var height_lead_range := Vector2.ZERO
+@export var temple_lead_in := Vector2.ZERO
+@export var temple_lead_out := Vector2.ZERO
+
+var vertical_reference := 0.0
 var shake := 0.0
 var arena_locked := false
 var arena_position := Vector3.ZERO
@@ -21,11 +27,23 @@ func _ready() -> void:
 	player.connect("impact",func() -> void: shake = .12)
 	position = Vector3(player.position.x+1.6,2.45,10.7)
 	rotation.x = -.095
+	vertical_reference = player.position.y
 func _process(dt: float) -> void:
 	var aim := clampf(player.position.x+1.6+player.velocity.x*.22,bounds.x,bounds.y)
-	var vertical_lead := smoothstep(20.0, 24.0, player.position.x) * maxf(0.0, player.position.y - 2.6) * 0.17
-	var temple_lead := smoothstep(55.0, 60.0, player.position.x) * (1.0 - smoothstep(66.0, 73.0, player.position.x)) * 0.55
-	var target_y := 2.55 + maxf(0, player.position.y) * 0.73 + vertical_lead + temple_lead
+	var feet_y := player.position.y
+	if player.is_on_floor():
+		vertical_reference = feet_y
+	else:
+		vertical_reference = clampf(vertical_reference, feet_y - vertical_dead_zone, feet_y + vertical_dead_zone)
+	var vertical_lead := 0.0
+	if height_lead_range.x < height_lead_range.y:
+		vertical_lead = smoothstep(height_lead_range.x, height_lead_range.y, player.position.x) \
+			* maxf(0.0, vertical_reference - 2.6) * .17
+	var temple_lead := 0.0
+	if temple_lead_in.x < temple_lead_in.y and temple_lead_out.x < temple_lead_out.y:
+		temple_lead = smoothstep(temple_lead_in.x, temple_lead_in.y, player.position.x) \
+			* (1.0 - smoothstep(temple_lead_out.x, temple_lead_out.y, player.position.x)) * .55
+	var target_y := 2.55 + maxf(0.0, vertical_reference) * .73 + vertical_lead + temple_lead
 	var goal := Vector3(aim, target_y, 10.7)
 	if arena_locked:
 		var framing := arena_position

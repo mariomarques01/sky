@@ -198,6 +198,22 @@ func check_touch_dash(pad: Control) -> void:
 			get_viewport().push_input(stick, true)
 		await frames(4)
 
+func check_camera_jump() -> void:
+	var camera := world.get_node("CameraRig") as Camera3D
+	await frames(65)
+	var ground_y := player.position.y
+	var camera_y := camera.position.y
+	var rise := 0.0
+	var camera_motion := 0.0
+	Input.action_press("jump")
+	for frame in 46:
+		await frames(1)
+		rise = maxf(rise, player.position.y - ground_y)
+		camera_motion = maxf(camera_motion, absf(camera.position.y - camera_y))
+	Input.action_release("jump")
+	check(player.is_on_floor() and rise > 1.2 and camera_motion < .035,
+		"câmera mantém a altura durante um salto completo em solo plano")
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	world.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -205,6 +221,7 @@ func _ready() -> void:
 	await frames(20)
 	check(player.is_on_floor(),"spawn e chão")
 	await check_stance()
+	await check_camera_jump()
 	if "--capture" in OS.get_cmdline_user_args():
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("/tmp/sky-start.png")
