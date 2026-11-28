@@ -229,13 +229,18 @@ func pose_action(next: StringName, speed: float, dt: float, vertical_speed: floa
 			sink = .14 * (1.0 - smoothstep(.02, .22, pose_time))
 			lean = 24.0 if next == &"Landing" else -21.0
 			arms = Vector2(-32.0, 16.0)
-		&"Jump", &"DoubleJump", &"ChainJump", &"TripleJump", &"Backflip", &"SideFlip", &"Bounce", &"WallKick", &"PoleJump", &"Fall", &"Rollout":
+		&"Jump", &"DoubleJump", &"GoldenJump", &"ChainJump", &"TripleJump", &"Backflip", &"SideFlip", &"Bounce", &"WallKick", &"PoleJump", &"Fall", &"Rollout":
 			var tuck := smoothstep(-8.0, 4.0, vertical_speed)
 			lean = lerpf(-8.0, 18.0, tuck)
 			arms = Vector2(-18.0 - 29.0 * tuck, 12.0 - 30.0 * tuck)
 			feet[0] = Vector3(0, .055 + .19 * tuck, .035 + .14 * tuck)
 			feet[1] = Vector3(0, .025 + .12 * tuck, -.085)
 			toe_angle = 13.0 * tuck
+		&"Glide":
+			lean = 31.0
+			arms = Vector2(-49.0, -49.0)
+			feet[0] = Vector3(0, .11, -.19)
+			feet[1] = feet[0]
 		&"LongJump":
 			lean = 25.0
 			arms = Vector2(-73.0, -19.0)

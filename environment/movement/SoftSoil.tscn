@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://environment/movement/soft_soil.gd" id="Soil"]
+
+[sub_resource type="BoxShape3D" id="Box"]
+size = Vector3(1.5, 0.42, 1.35)
+
+[sub_resource type="StandardMaterial3D" id="Clay"]
+albedo_color = Color(0.56, 0.31, 0.15, 1)
+roughness = 0.98
+
+[sub_resource type="BoxMesh" id="ClayMesh"]
+size = Vector3(1.5, 0.42, 1.35)
+material = SubResource("Clay")
+
+[node name="SoftSoil" type="StaticBody3D" groups=["slam_target"]]
+script = ExtResource("Soil")
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.21, 0)
+shape = SubResource("Box")
+
+[node name="Visual" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.21, 0)
+mesh = SubResource("ClayMesh")

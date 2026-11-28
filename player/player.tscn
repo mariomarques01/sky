@@ -43,6 +43,9 @@ states/Hurt/node = SubResource("PoseHurt")
 states/Hurt/position = Vector2(590, 170)
 states/Death/node = SubResource("PoseDeath")
 states/Death/position = Vector2(300, 260)
+[sub_resource type="SphereShape3D" id="Magnet"]
+radius = 3.0
+
 [node name="Player" type="CharacterBody3D" groups=["player"]]
 script = ExtResource("1")
 floor_snap_length = 0.22
@@ -74,3 +77,13 @@ active = false
 callback_mode_process = 2
 tree_root = SubResource("PoseMachine")
 anim_player = NodePath("../Explorer/AnimationPlayer")
+
+
+[node name="CrystalMagnet" type="Area3D" parent="."]
+position = Vector3(0, 0.52, 0)
+collision_layer = 0
+monitoring = false
+monitorable = false
+
+[node name="Collision" type="CollisionShape3D" parent="CrystalMagnet"]
+shape = SubResource("Magnet")
