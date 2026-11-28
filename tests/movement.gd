@@ -112,6 +112,50 @@ func check_single_jump_gap() -> void:
 	check(await wait_for_ground() and single_jump and player.position.x > -10.59
 		and absf(player.position.y - 3.62) < .05, "salto simples cruza vão de 2,41 com desnível de 0,62")
 
+func check_crate_landings() -> void:
+	var scene := preload("res://worlds/world_01/level_01/expansion/SurpriseCrate.tscn")
+	for offset: float in [-.9, -.7, -.4, .4, .7, .9]:
+		var crate := scene.instantiate() as StaticBody3D
+		add_child(crate)
+		crate.position = Vector3(-30, 0, 0)
+		await reset_at(crate.position + Vector3(offset, 2.4, 0))
+		var bounced := false
+		for frame in 60:
+			await frames(1)
+			bounced = bounced or player.air_move == &"Bounce"
+		if absf(offset) < .9:
+			check(not is_instance_valid(crate) and bounced, "quebra e quica ao pousar a %+.1f do centro" % offset)
+		else:
+			check(is_instance_valid(crate) and player.is_on_floor() and absf(player.position.y) < .02,
+				"cai ao lado da caixa intacta a %+.1f do centro" % offset)
+		if is_instance_valid(crate):
+			crate.queue_free()
+			await frames(1)
+
+	var side_crate := scene.instantiate() as StaticBody3D
+	add_child(side_crate)
+	side_crate.position = Vector3(-30, 0, 0)
+	await reset_at(side_crate.position + Vector3(-1.2, .55, 0))
+	player.velocity.x = player.run_speed
+	Input.action_press("right")
+	var hit_side := false
+	for frame in 12:
+		await frames(1)
+		hit_side = hit_side or (player.is_on_wall() and player.get_wall_normal().x < -.9)
+	check(hit_side and is_instance_valid(side_crate) and not side_crate.get("broken"),
+		"contato lateral durante a queda conserva a caixa")
+	if is_instance_valid(side_crate):
+		side_crate.queue_free()
+		await frames(1)
+
+	var low_crate := scene.instantiate() as StaticBody3D
+	add_child(low_crate)
+	low_crate.position = Vector3(-30, 0, 0)
+	await reset_at(low_crate.position + Vector3(.4, .825, 0))
+	check(player.air_move == &"Bounce", "pouso suave no topo quebra a caixa e quica")
+	await frames(16)
+	check(not is_instance_valid(low_crate), "caixa quebrada no pouso suave libera a passagem")
+
 func check_grounded_poses() -> void:
 	await reset_at(Vector3(0, 0, 0))
 	Input.action_press("right")
@@ -249,6 +293,7 @@ func _ready() -> void:
 
 	await check_directional_dash()
 	await check_single_jump_gap()
+	await check_crate_landings()
 	await check_grounded_poses()
 	add_block(Vector3(10, .12, 0), Vector3(1.3, .24, 2))
 	await reset_at(Vector3(8.5, 0, 0))

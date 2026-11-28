@@ -490,6 +490,15 @@ func emit_ground_dust(direction: Vector3, particles: int) -> void:
 	dust.amount = particles
 	get_parent().add_child(dust)
 
+func bounce_from_crate(descending_in_air: bool) -> bool:
+	for index in get_slide_collision_count():
+		var contact := get_slide_collision(index)
+		var surface := contact.get_collider() as Node
+		if is_instance_valid(surface) and surface.is_in_group("surprise_crate") and surface.break_from_above(contact, descending_in_air):
+			bounce()
+			return true
+	return false
+
 func handle_landing(incoming: Vector3) -> void:
 	if air_move == &"GroundPound":
 		Game.hit_stop(IMPACT_STOP_SECONDS)
@@ -520,14 +529,13 @@ func handle_landing(incoming: Vector3) -> void:
 	if air_move == &"GroundPound" or -incoming.y >= 12.0:
 		impact.emit()
 	air_move = &""
+	if bounce_from_crate(incoming.y < 0.0):
+		return
 	for index in get_slide_collision_count():
 		var contact := get_slide_collision(index)
 		var surface := contact.get_collider() as Node
 		if contact.get_normal().y <= .7 or not is_instance_valid(surface):
 			continue
-		if incoming.y < -1.0 and surface.is_in_group("surprise_crate") and surface.break_from_above(self):
-			bounce()
-			break
 		if surface.has_method("bounce_strength"):
 			bounce(float(surface.call("bounce_strength")))
 			break
@@ -652,6 +660,8 @@ func _physics_process(dt: float) -> void:
 		return
 	if is_on_floor() and not floor_before:
 		handle_landing(pre_velocity)
+	elif is_on_floor() or (not floor_before and pre_velocity.y < 0.0):
+		bounce_from_crate(not floor_before and pre_velocity.y < 0.0)
 	if is_on_floor() and (sliding or belly_slide or slope_slide or skid_direction != 0) and absf(velocity.x) > 2.0:
 		slide_dust_timer -= dt
 		if slide_dust_timer <= 0.0:
