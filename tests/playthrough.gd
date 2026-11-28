@@ -34,9 +34,12 @@ func check_stance() -> void:
 	check(is_equal_approx(capsule.height, standing_height), "retorno à postura em pé após liberar espaço")
 
 func dust_is_visible() -> bool:
-	return world.get_children().any(func(child: Node) -> bool: return child.get_script() == DustScript)
+	return player.get_children().any(func(child: Node) -> bool:
+		return child.get_script() == DustScript and child.visible)
 
 func check_slide() -> void:
+	var dust_nodes: Array[Node] = player.get_children().filter(func(child: Node) -> bool:
+		return child.get_script() == DustScript)
 	player.global_position = Vector3(1.0, .8, 0)
 	player.velocity = Vector3.ZERO
 	await frames(20)
@@ -49,6 +52,8 @@ func check_slide() -> void:
 	Input.action_release("right")
 	check(player.get("sliding") and player.velocity.x > player.run_speed, "deslizada conserva impulso após soltar")
 	check(dust_is_visible(), "derrapagem solta poeira")
+	check(not dust_nodes.is_empty() and dust_nodes == player.get_children().filter(func(child: Node) -> bool:
+		return child.get_script() == DustScript), "pouso e deslizada reaproveitam os mesmos emissores")
 	var wall := StaticBody3D.new()
 	var wall_collision := CollisionShape3D.new()
 	var box := BoxShape3D.new()

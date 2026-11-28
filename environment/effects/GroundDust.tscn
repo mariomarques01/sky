@@ -19,6 +19,8 @@ point_count = 3
 
 [node name="GroundDust" type="CPUParticles3D"]
 script = ExtResource("Lifetime")
+visible = false
+emitting = false
 cast_shadow = 0
 amount = 7
 lifetime = 0.31

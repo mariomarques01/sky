@@ -99,6 +99,22 @@ func check_directional_dash() -> void:
 	await frames(12)
 	check(player.position.x < contact_x and player.velocity.y < 0, "jogador se afasta da parede e volta a cair")
 
+func check_dash_after_hit_stop() -> void:
+	await reset_at(Vector3.ZERO)
+	player.facing = 1.0
+	Game.hit_stop(.12)
+	Game.dash_hint = -1.0
+	Input.action_press("dash")
+	await frames(2)
+	Input.action_release("dash")
+	check(Game.is_hit_stopped() and player.dash.remaining == 0.0 and Game.dash_hint == 0.0,
+		"Dash por toque aguarda o fim da pausa de impacto")
+	while Game.is_hit_stopped():
+		await frames(1)
+	await frames(2)
+	check(player.dash.remaining > 0.0 and player.facing == -1 and player.velocity.x < -10.0,
+		"Dash dispara após o hit-stop e conserva o sentido do deslize")
+
 func check_single_jump_gap() -> void:
 	add_block(Vector3(-15.5, 2.5, 0), Vector3(5, 1, 2))
 	add_block(Vector3(-9.09, 3.12, 0), Vector3(3, 1, 2))
@@ -295,6 +311,7 @@ func _ready() -> void:
 	check(player.ledge == null and player.position.y > 1.3, "sobe da borda com salto")
 
 	await check_directional_dash()
+	await check_dash_after_hit_stop()
 	await check_single_jump_gap()
 	await check_crate_landings()
 	await check_grounded_poses()
@@ -347,6 +364,13 @@ func _ready() -> void:
 	await reset_at(Vector3.ZERO)
 	await frames(170)
 	check(falling.position.is_equal_approx(resting_position), "plataforma volta após a queda")
+
+	var wind := objects.get_node("Wind") as Area3D
+	await reset_at(wind.global_position)
+	check(player.wind_at_player() > 0.0, "vento de cena inserida em execução entra na lista")
+	wind.queue_free()
+	await frames(2)
+	check(is_zero_approx(player.wind_at_player()), "zona removida deixa de aplicar vento")
 
 	Audio.stop_all()
 	await get_tree().create_timer(.3).timeout
