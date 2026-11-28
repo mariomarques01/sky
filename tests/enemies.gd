@@ -28,6 +28,7 @@ func _ready() -> void:
 	await frames(5)
 	check(not is_instance_valid(barrel), "soco ativo quebra o barril")
 	player.reset_moves()
+	await check_barrel_graze()
 	var spike := $Arena/Spiked
 	spike.position.x = spike.limits.x
 	spike.direction = -1
@@ -95,6 +96,26 @@ func _ready() -> void:
 	Audio.stop_all()
 	await get_tree().create_timer(.5).timeout
 	get_tree().quit(failures)
+
+func check_barrel_graze() -> void:
+	var barrel := preload("res://enemies/barrels/Rolling.tscn").instantiate() as RigidBody3D
+	barrel.freeze = true
+	barrel.position = Vector3(100, 1, 0)
+	arena.add_child(barrel)
+	player.position = barrel.position + Vector3(0, 1, 0)
+	player.velocity = Vector3.ZERO
+	player.set_physics_process(true)
+	await frames(3)
+	player.set_physics_process(false)
+	var gold: int = Game.counts[0]
+	var health_before: int = Game.health
+	for attempt in 2:
+		for x in [-1.8, -.65, 0.0, .65, 1.8]:
+			player.position = barrel.position + Vector3(x, .92, 0)
+			await frames(4)
+		check(Game.counts[0] == gold + 1 and Game.health == health_before,
+			"salto limpo rende apenas um cristal por barril, passagem %d" % (attempt + 1))
+	barrel.queue_free()
 
 func hit_boss(boss: Area3D) -> void:
 	player.strike_index = 0
@@ -200,3 +221,31 @@ func check_stone_shell() -> void:
 	await frames(16)
 	player.set_physics_process(false)
 	check(shell.defeated, "ground pound no chão derrota o casco")
+	var rock := arena.get_node_or_null("RollingStone") as CharacterBody3D
+	check(is_instance_valid(rock) and absf(rock.position.x - shell.position.x) < .05,
+		"Casco derrotado vira Pedra Rolante no mesmo lugar")
+	if not is_instance_valid(rock):
+		return
+	player.position.x = rock.position.x - 2.0
+	await frames(4)
+	var crate := preload("res://worlds/world_01/level_01/expansion/SurpriseCrate.tscn").instantiate() as StaticBody3D
+	crate.position = rock.position + Vector3.RIGHT * 2.0
+	arena.add_child(crate)
+	var patrol := preload("res://enemies/mushroom/Mushroom.tscn").instantiate() as Area3D
+	patrol.position = rock.position + Vector3.RIGHT * 2.7
+	patrol.speed = 0.0
+	arena.add_child(patrol)
+	player.position = rock.position - Vector3.RIGHT * .5
+	player.facing = 1.0
+	player.strike_index = 0
+	player.strike_time = .10
+	var start_x := rock.position.x
+	await frames(8)
+	check(rock.roll_direction > 0 and rock.position.x > start_x + .4, "soco empurra a Pedra Rolante")
+	player.reset_moves()
+	player.position.y += 4.0
+	await frames(34)
+	check(not is_instance_valid(crate), "Pedra Rolante quebra a caixa no caminho")
+	check(not is_instance_valid(patrol) or patrol.defeated, "Pedra Rolante derrota uma patrulha no caminho")
+	if is_instance_valid(rock):
+		rock.queue_free()

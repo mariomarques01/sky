@@ -5,6 +5,17 @@ signal collected(kind: int)
 signal finished
 var health := 3
 var counts := [0,0,0]
+var treasure_ids: Array[String] = []
+
+func treasure_count() -> int:
+	var found := 0
+	for treasure_id in treasure_ids:
+		if Save.data.get_value("JardinsTesouros", treasure_id, false):
+			found += 1
+	return found
+
+func treasure_progress() -> String:
+	return "%d/%d" % [treasure_count(), treasure_ids.size()]
 var checkpoint := Vector3.ZERO
 var complete := false
 var run_time := 0.0
@@ -38,10 +49,11 @@ func cancel_hit_stop() -> void:
 		impact_timer = null
 		Engine.time_scale = previous_time_scale
 
-func begin() -> void:
+func begin(level_treasures: Array[String] = []) -> void:
 	cancel_hit_stop()
 	health = 3
 	counts = [0,0,0]
+	treasure_ids.assign(level_treasures)
 	complete = false
 	run_time = 0.0
 	splits.clear()

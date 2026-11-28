@@ -18,6 +18,8 @@ material = SubResource("Iron")
 radius = 0.49
 [sub_resource type="SphereShape3D" id="Hit"]
 radius = 0.6
+[sub_resource type="BoxShape3D" id="GrazeShape"]
+size = Vector3(2.0, 1.05, 1.25)
 [node name="RollingBarrel" type="RigidBody3D"]
 script = ExtResource("script")
 collision_layer = 0
@@ -43,3 +45,10 @@ rotation = Vector3(1.5708,0,0)
 mesh = SubResource("Band")
 position = Vector3(0,0,-0.23)
 rotation = Vector3(1.5708,0,0)
+[node name="Graze" type="Area3D" parent="."]
+top_level = true
+collision_layer = 0
+monitorable = false
+
+[node name="Collision" type="CollisionShape3D" parent="Graze"]
+shape = SubResource("GrazeShape")

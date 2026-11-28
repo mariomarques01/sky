@@ -9,7 +9,11 @@ var clock := 0.0
 var quality := 1
 var cascade_terrain: ShaderMaterial
 func _ready() -> void:
-	Game.begin()
+	var treasure_ids: Array[String] = []
+	for treasure in get_tree().get_nodes_in_group("level_treasure"):
+		if is_ancestor_of(treasure) and not treasure_ids.has(treasure.persistent_id):
+			treasure_ids.append(treasure.persistent_id)
+	Game.begin(treasure_ids)
 	Audio.play_stage_music(stage_music_intro, stage_music_loop)
 	decorate()
 	$Player.position = Game.checkpoint

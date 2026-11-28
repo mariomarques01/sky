@@ -3,6 +3,7 @@
 [ext_resource type="PackedScene" path="res://worlds/world_01/level_01/expansion/FloatingPlatform.tscn" id="Island"]
 [ext_resource type="PackedScene" path="res://enemies/variants/spiked.tscn" id="Spiked"]
 [ext_resource type="PackedScene" path="res://enemies/variants/StoneShell.tscn" id="Shell"]
+[ext_resource type="PackedScene" path="res://collectibles/items/CrystalShell.tscn" id="CrystalShell"]
 [ext_resource type="PackedScene" path="res://worlds/world_01/level_01/expansion/SurpriseCrate.tscn" id="Crate"]
 [ext_resource type="PackedScene" path="res://worlds/world_01/level_01/expansion/Checkpoint.tscn" id="Checkpoint"]
 [ext_resource type="PackedScene" path="res://collectibles/Sunstone.tscn" id="Gold"]
@@ -72,6 +73,7 @@ position = Vector3(176.4, 3.9, 0)
 
 [node name="SurpriseCrate" parent="." instance=ExtResource("Crate")]
 position = Vector3(178.8, 3.45, 0)
+prize = ExtResource("CrystalShell")
 
 [node name="CorridorArch" parent="." instance=ExtResource("Arch")]
 position = Vector3(181.75, 2.73, -1.45)

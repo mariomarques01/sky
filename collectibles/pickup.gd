@@ -14,6 +14,10 @@ var clock := 0.0
 var taken := false
 static var reward_materials: Dictionary = {}
 
+func _enter_tree() -> void:
+	if not persistent_id.is_empty():
+		add_to_group("level_treasure")
+
 func _ready() -> void:
 	if not persistent_id.is_empty() and Save.data.get_value(CLAIMS, persistent_id, false):
 		taken = true

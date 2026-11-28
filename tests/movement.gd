@@ -115,6 +115,36 @@ func check_dash_after_hit_stop() -> void:
 	check(player.dash.remaining > 0.0 and player.facing == -1 and player.velocity.x < -10.0,
 		"Dash dispara após o hit-stop e conserva o sentido do deslize")
 
+func check_items() -> void:
+	await reset_at(Vector3.ZERO)
+	var feather := preload("res://collectibles/items/WindFeather.tscn").instantiate() as Area3D
+	add_child(feather)
+	await frames(4)
+	check(not is_instance_valid(feather) and player.wind_feather_time > 5.8, "Pluma de Vento dura seis segundos")
+	await reset_at(Vector3(0, 4, 0))
+	Input.action_press("jump")
+	await frames(2)
+	player.velocity.y = -8.0
+	await frames(2)
+	check(is_equal_approx(player.velocity.y, -2.5), "Pluma limita a queda ao segurar salto")
+	player.wind_feather_time = .01
+	await frames(4)
+	check(player.wind_feather_time == 0.0 and player.velocity.y < -2.5, "planeio termina quando a Pluma expira")
+
+	await reset_at(Vector3.ZERO)
+	var shell := preload("res://collectibles/items/CrystalShell.tscn").instantiate() as Area3D
+	add_child(shell)
+	await frames(4)
+	var previous_health: int = Game.health
+	player.health.shield = 0.0
+	check(not is_instance_valid(shell) and player.health.crystal_guard, "coleta da Casca de Cristal")
+	player.hurt(-1.0)
+	check(Game.health == previous_health and not player.health.crystal_guard, "Casca absorve um golpe")
+	player.health.shield = 0.0
+	player.hurt(-1.0)
+	check(Game.health == previous_health - 1, "segundo golpe causa dano sem a Casca")
+	player.health.restore()
+
 func check_single_jump_gap() -> void:
 	add_block(Vector3(-15.5, 2.5, 0), Vector3(5, 1, 2))
 	add_block(Vector3(-9.09, 3.12, 0), Vector3(3, 1, 2))
@@ -310,6 +340,7 @@ func _ready() -> void:
 	await jump()
 	check(player.ledge == null and player.position.y > 1.3, "sobe da borda com salto")
 
+	await check_items()
 	await check_directional_dash()
 	await check_dash_after_hit_stop()
 	await check_single_jump_gap()
@@ -368,6 +399,13 @@ func _ready() -> void:
 	var wind := objects.get_node("Wind") as Area3D
 	await reset_at(wind.global_position)
 	check(player.wind_at_player() > 0.0, "vento de cena inserida em execução entra na lista")
+	player.wind_feather_time = 1.0
+	Input.action_press("jump")
+	await frames(2)
+	player.velocity.y = -5.0
+	await frames(1)
+	check(is_equal_approx(player.velocity.y, -1.15), "corrente de vento dá sustentação extra à Pluma")
+	Input.action_release("jump")
 	wind.queue_free()
 	await frames(2)
 	check(is_zero_approx(player.wind_at_player()), "zona removida deixa de aplicar vento")

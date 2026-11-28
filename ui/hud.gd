@@ -9,6 +9,12 @@ const PAUSE = preload("res://ui/hud_art/pause.png")
 var status := TextureRect.new()
 var hearts: Array[TextureRect] = []
 var totals: Array[Label] = []
+var treasure_label := Label.new()
+var active_items := HBoxContainer.new()
+var feather_icon := TextureRect.new()
+var feather_timer := Label.new()
+var shell_icon := TextureRect.new()
+@onready var player := get_parent().get_node("Player") as CharacterBody3D
 var charge := TextureProgressBar.new()
 var pause_button := TextureButton.new()
 @onready var dash: Node = get_parent().get_node("Player/Dash")
@@ -82,6 +88,27 @@ func _ready() -> void:
 		label_style(label, 29, Color("#ffe06e"))
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		totals.append(label)
+	status.add_child(treasure_label)
+	treasure_label.position = Vector2(164, 159)
+	treasure_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label_style(treasure_label, 32, Color("#ecddff"))
+	Game.collected.connect(update_treasure_label)
+	status.add_child(active_items)
+	active_items.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	active_items.position = Vector2(164, 206)
+	active_items.add_theme_constant_override("separation", 8)
+	feather_icon.texture = preload("res://collectibles/items/wind_feather.svg")
+	shell_icon.texture = preload("res://collectibles/items/crystal_shell.svg")
+	for icon in [feather_icon, shell_icon]:
+		icon.custom_minimum_size = Vector2(46, 46)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	active_items.add_child(feather_icon)
+	active_items.add_child(feather_timer)
+	active_items.add_child(shell_icon)
+	label_style(feather_timer, 32, Color("#eafff9"))
+	active_items.hide()
 	safe.add_child(pause_button)
 	pause_button.texture_normal = PAUSE
 	pause_button.ignore_texture_size = true
@@ -232,9 +259,20 @@ func apply_touch_settings() -> void:
 	pad.layout()
 
 func _process(_delta: float) -> void:
+	var feather_seconds := ceili(player.wind_feather_time)
+	feather_icon.visible = feather_seconds > 0
+	feather_timer.visible = feather_icon.visible
+	shell_icon.visible = player.health.crystal_guard
+	active_items.visible = feather_icon.visible or shell_icon.visible
+	if feather_icon.visible:
+		feather_timer.text = "%d s" % feather_seconds
 	charge.value = clampf(1.0 - float(dash.cooldown) / maxf(float(dash.recharge), .001), 0, 1) if dash.air_available else 0
 
+func update_treasure_label(_kind := 0) -> void:
+	treasure_label.text = "Tesouros · %s" % Game.treasure_progress()
+
 func refresh() -> void:
+	update_treasure_label()
 	for index in hearts.size():
 		hearts[index].modulate = Color.WHITE if index < Game.health else Color(.33, .30, .35, .73)
 	totals[0].text = "%03d" % Game.counts[0]
@@ -301,8 +339,8 @@ func finish() -> void:
 		item.hide()
 	notice.hide()
 	var seconds := floori(Game.run_time)
-	result.text = "Tempo · %02d:%02d\nMoedas · %d\nRecorde de cristais dourados · %d" % [
-		seconds / 60, seconds % 60, Game.counts[1], Save.data.get_value("Jardins", "recorde", 0)]
+	result.text = "Tempo · %02d:%02d\nMoedas · %d\nRecorde de cristais dourados · %d\nTesouros · %s" % [
+		seconds / 60, seconds % 60, Game.counts[1], Save.data.get_value("Jardins", "recorde", 0), Game.treasure_progress()]
 	result.show()
 	modal.show()
 	pad.release_all()

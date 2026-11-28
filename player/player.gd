@@ -3,6 +3,9 @@ signal impact
 signal ground_pound(point: Vector3)
 
 const GroundDust = preload("res://environment/effects/GroundDust.tscn")
+const WIND_FEATHER_DURATION := 6.0
+var wind_feather_time := 0.0
+
 const IMPACT_STOP_SECONDS := 0.05
 const DASH_BUFFER_WINDOW := .15
 const GROUND_DUST_POOL_SIZE := 8
@@ -290,6 +293,7 @@ func hurt(source_x: float) -> void:
 			var away := signf(global_position.x - source_x)
 			velocity = Vector3(4 * (away if away != 0 else -facing), 4, 0)
 func die() -> void:
+	wind_feather_time = 0.0
 	reset_moves()
 	states.enter(&"Death")
 	recovery = .35
@@ -596,6 +600,7 @@ func _physics_process(dt: float) -> void:
 			buffered_dash_time = DASH_BUFFER_WINDOW
 			buffered_dash_hint = dash_hint
 		return
+	wind_feather_time = maxf(0.0, wind_feather_time - dt)
 	if buffered_dash_time > 0.0:
 		dash_pressed = true
 		dash_hint = buffered_dash_hint
@@ -691,6 +696,9 @@ func _physics_process(dt: float) -> void:
 	update_vertical(dt)
 	velocity.z = 0
 	var wind := wind_at_player() * (.5 if floor_before else 1.0)
+	if wind_feather_time > 0.0 and not floor_before and Input.is_action_pressed("jump") \
+		and air_move not in [&"GroundPound", &"PoundWindup", &"Dive"]:
+		velocity.y = maxf(velocity.y, -1.15 if not is_zero_approx(wind) else -2.5)
 	velocity.x += wind
 	var pre_velocity := velocity
 	var rushing: bool = sliding or belly_slide or dash.remaining > 0 or air_move == &"Dive"
