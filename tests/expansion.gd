@@ -178,6 +178,9 @@ func check_features(section: Node, names: Array[String]) -> void:
 	for feature in names:
 		check(section.has_node(feature), "%s inclui %s" % [section.name, feature])
 
+func checkpoint_is_current(beacon: Area3D) -> bool:
+	return beacon.activated and Game.checkpoint.is_equal_approx(beacon.global_position + beacon.respawn_offset)
+
 func test_new_sections() -> void:
 	var walk := expansion.get_node("WindWalk")
 	var ruins := expansion.get_node("CascadeRuins")
@@ -195,6 +198,12 @@ func test_new_sections() -> void:
 	await frames(2)
 	await jump_to(walk.get_node("GustFerry"), true)
 	await jump_to(walk.get_node("WindRest"), true)
+	var wind_checkpoint := walk.get_node("WindCheckpoint") as Area3D
+	check(checkpoint_is_current(wind_checkpoint), "pouso no Caminho dos Ventos ativa o checkpoint")
+	player.position.y = -9.0
+	await frames(42)
+	check(player.is_on_floor() and player.global_position.distance_to(Game.checkpoint) < .12,
+		"queda devolve o jogador ao checkpoint do Caminho dos Ventos")
 	await jump_to(walk.get_node("CloudNook"), true)
 	check(Save.data.get_value(Pickup.CLAIMS, "windwalk_cloud", false), "tesouro dos ventos acessível")
 	await jump_to(walk.get_node("WindRest"))
@@ -212,8 +221,7 @@ func test_new_sections() -> void:
 	await jump_to(ruins.get_node("FallingStep"))
 	check(ruins.get_node("FallingStep").timer >= 0, "plataforma das cascatas cede depois do pouso")
 	await jump_toward(140.92, 8.9)
-	check(await run_to(142.0, 90) and ruins.get_node("CascadeCheckpoint").activated
-		and absf(Game.checkpoint.x - 141.7) < .05, "checkpoint intermediário da cascata ativado")
+	check(await run_to(142.0, 90) and checkpoint_is_current(ruins.get_node("CascadeCheckpoint")), "checkpoint intermediário da cascata ativado")
 	Game.health = 2
 	check(await run_to(144.55, 90) and Game.health == 3, "coração da cascata recupera vida")
 	await frames(12)
@@ -234,8 +242,7 @@ func test_new_sections() -> void:
 	await jump_to(corridor.get_node("HighCache"))
 	check(Save.data.get_value(Pickup.CLAIMS, "corridor_high", false), "rota alta rende o tesouro único")
 	await jump_toward(176.45, 3.45)
-	check(await run_to(176.65, 90) and corridor.get_node("CorridorCheckpoint").activated
-		and absf(Game.checkpoint.x - 176.6) < .05, "checkpoint depois dos espinhos ativado")
+	check(await run_to(176.65, 90) and checkpoint_is_current(corridor.get_node("CorridorCheckpoint")), "checkpoint depois dos espinhos ativado")
 	# Leave enough runway for an unshortened jump over the crate.
 	check(await run_to(177.55, 90) and await stomp(corridor.get_node("SurpriseCrate")),
 		"caixa do corredor libera a passagem e entrega o prêmio")
@@ -291,7 +298,7 @@ func test_final_trail(hud: Node, lookout_time: float) -> void:
 	check(await run_to(212.45, 160), "lançamento atravessa o vão")
 	await frames(28)
 	var final_checkpoint: Area3D = trail.get_node("TrailCheckpoint")
-	check(final_checkpoint.activated and Game.checkpoint.is_equal_approx(final_checkpoint.global_position + final_checkpoint.respawn_offset),
+	check(checkpoint_is_current(final_checkpoint),
 		"checkpoint anterior ao chefe ativado pela travessia")
 	check(await run_to(215.0, 100), "chegada à arena final")
 	print("INFO Do mirante à arena com os três tesouros: %.1f s de jogo" % (float(world.clock) - lookout_time))
@@ -332,7 +339,7 @@ func test_cascade_recovery() -> void:
 	await frames(3)
 	await jump_to(ruins.get_node("RecoveryStep"))
 	await jump_toward(140.92, 8.9)
-	check(await run_to(142.0, 90) and ruins.get_node("CascadeCheckpoint").activated,
+	check(await run_to(142.0, 90) and checkpoint_is_current(ruins.get_node("CascadeCheckpoint")),
 		"rota de recuperação alcança o checkpoint das cascatas")
 
 func _ready() -> void:
