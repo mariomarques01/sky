@@ -3,6 +3,10 @@ extends Node
 func _ready() -> void:
 	var world := $World
 	var args := OS.get_cmdline_user_args()
+	if "--profile-actions" in args:
+		await profile_actions(world)
+		get_tree().quit()
+		return
 	var benchmark := "--benchmark-low" in args
 	world.set_quality(0 if benchmark else 2)
 	var camera := world.get_node("CameraRig") as Camera3D
@@ -56,3 +60,54 @@ func capture_cascades(world: Node3D, camera: Camera3D, player: CharacterBody3D, 
 			hud.show_checkpoint()
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("res://docs/cascatas_%s_%s.png" % [shot[0], suffix])
+
+
+func profile_actions(world: Node3D) -> void:
+	world.set_quality(1)
+	var player := world.get_node("Player") as CharacterBody3D
+	var treasure := world.get_node("Expansion/WindWalk/WindTreasure") as Area3D
+	var pole := world.get_node("Expansion/CascadeRuins/ClimbPole") as Node3D
+	await draw_frames(45)
+
+	player.position = treasure.global_position + Vector3.DOWN * .55
+	player.velocity = Vector3.ZERO
+	await profile_frames("tesouro", 8)
+	assert(treasure.get("taken"))
+	await draw_frames(22)
+
+	player.position = Vector3(-3, .12, 0)
+	player.velocity = Vector3.ZERO
+	await draw_frames(45)
+	Input.action_press("right")
+	await draw_frames(25)
+	Input.action_press("crouch")
+	await profile_frames("deslizada", 14)
+	assert(player.sliding)
+	Input.action_release("crouch")
+	Input.action_release("right")
+
+	player.position = pole.global_position
+	player.velocity = Vector3.ZERO
+	player.sliding = false
+	await draw_frames(45)
+	Input.action_press("climb")
+	await profile_frames("poste", 45)
+	assert(player.pole == pole and player.position.y > pole.global_position.y + .9)
+	Input.action_release("climb")
+
+func draw_frames(count: int) -> void:
+	for frame in count:
+		await RenderingServer.frame_post_draw
+
+func profile_frames(label: String, count: int) -> void:
+	var samples: Array[float] = []
+	var previous := Time.get_ticks_usec()
+	for frame in count:
+		await RenderingServer.frame_post_draw
+		var now := Time.get_ticks_usec()
+		samples.append((now - previous) / 1000.0)
+		previous = now
+	var first := samples[0]
+	samples.sort()
+	print("FRAME ", label, " primeiro ", first, " mediana ", samples[count / 2],
+		" p90 ", samples[ceili(count * .9) - 1], " máximo ", samples[-1])

@@ -4,6 +4,8 @@ signal ground_pound(point: Vector3)
 
 const GroundDust = preload("res://environment/effects/GroundDust.tscn")
 const IMPACT_STOP_SECONDS := 0.05
+const DASH_BUFFER_WINDOW := .15
+const GROUND_DUST_POOL_SIZE := 8
 @export var run_speed := 5.2
 @export var crouch_speed := 2.2
 @export var crouch_height := 0.92
@@ -26,6 +28,8 @@ var stun := 0.0
 var recovery := 0.0
 var landing := 0.0
 var slide_dust_timer := 0.0
+var buffered_dash_time := 0.0
+var buffered_dash_hint := 0.0
 var crouched := false
 var sliding := false
 const CHAIN_WINDOW := .25
@@ -60,12 +64,52 @@ var ledge_local_hang := Vector3.ZERO
 var ledge_elapsed := 0.0
 var ledge_cooldown := 0.0
 var standing_capsule: CapsuleShape3D
+var capsule_query := PhysicsShapeQueryParameters3D.new()
+var step_contact := KinematicCollision3D.new()
+var climb_poles: Array[Node3D] = []
+var wind_zones: Array[Area3D] = []
+var ground_dust_pool: Array[CPUParticles3D] = []
 @onready var collision: CollisionShape3D = $Collision
 @onready var capsule := collision.shape as CapsuleShape3D
 @onready var states := $State as Node
 @onready var health := $Health as Node
+func _enter_tree() -> void:
+	var tree := get_tree()
+	tree.node_added.connect(track_movement_node)
+	tree.node_removed.connect(untrack_movement_node)
+	for candidate in tree.get_nodes_in_group(&"climb_pole"):
+		track_movement_node(candidate)
+	for candidate in tree.get_nodes_in_group(&"movement_wind"):
+		track_movement_node(candidate)
+
+func _exit_tree() -> void:
+	var tree := get_tree()
+	tree.node_added.disconnect(track_movement_node)
+	tree.node_removed.disconnect(untrack_movement_node)
+	climb_poles.clear()
+	wind_zones.clear()
+
+func track_movement_node(node: Node) -> void:
+	if node is Node3D and node.is_in_group(&"climb_pole") and not climb_poles.has(node):
+		climb_poles.append(node)
+	if node is Area3D and node.is_in_group(&"movement_wind") and not wind_zones.has(node):
+		wind_zones.append(node)
+
+func untrack_movement_node(node: Node) -> void:
+	if node is Node3D:
+		climb_poles.erase(node)
+	if node is Area3D:
+		wind_zones.erase(node)
+
 func _ready() -> void:
 	standing_capsule = capsule.duplicate() as CapsuleShape3D
+	capsule_query.shape = standing_capsule
+	capsule_query.exclude = [get_rid()]
+	for _index in GROUND_DUST_POOL_SIZE:
+		var dust := GroundDust.instantiate() as CPUParticles3D
+		dust.top_level = true
+		add_child(dust)
+		ground_dust_pool.append(dust)
 
 func update_stance(wants_crouch: bool) -> void:
 	if wants_crouch == crouched:
@@ -78,12 +122,9 @@ func update_stance(wants_crouch: bool) -> void:
 	collision.position.y = capsule.height * .5
 
 func capsule_fits(feet: Vector3) -> bool:
-	var query := PhysicsShapeQueryParameters3D.new()
-	query.shape = standing_capsule
-	query.transform = Transform3D(global_basis, feet + Vector3.UP * (standing_capsule.height * .5 + .015))
-	query.collision_mask = collision_mask
-	query.exclude = [get_rid()]
-	return get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
+	capsule_query.transform = Transform3D(global_basis, feet + Vector3.UP * (standing_capsule.height * .5 + .015))
+	capsule_query.collision_mask = collision_mask
+	return get_world_3d().direct_space_state.intersect_shape(capsule_query, 1).is_empty()
 
 func surface_between(start: Vector3, end: Vector3) -> Dictionary:
 	var query := PhysicsRayQueryParameters3D.create(start, end, collision_mask, [get_rid()])
@@ -132,8 +173,7 @@ func update_ledge(axis: float, dt: float) -> void:
 func try_grab_pole() -> void:
 	if pole_cooldown > 0 or not Input.is_action_pressed("climb"):
 		return
-	for candidate in get_tree().get_nodes_in_group("climb_pole"):
-		var anchor := candidate as Node3D
+	for anchor in climb_poles:
 		var offset := anchor.to_local(global_position) if anchor.is_in_group("swing_vine") else global_position - anchor.global_position
 		if absf(offset.x) <= .55 and offset.y >= -.1 and offset.y <= 2.9:
 			pole_height = offset.y
@@ -181,8 +221,8 @@ func update_pole(axis: float, dt: float) -> void:
 
 func wind_at_player() -> float:
 	var gust := 0.0
-	for zone in get_tree().get_nodes_in_group("movement_wind"):
-		if zone is Area3D and zone.overlaps_body(self):
+	for zone in wind_zones:
+		if zone.overlaps_body(self):
 			gust += float(zone.get_meta("horizontal_speed", 2.0))
 	return gust
 
@@ -210,6 +250,7 @@ func update_cannon() -> void:
 	coyote = 0
 
 func reset_moves() -> void:
+	buffered_dash_time = 0.0
 	cannon = null
 	strike_index = -1
 	combo_buffered = false
@@ -386,10 +427,9 @@ func try_step_up(dt: float) -> bool:
 	var motion := Vector3(velocity.x * dt, 0, 0)
 	if motion.length() < .001:
 		return false
-	var contact := KinematicCollision3D.new()
-	if not test_move(global_transform, motion, contact) or contact.get_normal().y > .65:
+	if not test_move(global_transform, motion, step_contact) or step_contact.get_normal().y > .65:
 		return false
-	var obstacle := contact.get_collider() as Node
+	var obstacle := step_contact.get_collider() as Node
 	if is_instance_valid(obstacle) and obstacle.has_method("take_movement_hit"):
 		return false
 	var lift := Vector3.UP * .36
@@ -397,9 +437,9 @@ func try_step_up(dt: float) -> bool:
 	var forward := Vector3.RIGHT * signf(motion.x) * maxf(motion.length(), capsule.radius + .06)
 	if test_move(global_transform, lift) or test_move(raised, forward):
 		return false
-	if not test_move(raised.translated(forward), -lift, contact) or contact.get_normal().y < .7:
+	if not test_move(raised.translated(forward), -lift, step_contact) or step_contact.get_normal().y < .7:
 		return false
-	var height := lift.y + contact.get_travel().y
+	var height := lift.y + step_contact.get_travel().y
 	if height < .008 or height > lift.y:
 		return false
 	global_position.y += height + .004
@@ -484,11 +524,15 @@ func update_vertical(dt: float) -> void:
 			velocity.y = maxf(velocity.y, -2.5)
 
 func emit_ground_dust(direction: Vector3, particles: int) -> void:
-	var dust := GroundDust.instantiate() as CPUParticles3D
-	dust.position = position + Vector3(0.0, 0.09, 0.25)
-	dust.direction = direction
-	dust.amount = particles
-	get_parent().add_child(dust)
+	for dust in ground_dust_pool:
+		if dust.visible:
+			continue
+		dust.global_position = global_position + Vector3(0.0, 0.09, 0.25)
+		dust.direction = direction
+		dust.amount = particles
+		dust.show()
+		dust.restart()
+		return
 
 func bounce_from_crate(descending_in_air: bool) -> bool:
 	for index in get_slide_collision_count():
@@ -546,8 +590,16 @@ func _physics_process(dt: float) -> void:
 	if dash_pressed:
 		dash_hint = Game.dash_hint
 		Game.dash_hint = 0.0
+		buffered_dash_time = 0.0
 	if Game.is_hit_stopped():
+		if dash_pressed:
+			buffered_dash_time = DASH_BUFFER_WINDOW
+			buffered_dash_hint = dash_hint
 		return
+	if buffered_dash_time > 0.0:
+		dash_pressed = true
+		dash_hint = buffered_dash_hint
+		buffered_dash_time = maxf(0.0, buffered_dash_time - dt)
 	if is_instance_valid(cannon):
 		update_cannon()
 		return
@@ -619,6 +671,7 @@ func _physics_process(dt: float) -> void:
 			elif Input.is_action_just_pressed("dive"):
 				start_dive(floor_before and air_move == &"")
 			if dash_pressed and not crouched and dash.launch(floor_before):
+				buffered_dash_time = 0.0
 				if absf(raw_axis) > .1:
 					facing = signf(raw_axis)
 				elif dash_hint != 0.0:

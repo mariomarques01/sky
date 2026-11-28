@@ -34,9 +34,12 @@ func check_stance() -> void:
 	check(is_equal_approx(capsule.height, standing_height), "retorno à postura em pé após liberar espaço")
 
 func dust_is_visible() -> bool:
-	return world.get_children().any(func(child: Node) -> bool: return child.get_script() == DustScript)
+	return player.get_children().any(func(child: Node) -> bool:
+		return child.get_script() == DustScript and child.visible)
 
 func check_slide() -> void:
+	var dust_nodes: Array[Node] = player.get_children().filter(func(child: Node) -> bool:
+		return child.get_script() == DustScript)
 	player.global_position = Vector3(1.0, .8, 0)
 	player.velocity = Vector3.ZERO
 	await frames(20)
@@ -49,6 +52,8 @@ func check_slide() -> void:
 	Input.action_release("right")
 	check(player.get("sliding") and player.velocity.x > player.run_speed, "deslizada conserva impulso após soltar")
 	check(dust_is_visible(), "derrapagem solta poeira")
+	check(not dust_nodes.is_empty() and dust_nodes == player.get_children().filter(func(child: Node) -> bool:
+		return child.get_script() == DustScript), "pouso e deslizada reaproveitam os mesmos emissores")
 	var wall := StaticBody3D.new()
 	var wall_collision := CollisionShape3D.new()
 	var box := BoxShape3D.new()
@@ -198,6 +203,22 @@ func check_touch_dash(pad: Control) -> void:
 			get_viewport().push_input(stick, true)
 		await frames(4)
 
+func check_camera_jump() -> void:
+	var camera := world.get_node("CameraRig") as Camera3D
+	await frames(65)
+	var ground_y := player.position.y
+	var camera_y := camera.position.y
+	var rise := 0.0
+	var camera_motion := 0.0
+	Input.action_press("jump")
+	for frame in 46:
+		await frames(1)
+		rise = maxf(rise, player.position.y - ground_y)
+		camera_motion = maxf(camera_motion, absf(camera.position.y - camera_y))
+	Input.action_release("jump")
+	check(player.is_on_floor() and rise > 1.2 and camera_motion < .035,
+		"câmera mantém a altura durante um salto completo em solo plano")
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	world.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -205,6 +226,7 @@ func _ready() -> void:
 	await frames(20)
 	check(player.is_on_floor(),"spawn e chão")
 	await check_stance()
+	await check_camera_jump()
 	if "--capture" in OS.get_cmdline_user_args():
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("/tmp/sky-start.png")
@@ -302,6 +324,7 @@ func _ready() -> void:
 	hud.change_opacity()
 	check((stick_x < pad.size.x / 2) != (pad.get("stick_center").x < pad.size.x / 2), "modo canhoto espelha o direcional")
 	var saved := ConfigFile.new()
+	Save.flush()
 	saved.load(Save.PATH)
 	check(saved.get_value("toque", "canhoto") == pad.get("left_handed")
 		and saved.get_value("toque", "tamanho") == hud.size_index
@@ -345,9 +368,11 @@ func _ready() -> void:
 	await frames(4)
 	check(Game.run_time == completed_time, "relógio congela na conclusão")
 	var results := ConfigFile.new()
+	Save.flush()
 	check(results.load(Save.PATH) == OK, "resultado gravado em disco")
 	var best_time := float(results.get_value("Jardins", "melhor_tempo", INF))
-	check(best_time > 0.0 and best_time <= completed_time, "a conclusão grava o melhor tempo")
+	check(best_time > 0.0 and (best_time < completed_time or is_equal_approx(best_time, completed_time)),
+		"a conclusão grava o melhor tempo")
 	if OS.is_debug_build():
 		var lines := FileAccess.get_file_as_string(Game.RUN_LOG_PATH).strip_edges().split("\n")
 		var entry: Variant = JSON.parse_string(lines[-1])
@@ -361,11 +386,13 @@ func _ready() -> void:
 	check(Game.run_time == 0.0 and Game.splits.is_empty(), "nova partida zera tempo e parciais")
 	Game.run_time = best_time + 5.0
 	Game.finish_level()
+	Save.flush()
 	check(results.load(Save.PATH) == OK and results.get_value("Jardins", "melhor_tempo", -1) == best_time,
 		"corrida mais lenta conserva o melhor tempo em disco")
 	Game.begin()
 	Game.run_time = best_time * .5
 	Game.finish_level()
+	Save.flush()
 	check(results.load(Save.PATH) == OK and results.get_value("Jardins", "melhor_tempo", -1) < best_time,
 		"corrida mais rápida substitui o melhor tempo em disco")
 	Audio.stop_all()

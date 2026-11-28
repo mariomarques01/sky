@@ -1,5 +1,52 @@
 # Relatório de validação
 
+## Câmera, salvamento e consultas do jogador
+
+O teste de salto em solo plano espera a câmera estabilizar e mede todo o
+salto. O jogador sobe mais de 1,2 unidade e a câmera varia menos de 0,035.
+A expansão continua verificando o enquadramento no mirante e na rota
+elevada. `playthrough` também verifica a emissão e o reaproveitamento de
+poeira, enquanto `movement` cobre um Dash solicitado durante hit-stop
+com direção de deslize e a entrada e saída de uma zona de vento criada
+com o cenário em execução.
+
+O salvamento mantém preferências e coletas em memória até o próximo
+checkpoint, a entrada ou saída do menu de pausa, a conclusão, a pausa
+do aplicativo, a perda de foco ou o encerramento. Os testes que abrem
+o arquivo em disco chamam `Save.flush()`.
+
+### Tempo de quadro antes e depois
+
+Uma execução por revisão no Godot 4.7.2, Linux, Compatibility
+(Mesa llvmpipe, quatro threads), perfil Médio, janela de 960 × 540,
+áudio Dummy e simulação fixa de 60 Hz. Cada execução usou uma pasta de
+salvamento nova. O teste recolhe o primeiro tesouro da CloudNook, faz
+uma deslizada no começo da fase e sobe o poste das Cascatas. Os tempos
+em ms são intervalos entre quadros renderizados, medidos com
+`Time.get_ticks_usec()`. As três janelas têm 8, 14 e 45 quadros.
+
+| Ação | Primeiro quadro da janela | Mediana | Percentil 90 | Máximo |
+| --- | ---: | ---: | ---: | ---: |
+| Tesouro | 165,19 → 175,53 | 121,16 → 117,28 | 293,20 → 191,65 | 293,20 → 191,65 |
+| Deslizada | 185,49 → 181,87 | 162,87 → 168,88 | 168,65 → 181,87 | 185,49 → 214,44 |
+| Poste | 64,86 → 65,24 | 78,98 → 78,51 | 87,71 → 86,43 | 88,78 → 90,32 |
+
+A coleta teve um pico menor nesta amostra, a mediana da subida ficou
+próxima da anterior e a mediana da deslizada aumentou. Os números
+incluem a renderização por software. O ganho em aparelho móvel ou na
+Web ainda precisa ser medido.
+
+Para repetir, use uma janela com renderização habilitada e dados de
+salvamento isolados.
+
+```sh
+LP_NUM_THREADS=4 XDG_DATA_HOME="$(mktemp -d)" godot --rendering-method gl_compatibility \
+  --audio-driver Dummy --resolution 960x540 --fixed-fps 60 tests/captures.tscn -- --profile-actions
+```
+
+Na revisão anterior, use o mesmo `tests/captures.gd` para comparar as
+mesmas ações e janelas.
+
 ## Visual das Ruínas das Cascatas
 
 As duas paredes usam módulos de pedra apoiados nas ilhas. A cachoeira
