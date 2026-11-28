@@ -7,6 +7,7 @@ var health := 3
 var counts := [0,0,0]
 var checkpoint := Vector3.ZERO
 var complete := false
+var dash_hint := 0.0
 const MIN_IMPACT_TIME_SCALE := .001
 const TIMER_EPSILON := .000001
 var impact_timer: SceneTreeTimer
@@ -39,6 +40,7 @@ func begin() -> void:
 	health = 3
 	counts = [0,0,0]
 	complete = false
+	dash_hint = 0.0
 	checkpoint = Vector3(-3,0.12,0)
 	changed.emit()
 func activate_checkpoint(point: Vector3) -> void:
