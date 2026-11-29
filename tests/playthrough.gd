@@ -111,8 +111,21 @@ func check_audio() -> void:
 	check(jump_voice.pitch_scale >= .94 and jump_voice.pitch_scale <= 1.06, "pitch dos efeitos varia dentro do intervalo")
 	for effect in [&"double_jump", &"triple_jump", &"wall_kick", &"dive", &"boss_hit", &"boss_defeat", &"checkpoint", &"crate"]:
 		Audio.play(effect)
-	check(Audio.voices.size() == 11 and jump_voice.playing and jump_voice.stream == Audio.EFFECTS[&"jump"],
-		"pool cresce sem interromper efeitos em reprodução")
+	var impact_voices := 0
+	for voice in Audio.voices:
+		if voice.playing and voice.stream in [Audio.EFFECTS[&"boss_hit"], Audio.EFFECTS[&"boss_defeat"], Audio.EFFECTS[&"crate"]]:
+			impact_voices += 1
+	check(Audio.voices.size() == 8 and impact_voices == 3 and ui_voice.playing and ui_voice.bus == &"UI",
+		"pool preserva o limite de oito vozes e prioriza impactos e interface")
+	Audio.play(&"step")
+	check(Audio.voices.size() == 8 and not Audio.voices.any(func(voice: AudioStreamPlayer) -> bool:
+		return voice.stream == Audio.EFFECTS[&"step"] and voice.playing),
+		"passos aguardam uma voz livre quando o pool está cheio")
+	check(AudioServer.get_bus_effect(0, 0) is AudioEffectCompressor
+		and AudioServer.get_bus_effect(0, 1) is AudioEffectHardLimiter and Audio.duck_peak > 0.0,
+		"Master aplica compressor e limiter e impactos solicitam ducking")
+	check(Audio.wind.playing and Audio.water.playing and is_equal_approx(Audio.layer_stream.get_length(), Audio.looping_track.get_length()),
+		"ambientes estão ativos e a camada tem o mesmo período do loop musical")
 
 func measure_stomp(enemy: Area3D, hold_jump: bool) -> float:
 	var impact_samples: Array = []
@@ -197,16 +210,37 @@ func check_camera_jump() -> void:
 	await frames(65)
 	var ground_y := player.position.y
 	var camera_y := camera.position.y
+	var visual: Node3D = player.visual
+	var clips := 0
+	for action in [&"Jump", &"Fall", &"Land", &"Hurt", &"Dash"]:
+		var clip := visual.library.get_animation(StringName("actions/" + str(action))) as Animation
+		if clip and clip.track_get_key_count(0) >= 3:
+			clips += 1
+	check(clips == 5, "cinco clipes esqueléticos têm múltiplos quadros-chave")
+	var jump_played := false
+	var fall_played := false
+	var land_played := false
 	var rise := 0.0
 	var camera_motion := 0.0
 	Input.action_press("jump")
 	for frame in 46:
 		await frames(1)
+		jump_played = jump_played or (visual.authored_pose and visual.playback.get_current_node() == &"Jump")
+		fall_played = fall_played or (visual.authored_pose and visual.playback.get_current_node() == &"Fall")
+		land_played = land_played or (visual.authored_pose and visual.playback.get_current_node() == &"Land")
 		rise = maxf(rise, player.position.y - ground_y)
 		camera_motion = maxf(camera_motion, absf(camera.position.y - camera_y))
 	Input.action_release("jump")
 	check(player.is_on_floor() and rise > 1.2 and camera_motion < .035,
 		"câmera mantém a altura durante um salto completo em solo plano")
+	check(jump_played and fall_played and land_played, "salto completo toca os clipes de subida, queda e pouso")
+	world.set_quality(0)
+	check(player.quality == 0 and camera.quality == 0 and visual.quality == 0, "perfil Baixo chega ao jogador, rig e câmera")
+	world.set_quality(2)
+	player.impact.emit()
+	camera._process(.025)
+	check(camera.h_offset == 0.0 and absf(camera.v_offset) > .01, "impacto gera tremor vertical no perfil Alto")
+	world.set_quality(int(Save.data.get_value("video", "perfil", 1)))
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS

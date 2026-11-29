@@ -1,5 +1,6 @@
 extends Node3D
 
+const ActionClips = preload("res://player/animations/action_clips.gd")
 const BLEND_TIME := .14
 const LEDGE_BLEND_TIME := .14
 const LEDGE_CLIMB_DURATION := .26
@@ -21,6 +22,9 @@ var blend_from: Array[Transform3D] = []
 var spin_from := Quaternion.IDENTITY
 var pose_name: StringName
 var authored_pose := false
+var quality := 1
+var takeoff_time := 0.0
+var takeoff_origin_y := 0.0
 var pose_time := 0.0
 var gait := 0.0
 var low_gait := 0.0
@@ -41,7 +45,10 @@ func _ready() -> void:
 	rig.reset_bone_poses()
 	for index in rig.get_bone_count():
 		rest.append(rig.get_bone_global_rest(index))
+	var animation_root := library.get_node(library.root_node)
+	library.add_animation_library(&"actions", ActionClips.library_for(self, rig, animation_root.get_path_to(rig)))
 	tree.anim_player = tree.get_path_to(library)
+	tree.root_node = tree.get_path_to(animation_root)
 	library.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	# Resolve imported clips on a private copy of the tree for this player.
 	machine = machine.duplicate(true) as AnimationNodeStateMachine
@@ -49,8 +56,18 @@ func _ready() -> void:
 	playback = tree.get("parameters/playback") as AnimationNodeStateMachinePlayback
 	for state in machine.get_node_list():
 		var node := machine.get_node(state) as AnimationNodeAnimation
-		if node and node.animation == &"Walking" and library.has_animation(state):
+		if node and ActionClips.POSES.has(state):
+			node.animation = StringName("actions/" + str(state))
+		elif node and node.animation == &"Walking" and library.has_animation(state):
 			node.animation = state
+
+func set_quality(value: int) -> void:
+	quality = value
+	$DashTrail.amount = [1, 6, 10][quality]
+
+func anticipate_jump() -> void:
+	takeoff_origin_y = (get_parent() as Node3D).global_position.y
+	takeoff_time = .065
 
 func soften_step(rise: float) -> void:
 	step_offset -= rise
@@ -124,9 +141,16 @@ func update_pose(next: StringName, facing: float, speed: float, dt: float, shiel
 	height -= landing_squash * clampf(landing / 0.08, 0.0, 1.0)
 	if next in [&"Punch", &"Kick", &"AirKick", &"Dash", &"Dive", &"BellySlide"]:
 		height = 1.0
+	var takeoff_offset := 0.0
+	if vertical_speed > 0.0 and takeoff_time > 0.0 and next not in [&"Hurt", &"Death"]:
+		var anticipation := smoothstep(0.0, .065, takeoff_time)
+		height -= [.10, .16, .20][quality] * anticipation
+		var risen := (get_parent() as Node3D).global_position.y - takeoff_origin_y
+		takeoff_offset = -maxf(0.0, risen) * anticipation
+	takeoff_time = maxf(0.0, takeoff_time - dt)
 	var width := 1.0 / sqrt(height)
 	scale = Vector3(width, height, width)
-	$DashTrail.emitting = next == &"Dash"
+	$DashTrail.emitting = quality > 0 and next == &"Dash"
 	var pose_changed := next != pose_name
 	if pose_changed:
 		blend_from.clear()
@@ -138,7 +162,7 @@ func update_pose(next: StringName, facing: float, speed: float, dt: float, shiel
 	pose_time += dt
 	rotation.y = lerp_angle(rotation.y, facing * PI / 2.0, 1.0 - exp(-18.0 * dt))
 	step_offset = move_toward(step_offset, 0.0, 2.8 * dt)
-	position = Vector3.UP * step_offset + climb_displacement
+	position = Vector3.UP * (step_offset + takeoff_offset) + climb_displacement
 	position += ledge_offset * smoothstep(0.0, LEDGE_BLEND_TIME, ledge_blend_time)
 	ledge_blend_time = maxf(0.0, ledge_blend_time - dt)
 
@@ -177,7 +201,11 @@ func update_pose(next: StringName, facing: float, speed: float, dt: float, shiel
 	if next == &"Run":
 		pitch("Spine", 12.0 * clampf(speed / 7.0, 0.0, 1.0))
 
-	var blend_duration := .05 if next in [&"Punch", &"Kick", &"AirKick"] else BLEND_TIME
+	var blend_duration := BLEND_TIME
+	if next in [&"Jump", &"Landing", &"Dash", &"Hurt"]:
+		blend_duration = .035
+	elif next in [&"Punch", &"Kick", &"AirKick"]:
+		blend_duration = .05
 	var weight := smoothstep(0.0, blend_duration, pose_time)
 	if weight < 1.0:
 		for index in rig.get_bone_count():

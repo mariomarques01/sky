@@ -1,0 +1,33 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://worlds/level_definition.gd" id="Definition"]
+[ext_resource type="AudioStream" path="res://audio/music/celestial_gardens_intro.wav" id="Intro"]
+[ext_resource type="AudioStream" path="res://audio/music/celestial_gardens_loop.wav" id="Loop"]
+[ext_resource type="AudioStream" path="res://audio/music/celestial_gardens_percussion.wav" id="Intensity"]
+[ext_resource type="AudioStream" path="res://audio/sfx/garden_wind.wav" id="Wind"]
+[ext_resource type="AudioStream" path="res://audio/sfx/cascade.wav" id="Water"]
+
+[resource]
+script = ExtResource("Definition")
+music_intro = ExtResource("Intro")
+music_loop = ExtResource("Loop")
+music_intensity = ExtResource("Intensity")
+ambient_wind = ExtResource("Wind")
+ambient_water = ExtResource("Water")
+player = NodePath("Player")
+camera = NodePath("CameraRig")
+sun = NodePath("DirectionalLight3D")
+boss = NodePath("Expansion/LookoutTrail/Guardian")
+bridge_planks = NodePath("Gameplay/WoodenBridge/Planks")
+butterflies = NodePath("Environment/Butterflies")
+vegetation = NodePath("Environment/Vegetation")
+scenery = NodePath("Expansion")
+water = NodePath("Environment/Waterfalls/Falls0")
+primary_waterfall = NodePath("Environment/Waterfalls/Falls0")
+cascades = NodePath("Expansion/CascadeRuins")
+cascade_spray = NodePath("Expansion/CascadeRuins/CascadeSpray")
+low_profile_hidden = Array[NodePath]([NodePath("Background/FarClouds"), NodePath("Expansion/Scenery/FarClouds"), NodePath("Expansion/CascadeRuins/WaterfallVeil"), NodePath("Expansion/CascadeRuins/CascadeShoulder"), NodePath("Expansion/CascadeRuins/WestWall/RearCourses"), NodePath("Expansion/CascadeRuins/WestWall/Moss"), NodePath("Expansion/CascadeRuins/EastWall/Moss")])
+motes = NodePath("Environment/Motes")
+pickups = NodePath("Gameplay/Collectibles")
+mist_parent = NodePath("Environment")
+mist_position = Vector3(11.4, -4.55, 1.5)

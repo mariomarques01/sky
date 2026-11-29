@@ -6,7 +6,9 @@ extends Camera3D
 @export var temple_lead_out := Vector2.ZERO
 
 var vertical_reference := 0.0
+const SHAKE_DURATION := .18
 var shake := 0.0
+var quality := 1
 var arena_locked := false
 var arena_position := Vector3.ZERO
 var defeat_target: Node3D
@@ -22,9 +24,13 @@ func focus_defeat(subject: Node3D) -> void:
 func release_arena() -> void:
 	arena_locked = false
 	defeat_target = null
-@onready var player := $"../Player" as CharacterBody3D
+@onready var player := _find_player()
+func _find_player() -> CharacterBody3D:
+	var path: NodePath = Game.level.player
+	return get_parent().get_node(path if not path.is_empty() else NodePath("Player")) as CharacterBody3D
 func _ready() -> void:
-	player.connect("impact",func() -> void: shake = .12)
+	quality = clampi(int(Save.data.get_value("video", "perfil", 1)), 0, 2)
+	player.connect("impact", func() -> void: shake = SHAKE_DURATION)
 	position = Vector3(player.position.x+1.6,2.45,10.7)
 	rotation.x = -.095
 	vertical_reference = player.position.y
@@ -54,4 +60,6 @@ func _process(dt: float) -> void:
 	position.y = lerpf(position.y, goal.y, 1.0 - exp(-5.0 * dt))
 	position.z = lerpf(position.z, goal.z, 1.0 - exp(-6.0 * dt))
 	shake = maxf(0,shake-dt)
-	h_offset = shake*.25*sin(shake*100)
+	var strength: float = [.025, .065, .11][quality]
+	var elapsed := SHAKE_DURATION - shake
+	v_offset = strength * (shake / SHAKE_DURATION) * sin(elapsed * TAU * 18.0)

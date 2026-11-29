@@ -3,6 +3,8 @@ signal changed
 signal checkpoint_activated
 signal collected(kind: int)
 signal finished
+const LevelDefinition = preload("res://worlds/level_definition.gd")
+var level := LevelDefinition.new()
 var health := 3
 var counts := [0,0,0]
 var treasure_ids: Array[String] = []
@@ -10,7 +12,7 @@ var treasure_ids: Array[String] = []
 func treasure_count() -> int:
 	var found := 0
 	for treasure_id in treasure_ids:
-		if Save.data.get_value("JardinsTesouros", treasure_id, false):
+		if Save.data.get_value(level.treasure_section, treasure_id, false):
 			found += 1
 	return found
 
@@ -49,7 +51,11 @@ func cancel_hit_stop() -> void:
 		impact_timer = null
 		Engine.time_scale = previous_time_scale
 
-func begin(level_treasures: Array[String] = []) -> void:
+func configure_level(definition: LevelDefinition) -> void:
+	level = definition if definition else LevelDefinition.new()
+
+func begin(level_treasures: Array[String] = [], definition: LevelDefinition = null) -> void:
+	configure_level(definition)
 	cancel_hit_stop()
 	health = 3
 	counts = [0,0,0]
@@ -59,7 +65,7 @@ func begin(level_treasures: Array[String] = []) -> void:
 	run_time = 0.0
 	splits.clear()
 	dash_hint = 0.0
-	checkpoint = Vector3(-3,0.12,0)
+	checkpoint = level.spawn
 	changed.emit()
 func activate_checkpoint(point: Vector3, checkpoint_name: StringName = &"Checkpoint") -> void:
 	checkpoint = point
@@ -81,13 +87,13 @@ func finish_level() -> void:
 		complete = true
 		Audio.stop_music()
 		Audio.play(&"victory")
-		Save.write("Jardins","concluido",true)
-		Save.write("Jardins","recorde",maxi(counts[0],int(Save.data.get_value("Jardins","recorde",0))))
+		Save.write(level.save_section,"concluido",true)
+		Save.write(level.save_section,"recorde",maxi(counts[0],int(Save.data.get_value(level.save_section,"recorde",0))))
 		splits[&"Conclusão"] = run_time
 		if run_time > 0.0:
-			var best_time := float(Save.data.get_value("Jardins", "melhor_tempo", INF))
+			var best_time := float(Save.data.get_value(level.save_section, "melhor_tempo", INF))
 			if run_time < best_time:
-				Save.write("Jardins", "melhor_tempo", run_time)
+				Save.write(level.save_section, "melhor_tempo", run_time)
 			if OS.is_debug_build():
 				append_run_log()
 		Save.flush()
