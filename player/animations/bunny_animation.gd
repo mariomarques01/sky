@@ -2,6 +2,7 @@ extends Node3D
 
 const BLEND_TIME := .14
 const LEDGE_BLEND_TIME := .14
+const LEDGE_CLIMB_DURATION := .26
 const POWER_CELEBRATION_DURATION := 2.0
 const PowerAura = preload("res://environment/effects/PowerAura.tscn")
 const LEG_BONES := [["LeftUpLeg", "LeftLeg", "LeftFoot"], ["RightUpLeg", "RightLeg", "RightFoot"]]
@@ -26,6 +27,8 @@ var low_gait := 0.0
 var step_offset := 0.0
 var ledge_offset := Vector3.ZERO
 var ledge_blend_time := 0.0
+var climb_offset := Vector3.ZERO
+var climb_time := LEDGE_CLIMB_DURATION
 var power_aura: MeshInstance3D
 var celebrating_power: StringName
 var celebration_time := POWER_CELEBRATION_DURATION
@@ -54,8 +57,15 @@ func soften_step(rise: float) -> void:
 	position.y = step_offset
 
 func soften_ledge_snap(offset: Vector3) -> void:
+	climb_time = LEDGE_CLIMB_DURATION
 	ledge_offset = offset
 	ledge_blend_time = LEDGE_BLEND_TIME
+
+func start_ledge_climb(offset: Vector3) -> void:
+	ledge_blend_time = 0.0
+	step_offset = 0.0
+	climb_offset = offset
+	climb_time = 0.0
 
 func celebrate_power(power: StringName) -> void:
 	celebrating_power = power
@@ -101,6 +111,15 @@ func animate_power_celebration(dt: float) -> void:
 		power_aura.hide()
 
 func update_pose(next: StringName, facing: float, speed: float, dt: float, shield: float, vertical_speed := 0.0, landing := 0.0, strike_index := -1, strike_time := 0.0) -> void:
+	if next in [&"Death", &"Hurt"]:
+		climb_time = LEDGE_CLIMB_DURATION
+	var climb_displacement := Vector3.ZERO
+	if climb_time < LEDGE_CLIMB_DURATION:
+		next = &"LedgeClimb"
+		var rise := 1.0 - smoothstep(0.0, .18, climb_time)
+		var pull := 1.0 - smoothstep(.09, LEDGE_CLIMB_DURATION, climb_time)
+		climb_displacement = climb_offset * Vector3(pull, rise, pull)
+		climb_time = minf(climb_time + dt, LEDGE_CLIMB_DURATION)
 	var height := 1.0 + stretch_intensity * clampf(vertical_speed / 10.0, 0.0, 1.0)
 	height -= landing_squash * clampf(landing / 0.08, 0.0, 1.0)
 	if next in [&"Punch", &"Kick", &"AirKick", &"Dash", &"Dive", &"BellySlide"]:
@@ -119,7 +138,8 @@ func update_pose(next: StringName, facing: float, speed: float, dt: float, shiel
 	pose_time += dt
 	rotation.y = lerp_angle(rotation.y, facing * PI / 2.0, 1.0 - exp(-18.0 * dt))
 	step_offset = move_toward(step_offset, 0.0, 2.8 * dt)
-	position = Vector3.UP * step_offset + ledge_offset * smoothstep(0.0, LEDGE_BLEND_TIME, ledge_blend_time)
+	position = Vector3.UP * step_offset + climb_displacement
+	position += ledge_offset * smoothstep(0.0, LEDGE_BLEND_TIME, ledge_blend_time)
 	ledge_blend_time = maxf(0.0, ledge_blend_time - dt)
 
 	var state := &"Land" if next == &"Landing" else next
@@ -316,6 +336,12 @@ func pose_action(next: StringName, speed: float, dt: float, vertical_speed: floa
 			lean = 30.0 * tuck
 			arms = Vector2(-61.0, -61.0)
 			feet[0] = Vector3(0, .42, .19) * tuck
+			feet[1] = feet[0]
+		&"LedgeClimb":
+			var pull := smoothstep(0.0, .16, pose_time)
+			lean = 29.0 * sin(PI * pull)
+			arms = Vector2(-140.0, -140.0).lerp(Vector2(-22.0, -22.0), pull)
+			feet[0] = Vector3(0, .25, .13) * sin(PI * pull)
 			feet[1] = feet[0]
 		&"LedgeHang", &"WallSlide", &"Climb":
 			var climb := sin(pose_time * 11.0) if next == &"Climb" else 0.0
