@@ -14,13 +14,16 @@ var active_items := HBoxContainer.new()
 var feather_icon := TextureRect.new()
 var feather_timer := Label.new()
 var shell_icon := TextureRect.new()
-@onready var player := get_parent().get_node("Player") as CharacterBody3D
+@onready var player := _find_player()
+func _find_player() -> CharacterBody3D:
+	var path: NodePath = Game.level.player
+	return get_parent().get_node(path if not path.is_empty() else NodePath("Player")) as CharacterBody3D
 var charge := TextureProgressBar.new()
 var extra_charge := TextureProgressBar.new()
 var power_icons := HBoxContainer.new()
 var power_menu := Label.new()
 var pause_button := TextureButton.new()
-@onready var dash: Node = get_parent().get_node("Player/Dash")
+@onready var dash: Node = player.dash
 var pad := Pad.new()
 var touch_visibility_overridden := false
 var modal := ColorRect.new()
@@ -39,6 +42,7 @@ var boss_bar: ProgressBar
 var notice := Label.new()
 var result := Label.new()
 var restart := Button.new()
+var next_level := Button.new()
 var counter_tweens: Dictionary = {}
 var notice_tween: Tween
 var stack := VBoxContainer.new()
@@ -181,7 +185,10 @@ func _ready() -> void:
 	result.hide()
 	stack.add_child(restart)
 	button(restart,"Reiniciar fase",Scenes.restart)
-	menu_buttons = [resume, profile, size_button, opacity_button, side_button, restart]
+	stack.add_child(next_level)
+	button(next_level, "Próxima fase", Scenes.advance)
+	next_level.hide()
+	menu_buttons = [resume, profile, size_button, opacity_button, side_button, restart, next_level]
 	modal.hide()
 	safe.add_child(notice)
 	notice.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
@@ -384,26 +391,30 @@ func toggle_pause() -> void:
 	modal.visible = not modal.visible
 	get_tree().paused = modal.visible
 	Save.flush()
-	title.text = "Jardins Celestiais"
+	title.text = Game.level.title
 	pad.release_all()
 	pad.set_process_input(not modal.visible)
 	update_profile()
 	if modal.visible: resume.grab_focus()
 func finish() -> void:
-	title.text = "Jardins concluídos"
+	title.text = Game.level.completion_title
 	for item in [resume, profile, size_button, opacity_button, side_button, power_menu]:
 		item.hide()
 	notice.hide()
 	var seconds := floori(Game.run_time)
 	result.text = "Tempo · %02d:%02d\nMoedas · %d\nRecorde de cristais dourados · %d\nTesouros · %s\nCenouras %s" % [
-		seconds / 60, seconds % 60, Game.counts[1], Save.data.get_value("Jardins", "recorde", 0), Game.treasure_progress(), Powers.carrot_progress()]
+		seconds / 60, seconds % 60, Game.counts[1], Save.data.get_value(Game.level.save_section, "recorde", 0), Game.treasure_progress(), Powers.carrot_progress()]
 	result.show()
 	modal.show()
 	pad.release_all()
 	pad.set_process_input(false)
 	update_profile()
 	get_tree().paused = true
-	restart.grab_focus()
+	next_level.visible = Game.level.next_level != null
+	if next_level.visible:
+		next_level.grab_focus()
+	else:
+		restart.grab_focus()
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause"): toggle_pause()
 	if event.is_action_pressed("touch_toggle"):

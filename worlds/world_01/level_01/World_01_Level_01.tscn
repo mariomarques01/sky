@@ -4,7 +4,7 @@
 [ext_resource type="Shader" path="res://shaders/cloud.gdshader" id="e1"]
 [ext_resource type="Shader" path="res://shaders/vegetation.gdshader" id="e2"]
 [ext_resource type="Shader" path="res://shaders/crystal.gdshader" id="e3"]
-[ext_resource type="Script" path="res://worlds/world_01/level_01/world.gd" id="e4"]
+[ext_resource type="Script" path="res://worlds/world.gd" id="e4"]
 [ext_resource type="PackedScene" path="res://environment/Horizon.glb" id="e5"]
 [ext_resource type="PackedScene" path="res://environment/Arch.glb" id="e6"]
 [ext_resource type="PackedScene" path="res://environment/Meadow.glb" id="e7"]
@@ -27,8 +27,7 @@
 [ext_resource type="Resource" path="res://collectibles/rarities/rare.tres" id="rare_reward"]
 [ext_resource type="PackedScene" path="res://environment/movement/MovementObjects.tscn" id="MovementObjects"]
 
-[ext_resource type="AudioStream" path="res://audio/music/celestial_gardens_intro.wav" id="stage_intro"]
-[ext_resource type="AudioStream" path="res://audio/music/celestial_gardens_loop.wav" id="stage_loop"]
+[ext_resource type="Resource" path="res://worlds/world_01/level_01/level_01.tres" id="level"]
 [sub_resource type="ShaderMaterial" id="water"]
 shader = ExtResource("e0")
 [sub_resource type="ShaderMaterial" id="cloud"]
@@ -184,8 +183,7 @@ rings = 2
 size = Vector3(1,1.8,1.5)
 [node name="World_01_Level_01" type="Node3D"]
 script = ExtResource("e4")
-stage_music_intro = ExtResource("stage_intro")
-stage_music_loop = ExtResource("stage_loop")
+level = ExtResource("level")
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("env")
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]

@@ -37,3 +37,12 @@ bus = &"SFX"
 
 [node name="Voice8" type="AudioStreamPlayer" parent="Effects"]
 bus = &"SFX"
+
+[node name="Intensity" type="AudioStreamPlayer" parent="."]
+bus = &"Música"
+
+[node name="Wind" type="AudioStreamPlayer" parent="."]
+bus = &"Ambiente"
+
+[node name="Water" type="AudioStreamPlayer" parent="."]
+bus = &"Ambiente"

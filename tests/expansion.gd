@@ -1,6 +1,5 @@
 extends Node
 
-const Pickup = preload("res://collectibles/pickup.gd")
 const World = preload("res://worlds/world_01/level_01/World_01_Level_01.tscn")
 @onready var world := $World
 @onready var player := $World/Player as CharacterBody3D
@@ -208,7 +207,7 @@ func test_new_sections() -> void:
 	check(player.is_on_floor() and player.global_position.distance_to(Game.checkpoint) < .12,
 		"queda devolve o jogador ao checkpoint do Caminho dos Ventos")
 	await jump_to(walk.get_node("CloudNook"), true)
-	check(Save.data.get_value(Pickup.CLAIMS, "windwalk_cloud", false), "tesouro dos ventos acessível")
+	check(Save.data.get_value(Game.level.treasure_section, "windwalk_cloud", false), "tesouro dos ventos acessível")
 	await jump_to(walk.get_node("WindRest"))
 
 	check(await run_to(127.15, 100) and player.is_on_floor(), "chegada ao poste das cascatas")
@@ -229,7 +228,7 @@ func test_new_sections() -> void:
 	check(await run_to(144.55, 90) and Game.health == 3, "coração da cascata recupera vida")
 	await frames(12)
 	await jump_to(ruins.get_node("CascadeAlcove"), true, false, 15)
-	check(Save.data.get_value(Pickup.CLAIMS, "cascade_alcove", false), "tesouro da cascata acessível")
+	check(Save.data.get_value(Game.level.treasure_section, "cascade_alcove", false), "tesouro da cascata acessível")
 	await jump_toward(149.7, 7.45)
 	var reached_corridor := await run_to(157.25, 170)
 	await frames(8)
@@ -243,7 +242,7 @@ func test_new_sections() -> void:
 	await jump_to(corridor.get_node("HighStep"), true, false, 12)
 	await jump_to(corridor.get_node("HighRun"))
 	await jump_to(corridor.get_node("HighCache"))
-	check(Save.data.get_value(Pickup.CLAIMS, "corridor_high", false), "rota alta rende o tesouro único")
+	check(Save.data.get_value(Game.level.treasure_section, "corridor_high", false), "rota alta rende o tesouro único")
 	await jump_toward(176.45, 3.45)
 	check(await run_to(176.65, 90) and checkpoint_is_current(corridor.get_node("CorridorCheckpoint")), "checkpoint depois dos espinhos ativado")
 	# Leave enough runway for an unshortened jump over the crate.
@@ -572,7 +571,7 @@ func _ready() -> void:
 	await jump_to(landing)
 	await jump_to(ruins.get_node("UpperWalk"), true)
 	await jump_to(ruins.get_node("HiddenShelf"), true, false, 17)
-	check(Save.data.get_value(Pickup.CLAIMS, "ruins_alcove", false), "coleta na passagem secreta")
+	check(Save.data.get_value(Game.level.treasure_section, "ruins_alcove", false), "coleta na passagem secreta")
 	landing.position = Vector3(47, 1.54, 0)
 	check(await run_to(47, 170), "saída da passagem secreta")
 	check(Game.checkpoint.x > 46, "checkpoint da ponte")
@@ -581,7 +580,7 @@ func _ready() -> void:
 	check(absf(player.position.x - Game.checkpoint.x) < .12 and player.is_on_floor(), "queda e respawn antes da ponte")
 	check(await run_to(55.2, 170) and player.is_on_floor(), "travessia a pé da ponte")
 	check(await run_to(62, 145) and player.position.y > 3.0, "escadas e chegada ao templo")
-	check(Save.data.get_value(Pickup.CLAIMS, "temple_crystal", false), "cristal lendário")
+	check(Save.data.get_value(Game.level.treasure_section, "temple_crystal", false), "cristal lendário")
 	stop_input()
 	player.position = Vector3(20.8, 1.85, 0)
 	player.velocity = Vector3.ZERO
@@ -603,7 +602,7 @@ func _ready() -> void:
 			check(chest_lid.rotation.x < -0.5, "animação de abertura do baú")
 			check(not chest.get_node("Visual/Lock").visible, "a joia some ao abrir o baú")
 	for claim in ["sapphire_route", "amethyst_route", "golden_chest"]:
-		check(Save.data.get_value(Pickup.CLAIMS, claim, false), claim)
+		check(Save.data.get_value(Game.level.treasure_section, claim, false), claim)
 	var camera := world.get_node("CameraRig") as Camera3D
 	check(camera.position.x > 40 and camera.position.y > 6.0, "câmera acompanha a rota elevada")
 	check(await run_to(49.25, 130), "saída da rota secreta")
@@ -625,7 +624,7 @@ func _ready() -> void:
 	check(from_disk.get_value("Jardins", "concluido", false)
 		and from_disk.get_value("Jardins", "recorde", -1) >= Game.counts[0], "conclusão e recorde persistem em disco")
 	for treasure_id in ["windwalk_cloud", "cascade_alcove", "corridor_high"]:
-		check(from_disk.get_value(Pickup.CLAIMS, treasure_id, false), "tesouro único gravado: " + treasure_id)
+		check(from_disk.get_value(Game.level.treasure_section, treasure_id, false), "tesouro único gravado: " + treasure_id)
 	Save.data = from_disk
 	world = World.instantiate()
 	add_child(world)

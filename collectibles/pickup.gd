@@ -3,7 +3,6 @@ extends Area3D
 const RewardProfile = preload("res://collectibles/reward_profile.gd")
 const CrystalShader = preload("res://shaders/crystal.gdshader")
 const Sparkles = preload("res://environment/effects/sparkles.gd")
-const CLAIMS := "JardinsTesouros"
 
 @export_enum("Ouro","Moeda","Celeste") var kind := 0
 @export var completes_level := true
@@ -12,6 +11,7 @@ const CLAIMS := "JardinsTesouros"
 
 var clock := 0.0
 var taken := false
+var treasure_section: String
 static var reward_materials: Dictionary = {}
 
 func _enter_tree() -> void:
@@ -19,7 +19,8 @@ func _enter_tree() -> void:
 		add_to_group("level_treasure")
 
 func _ready() -> void:
-	if not persistent_id.is_empty() and Save.data.get_value(CLAIMS, persistent_id, false):
+	treasure_section = Game.level.treasure_section
+	if not persistent_id.is_empty() and Save.data.get_value(treasure_section, persistent_id, false):
 		taken = true
 		monitoring = false
 		visible = false
@@ -55,7 +56,7 @@ func can_be_attracted() -> bool:
 func _touch(body: Node3D) -> void:
 	if taken or not body.is_in_group("player"):
 		return
-	if not persistent_id.is_empty() and not Save.claim(CLAIMS, persistent_id):
+	if not persistent_id.is_empty() and not Save.claim(treasure_section, persistent_id):
 		return
 	taken = true
 	var dust := Sparkles.new()

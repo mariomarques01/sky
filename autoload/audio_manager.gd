@@ -3,7 +3,12 @@ extends Node
 const MUSIC_BUS := &"Música"
 const SFX_BUS := &"SFX"
 const UI_BUS := &"UI"
+const IMPACT_DUCK_DB := {
+	&"land": 2.5, &"crate": 3.0, &"stomp": 5.0, &"pound": 8.0,
+	&"hurt": 6.0, &"boss_hit": 7.0, &"boss_defeat": 9.0,
+}
 const EFFECTS := {
+	&"step": preload("res://audio/sfx/step.wav"),
 	&"jump": preload("res://audio/sfx/jump.wav"),
 	&"land": preload("res://audio/sfx/land.wav"),
 	&"punch": preload("res://audio/sfx/punch.wav"),
@@ -33,6 +38,20 @@ const EFFECTS := {
 }
 var voices: Array[AudioStreamPlayer] = []
 var cursor := 0
+var voice_priorities: PackedInt32Array
+var music_bus := -1
+var music_bus_db := 0.0
+var duck_db := 0.0
+var duck_peak := 0.0
+var duck_until_msec := 0
+var last_mix_msec := 0
+var layer_base: AudioStreamWAV
+var layer_stream: AudioStreamWAV
+var intensity := 0.0
+var target_intensity := 0.0
+@onready var layer := $Intensity as AudioStreamPlayer
+@onready var wind := $Wind as AudioStreamPlayer
+@onready var water := $Water as AudioStreamPlayer
 @onready var music := $StageMusic as AudioStreamPlayer
 @onready var spare_music := $StageMusicAlt as AudioStreamPlayer
 var music_fade: Tween
@@ -43,12 +62,18 @@ var supports_haptics := false
 
 func _ready() -> void:
 	voices.assign($Effects.get_children())
+	voice_priorities.resize(voices.size())
+	music_bus = AudioServer.get_bus_index(MUSIC_BUS)
+	music_bus_db = AudioServer.get_bus_volume_db(music_bus)
+	last_mix_msec = Time.get_ticks_msec()
 	music.finished.connect(_play_music_loop.bind(music))
 	spare_music.finished.connect(_play_music_loop.bind(spare_music))
 	supports_haptics = OS.has_feature("mobile")
 	if OS.has_feature("web"):
 		music.playback_type = AudioServer.PLAYBACK_TYPE_SAMPLE
 		spare_music.playback_type = AudioServer.PLAYBACK_TYPE_SAMPLE
+		for player in [layer, wind, water]:
+			player.playback_type = AudioServer.PLAYBACK_TYPE_SAMPLE
 		for voice in voices:
 			voice.playback_type = AudioServer.PLAYBACK_TYPE_SAMPLE
 		for stream in EFFECTS.values():
@@ -71,25 +96,86 @@ func play(effect: StringName, volume_db := 0.0) -> void:
 	var stream := EFFECTS.get(effect) as AudioStream
 	if not stream:
 		return
-	var voice := _next_voice()
+	var impact_db := float(IMPACT_DUCK_DB.get(effect, 0.0))
+	if impact_db > 0.0:
+		duck_peak = maxf(duck_peak, impact_db)
+		duck_until_msec = Time.get_ticks_msec() + 145
+	var priority := 2 if impact_db > 0.0 or effect == &"ui" else 1
+	if effect == &"victory":
+		priority = 3
+	var index := _next_voice(0 if effect == &"step" else priority)
+	if index < 0:
+		return
+	var voice := voices[index]
+	voice.stop()
 	voice.bus = UI_BUS if effect == &"ui" else SFX_BUS
 	voice.pitch_scale = 1.0 if effect == &"victory" else randf_range(0.94, 1.06)
 	voice.volume_db = volume_db
 	voice.stream = stream
 	voice.play()
 
-func _next_voice() -> AudioStreamPlayer:
+func _next_voice(priority: int) -> int:
+	var replace := -1
 	for offset in voices.size():
 		var index := (cursor + offset) % voices.size()
 		if not voices[index].playing:
-			cursor = (index + 1) % voices.size()
-			return voices[index]
-	var voice := AudioStreamPlayer.new()
-	voice.playback_type = voices[0].playback_type
-	$Effects.add_child(voice)
-	voices.append(voice)
-	cursor = 0
-	return voice
+			replace = index
+			break
+		if voice_priorities[index] < priority and (replace < 0 or voice_priorities[index] < voice_priorities[replace]):
+			replace = index
+	if replace >= 0:
+		voice_priorities[replace] = priority
+		cursor = (replace + 1) % voices.size()
+	return replace
+
+func _process(_dt: float) -> void:
+	var now := Time.get_ticks_msec()
+	var elapsed := minf(float(now - last_mix_msec) * .001, .1)
+	last_mix_msec = now
+	if now >= duck_until_msec:
+		duck_peak = 0.0
+	var next_duck := move_toward(duck_db, duck_peak, elapsed * (430.0 if duck_peak > duck_db else 23.0))
+	if next_duck != duck_db:
+		duck_db = next_duck
+		AudioServer.set_bus_volume_db(music_bus, music_bus_db - duck_db)
+	if layer.playing and current_track == layer_base:
+		intensity = move_toward(intensity, target_intensity, elapsed * .7)
+		layer.volume_linear = intensity * .65
+
+func configure_stage_audio(base: AudioStreamWAV, overlay: AudioStreamWAV, wind_loop: AudioStreamWAV, water_loop: AudioStreamWAV) -> void:
+	layer_base = base
+	layer_stream = prepare_music_loop(overlay) if overlay else null
+	target_intensity = 0.0
+	_play_ambience(wind, wind_loop, -15.0)
+	_play_ambience(water, water_loop, -60.0)
+
+func _play_ambience(player: AudioStreamPlayer, stream: AudioStreamWAV, gain: float) -> void:
+	_clear_player(player)
+	if stream:
+		player.stream = prepare_music_loop(stream)
+		player.volume_db = gain
+		player.play()
+
+func set_water_proximity(amount: float) -> void:
+	water.volume_linear = amount * .42
+
+func set_music_intensity(value: float) -> void:
+	target_intensity = clampf(value, 0.0, 1.0)
+
+func _start_layer() -> void:
+	if current_track == layer_base and layer_stream:
+		layer.stream = layer_stream
+		intensity = 0.0
+		layer.volume_linear = 0.0
+		layer.play()
+
+func clear_stage_audio() -> void:
+	_clear_player(layer)
+	_clear_player(wind)
+	_clear_player(water)
+	layer_base = null
+	layer_stream = null
+	target_intensity = 0.0
 
 func prepare_music_loop(loop: AudioStreamWAV) -> AudioStreamWAV:
 	if not prepared_loops.has(loop):
@@ -105,6 +191,9 @@ func play_stage_music(intro: AudioStreamWAV, loop: AudioStreamWAV, fade := 0.0) 
 	if not loop or (music.playing and current_track == loop):
 		return
 	_clear_music_fade()
+	var fade_layer := layer.playing and fade > 0.0 and loop != layer_base
+	if not fade_layer:
+		_clear_player(layer)
 	var outgoing := music
 	music = spare_music
 	spare_music = outgoing
@@ -114,11 +203,17 @@ func play_stage_music(intro: AudioStreamWAV, loop: AudioStreamWAV, fade := 0.0) 
 	_register_sample(intro)
 	music.volume_db = -60.0 if fade > 0.0 else 0.0
 	music.play()
+	if not intro:
+		_start_layer()
 	if fade > 0.0:
 		music_fade = create_tween().set_ignore_time_scale().set_parallel()
 		music_fade.tween_property(music, "volume_db", 0.0, fade)
 		music_fade.tween_property(outgoing, "volume_db", -60.0, fade)
+		if fade_layer:
+			music_fade.tween_property(layer, "volume_linear", 0.0, fade)
 		music_fade.chain().tween_callback(_clear_player.bind(outgoing))
+		if fade_layer:
+			music_fade.parallel().tween_callback(_clear_player.bind(layer))
 	else:
 		_clear_player(outgoing)
 
@@ -126,6 +221,7 @@ func _play_music_loop(player: AudioStreamPlayer) -> void:
 	if player == music and looping_track and music.stream != looping_track:
 		music.stream = looping_track
 		music.play()
+		_start_layer()
 
 func _clear_player(player: AudioStreamPlayer) -> void:
 	player.stop()
@@ -139,6 +235,7 @@ func _clear_music_fade() -> void:
 
 func stop_music(fade := 0.0) -> void:
 	_clear_music_fade()
+	_clear_player(layer)
 	current_track = null
 	looping_track = null
 	if fade > 0.0 and music.playing:
@@ -152,6 +249,9 @@ func stop_all() -> void:
 	for voice in voices:
 		_clear_player(voice)
 	stop_music()
+	clear_stage_audio()
+	duck_peak = 0.0
+	duck_until_msec = 0
 
 func vibrate(duration_ms: int) -> void:
 	if supports_haptics:
