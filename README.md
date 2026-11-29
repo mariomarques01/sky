@@ -48,7 +48,10 @@ pausa, e o melhor tempo só é atualizado ao concluir a fase. Builds de
 debug acrescentam uma linha JSON por partida concluída em
 `user://run_log.txt`, com data UTC, tempo total e parciais por checkpoint.
 
-As **Cenouras Douradas** são opcionais e liberam poderes permanentes.
+As **Cenouras Douradas** são opcionais e liberam poderes até o fim da partida.
+Ao reiniciar o mapa, as cenouras voltam e os poderes são zerados.
+Dourada concede Salto Dourado, turquesa concede Orelhas Planadoras
+e violeta concede Ímã de Cristal.
 Explore a prateleira do Prado Florido, a prateleira alta das Cascatas e
 o fim da rota alta do Corredor de Espinhos. O HUD mostra os poderes
 conquistados, e o menu de pausa explica como usar cada um. Dash Duplo

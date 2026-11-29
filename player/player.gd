@@ -113,6 +113,7 @@ func _ready() -> void:
 	standing_capsule = capsule.duplicate() as CapsuleShape3D
 	magnet.monitoring = Powers.has(&"ima_cristal")
 	Powers.granted.connect(enable_magnet)
+	Powers.reset.connect(reset_powers)
 	capsule_query.shape = standing_capsule
 	capsule_query.exclude = [get_rid()]
 	for _index in GROUND_DUST_POOL_SIZE:
@@ -633,6 +634,10 @@ func update_magnet(dt: float) -> void:
 		var point: Vector3 = pickup.global_position
 		if point.distance_squared_to(target) <= 9.0 and surface_between(point, target).is_empty():
 			pickup.global_position = point.move_toward(target, 5.5 * dt)
+
+func reset_powers() -> void:
+	magnet.set_deferred("monitoring", false)
+	dash.refill_air()
 
 func enable_magnet(power: StringName) -> void:
 	if power == &"ima_cristal":

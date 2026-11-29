@@ -1,23 +1,25 @@
 # Relatório de validação
 
-## Cenouras Douradas e poderes permanentes
+## Cenouras e poderes por partida
 
 O modelo usa o FBX fornecido no repositório, convertido para GLB com
-texturas de 512 px, cerca de 6 mil triângulos e altura de 0,8 unidade. A coleta toca um jingle sintetizado e mostra o nome do poder
-com a instrução. O perfil Baixo usa menos partículas.
+texturas de 512 px, cerca de 6 mil triângulos e altura visual de 0,92 unidade.
+A coleta toca um jingle sintetizado e mostra o nome do poder com a instrução.
+O perfil Baixo usa menos partículas. Dourado identifica Salto Dourado,
+turquesa identifica Orelhas Planadoras e violeta identifica Ímã de Cristal.
 
 `tests/powers.tscn` usa uma pasta de save vazia para coletar as cinco
 variantes. Verifica o planeio por até 2,5 s e sua recarga no pouso, o
 terceiro salto, as duas cargas de Dash, a terra macia antes e depois de
 Escavar, e o Ímã de Cristal a 2,5 unidades. O ímã respeita paredes e
-ignora tesouros únicos. O teste também relê o save e checa que as
-cenouras coletadas somem ao carregar de novo.
+ignora tesouros únicos. O teste verifica que os poderes zeram na partida
+seguinte e que a mesma cenoura pode ser coletada novamente.
 
 `tests/expansion.tscn` conclui a fase sem poderes. Em seguida coleta
-as três cenouras do Prado, das Cascatas e do Corredor, verifica os IDs
-em disco e confere que elas não voltam após cair ou iniciar outra
-partida. O teste tenta atravessar os Ventos, as Cascatas e o Corredor
-em um só voo com três pulos, Orelhas e um Dash. Nos três casos os
+as três cenouras do Prado, das Cascatas e do Corredor e confirma que
+elas voltam em uma nova partida. Uma queda na mesma partida mantém
+os poderes e a coleta. A celebração com aura dura 2 s. O teste tenta
+atravessar os Ventos, as Cascatas e o Corredor em um só voo com três pulos, Orelhas e um Dash. Nos três casos os
 trajetos testados exigiram um pouso intermediário. A investida da
 plataforma da cachoeira principal inicialmente pulava a saída das
 Cascatas. Um afloramento acima do trajeto básico bloqueou essa tentativa
