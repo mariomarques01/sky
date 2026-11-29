@@ -343,8 +343,29 @@ func _ready() -> void:
 	await frames(10)
 	check(player.global_position.is_equal_approx(hanging_position) and absf(visual.position.y) < .01,
 		"visual converge suavemente para a borda com colisão ancorada")
+	var visual_before_climb: Vector3 = visual.global_position
 	await jump()
 	check(player.ledge == null and player.position.y > 1.3, "sobe da borda com salto")
+	check(visual.pose_name == &"LedgeClimb" and visual.global_position.distance_to(visual_before_climb) < .12,
+		"salto do topo começa a puxada sem transportar o modelo num quadro")
+	Input.action_release("jump")
+	Input.action_release("right")
+	await frames(18)
+	check(visual.pose_name != &"LedgeClimb" and visual.position.length() < .01,
+		"puxada termina com o modelo alinhado à colisão")
+
+	await reset_at(Vector3(23.65, .75, 0))
+	Input.action_press("left")
+	player.velocity.x = -player.run_speed
+	var saw_auto_climb := false
+	var smooth_auto_climb := true
+	for index in 44:
+		var previous: Vector3 = visual.global_position
+		await frames(1)
+		if visual.pose_name == &"LedgeClimb":
+			saw_auto_climb = true
+			smooth_auto_climb = smooth_auto_climb and visual.global_position.distance_to(previous) < .20
+	check(saw_auto_climb and smooth_auto_climb, "direcional mantido sobe suavemente pelo outro lado")
 
 	await check_items()
 	await check_directional_dash()

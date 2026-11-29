@@ -173,7 +173,9 @@ func update_ledge(axis: float, dt: float) -> void:
 		ledge_cooldown = .35
 	elif Input.is_action_just_pressed("jump") or (ledge_elapsed >= .33 and axis * toward > .2):
 		if capsule_fits(top):
+			var visual_start: Vector3 = $Visual.global_position
 			global_position = top
+			$Visual.start_ledge_climb(to_local(visual_start))
 			ledge = null
 			ledge_cooldown = .35
 			landing = .08
