@@ -96,6 +96,7 @@ func _ready() -> void:
 	power_icons.position = Vector2(470, 158)
 	power_icons.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	Powers.granted.connect(refresh_powers)
+	Powers.reset.connect(refresh_powers)
 	Powers.carrot_eaten.connect(show_power_notice)
 	for x in [241, 387, 527]:
 		var label := Label.new()
@@ -331,6 +332,7 @@ func warm_checkpoint_notice() -> void:
 
 func refresh_powers(_power := &"") -> void:
 	for icon in power_icons.get_children():
+		power_icons.remove_child(icon)
 		icon.queue_free()
 	var descriptions := PackedStringArray()
 	for power in Powers.DETAILS:

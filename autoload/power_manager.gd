@@ -3,8 +3,15 @@ extends Node
 signal granted(power: StringName)
 signal carrot_eaten(power: StringName)
 
-const CARROTS := "Cenouras"
-const SECTION := "Poderes"
+signal reset
+
+const COLORS := {
+	&"orelhas": Color("#50ead8"),
+	&"salto_dourado": Color("#ffcc57"),
+	&"ima_cristal": Color("#bd7bff"),
+	&"dash_duplo": Color("#65aaff"),
+	&"escavar": Color("#ff8a67"),
+}
 const DETAILS := {
 	&"orelhas": ["Orelhas Planadoras", "Segure Pulo ao cair para planar.", "ears"],
 	&"salto_dourado": ["Salto Dourado", "Aperte Pulo mais uma vez no ar.", "jump"],
@@ -14,18 +21,32 @@ const DETAILS := {
 }
 var carrot_ids: Array[String] = []
 
+var unlocked: Dictionary[StringName, bool] = {}
+var collected_carrots: Dictionary[String, bool] = {}
+
+func begin() -> void:
+	unlocked.clear()
+	collected_carrots.clear()
+	reset.emit()
+
 func has(power: StringName) -> bool:
-	return bool(Save.data.get_value(SECTION, power, false))
+	return unlocked.has(power)
+
+func claim_carrot(id: String) -> bool:
+	if collected_carrots.has(id):
+		return false
+	collected_carrots[id] = true
+	return true
 
 func grant(power: StringName) -> void:
 	if not DETAILS.has(power) or has(power):
 		return
-	Save.write(SECTION, power, true)
+	unlocked[power] = true
 	granted.emit(power)
 
 func carrot_progress() -> String:
 	var found := 0
 	for id in carrot_ids:
-		if Save.data.get_value(CARROTS, id, false):
+		if collected_carrots.has(id):
 			found += 1
 	return "%d/%d" % [found, carrot_ids.size()]

@@ -111,7 +111,7 @@ func test_magnet() -> void:
 	check(is_equal_approx(blocked.position.x, -2.5), "ímã não puxa cristal através da parede")
 
 func _ready() -> void:
-	check(not Save.data.has_section(Powers.SECTION), "partida de teste começa sem poderes")
+	check(Powers.unlocked.is_empty(), "partida de teste começa sem poderes")
 	var room := preload("res://environment/movement/SecretBurrow.tscn").instantiate()
 	room.position = Vector3(45, 0, 0)
 	add_child(room)
@@ -124,23 +124,24 @@ func _ready() -> void:
 		check(Powers.has(power) and not is_instance_valid(carrot), "%s concedido por coleta real" % power)
 		check(player.get_node("Visual").celebrating_power == power, "coleta anima a conquista de %s" % power)
 
-	await frames(55)
+	await frames(60)
+	check(player.get_node("Visual").power_aura.visible, "aura permanece durante a celebração")
+	await frames(45)
 	check(player.get_node("Visual").celebrating_power == &"", "animação devolve a pose normal")
 	soil.take_ground_pound(player)
 	await frames(2)
 	check(soil.opened and soil.get_node("Collision").disabled, "Escavar abre a entrada da Toca Secreta")
 	await test_air_powers()
 	await test_magnet()
-	var saved := ConfigFile.new()
-	check(saved.load(Save.PATH) == OK, "cenouras e poderes gravados em disco")
-	Save.data = saved
 	Game.begin()
-	for power in Powers.DETAILS:
-		check(Powers.has(power) and saved.get_value(Powers.CARROTS, "test_%s" % power, false),
-			"%s persiste na nova partida" % power)
-		var duplicate := add_carrot(power)
-		await frames(2)
-		check(not is_instance_valid(duplicate), "cenoura %s não reaparece" % power)
+	await frames(2)
+	check(Powers.unlocked.is_empty() and Powers.collected_carrots.is_empty()
+		and not player.magnet.monitoring and player.dash.air_available == 1,
+		"nova partida limpa poderes, coleta, ímã e cargas extras")
+	var carrot := add_carrot(&"orelhas")
+	await frames(22)
+	check(not is_instance_valid(carrot) and Powers.has(&"orelhas"),
+		"mesma cenoura concede o poder novamente na nova partida")
 
 	Audio.stop_all()
 	get_tree().quit(failures)

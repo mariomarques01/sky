@@ -4,32 +4,10 @@
 
 [ext_resource type="PackedScene" path="res://collectibles/models/GoldenCarrot.glb" id="Model"]
 
+[ext_resource type="PackedScene" path="res://environment/effects/PowerAura.tscn" id="Aura"]
+
 [sub_resource type="SphereShape3D" id="Sensor"]
 radius = 0.43
-
-[sub_resource type="Gradient" id="AuraGradient"]
-offsets = PackedFloat32Array(0, 0.38, 0.62, 1)
-colors = PackedColorArray(1, 0.72, 0.23, 0.18, 1, 0.67, 0.17, 0.24, 1, 0.8, 0.36, 0.34, 1, 0.57, 0.08, 0)
-
-[sub_resource type="GradientTexture2D" id="AuraTexture"]
-gradient = SubResource("AuraGradient")
-width = 64
-height = 64
-fill = 1
-fill_from = Vector2(0.5, 0.5)
-fill_to = Vector2(1, 0.5)
-
-[sub_resource type="StandardMaterial3D" id="AuraMaterial"]
-transparency = 1
-blend_mode = 1
-shading_mode = 0
-albedo_texture = SubResource("AuraTexture")
-billboard_mode = 1
-billboard_keep_scale = true
-
-[sub_resource type="QuadMesh" id="AuraMesh"]
-material = SubResource("AuraMaterial")
-size = Vector2(1.3, 1.5)
 
 [node name="GoldenCarrot" type="Area3D"]
 collision_layer = 0
@@ -44,7 +22,5 @@ shape = SubResource("Sensor")
 [node name="Model" parent="Visual" instance=ExtResource("Model")]
 scale = Vector3(1.15, 1.15, 1.15)
 
-[node name="Aura" type="MeshInstance3D" parent="."]
+[node name="Aura" parent="." instance=ExtResource("Aura")]
 position = Vector3(0, 0.14, -0.36)
-cast_shadow = 0
-mesh = SubResource("AuraMesh")

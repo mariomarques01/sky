@@ -1,5 +1,6 @@
 extends Area3D
 
+const NEUTRAL_TEXTURE = preload("res://collectibles/models/carrot_neutral.jpg")
 const Sparkles = preload("res://environment/effects/sparkles.gd")
 
 @export var power: StringName
@@ -12,14 +13,25 @@ func _enter_tree() -> void:
 	add_to_group("golden_carrot")
 
 func _ready() -> void:
-	if persistent_id.is_empty() or not Powers.DETAILS.has(power) \
-		or Save.data.get_value(Powers.CARROTS, persistent_id, false):
+	if persistent_id.is_empty() or not Powers.DETAILS.has(power):
 		queue_free()
 		return
+	var tint: Color = Powers.COLORS[power]
+	var aura_material := $Aura.get_active_material(0) as StandardMaterial3D
+	aura_material.albedo_color = tint
+	if power != &"salto_dourado":
+		for mesh: MeshInstance3D in $Visual/Model.find_children("*", "MeshInstance3D", true, false):
+			for surface in mesh.mesh.get_surface_count():
+				var material := mesh.get_active_material(surface).duplicate() as StandardMaterial3D
+				material.albedo_texture = NEUTRAL_TEXTURE
+				material.albedo_color = tint
+				material.emission_texture = NEUTRAL_TEXTURE
+				material.emission = tint
+				mesh.set_surface_override_material(surface, material)
 	glow = Sparkles.new()
 	glow.continuous = true
 	glow.continuous_amount = 1 if int(Save.data.get_value("video", "perfil", 1)) == 0 else 4
-	glow.tint = Color("#ffdf64")
+	glow.tint = Powers.COLORS[power]
 	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	$Visual.add_child(glow)
 	body_entered.connect(collect)
@@ -37,7 +49,7 @@ func _process(dt: float) -> void:
 		$Aura.scale = Vector3.ONE * (1.0 + .055 * sin(idle_time * 3.0))
 
 func collect(body: Node3D) -> void:
-	if taken or not body.is_in_group("player") or not Save.claim(Powers.CARROTS, persistent_id):
+	if taken or not body.is_in_group("player") or not Powers.claim_carrot(persistent_id):
 		return
 	taken = true
 	set_deferred("monitoring", false)
@@ -48,12 +60,11 @@ func collect(body: Node3D) -> void:
 	Powers.carrot_eaten.emit(power)
 	var sparks := Sparkles.new()
 	sparks.burst_amount = 5 if int(Save.data.get_value("video", "perfil", 1)) == 0 else 12
-	sparks.tint = Color("#ffdf64")
+	sparks.tint = Powers.COLORS[power]
 	sparks.position = position
 	get_parent().add_child(sparks)
 	var bite := create_tween()
 	bite.tween_property($Visual, "scale", Vector3(1.18, .76, 1.18), .08)
 	bite.tween_property($Visual, "scale", Vector3.ZERO, .14)
 	bite.parallel().tween_property($Aura, "scale", Vector3.ZERO, .14)
-	bite.tween_callback(Save.flush)
 	bite.tween_callback(queue_free)

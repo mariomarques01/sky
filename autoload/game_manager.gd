@@ -55,6 +55,7 @@ func begin(level_treasures: Array[String] = []) -> void:
 	counts = [0,0,0]
 	treasure_ids.assign(level_treasures)
 	complete = false
+	Powers.begin()
 	run_time = 0.0
 	splits.clear()
 	dash_hint = 0.0

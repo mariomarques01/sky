@@ -530,7 +530,7 @@ func _ready() -> void:
 	await frames(45)
 	check(Game.counts[2] == rare_count and not chest.monitoring, "respawn preserva as coletas e o baú aberto")
 	await test_meadow()
-	check(not Save.data.has_section(Powers.SECTION), "fase completa com o moveset básico e zero poderes")
+	check(Powers.unlocked.is_empty(), "fase completa com o moveset básico e zero poderes")
 	get_tree().paused = false
 	Audio.stop_all()
 	world.queue_free()
@@ -564,24 +564,25 @@ func _ready() -> void:
 		"nova partida disponibiliza outra luta sem conceder a vitória")
 	await test_optional_feather()
 	await test_level_carrots()
-	var carrot_save := ConfigFile.new()
-	check(carrot_save.load(Save.PATH) == OK, "arquivo de cenouras gravado")
-	for id in ["meadow_carrot", "cascade_carrot", "corridor_carrot"]:
-		check(carrot_save.get_value(Powers.CARROTS, id, false), id + " persistiu no disco")
-	world.queue_free()
-	await frames(3)
-	Save.data = carrot_save
-	world = World.instantiate()
-	add_child(world)
-	await frames(4)
-	check(Powers.carrot_progress() == "3/3" and get_tree().get_nodes_in_group("golden_carrot").is_empty(),
-		"nova partida mantém os três poderes e nenhuma cenoura reaparece")
-	player = world.get_node("Player")
-	expansion = world.get_node("Expansion")
 	await check_powered_crossing("Caminho dos Ventos", Vector3(102.95, 2.73, 0), 125.0, true)
 	await check_powered_crossing("Ruínas das Cascatas", Vector3(129.3, 5.65, 0), 155.2, true)
 	await check_powered_crossing("Cachoeira principal", Vector3(134.6, 8.10, 0), 155.2, true)
 	await check_powered_crossing("Corredor de Espinhos", Vector3(157.2, 5.2, 0), 187.0, true)
+	world.queue_free()
+	await frames(3)
+	world = World.instantiate()
+	add_child(world)
+	await frames(4)
+	player = world.get_node("Player")
+	expansion = world.get_node("Expansion")
+	check(Powers.carrot_progress() == "0/3" and Powers.unlocked.is_empty()
+		and get_tree().get_nodes_in_group("golden_carrot").size() == 3,
+		"reiniciar o mapa restaura as três cenouras e zera os poderes")
+	for carrot in get_tree().get_nodes_in_group("golden_carrot"):
+		var aura_material := carrot.get_node("Aura").get_active_material(0) as StandardMaterial3D
+		check(aura_material.albedo_color.is_equal_approx(Powers.COLORS[carrot.power]),
+			"aura usa a cor própria de " + String(carrot.power))
+	await test_level_carrots()
 	get_tree().paused = false
 	Audio.stop_all()
 	await get_tree().create_timer(.5).timeout

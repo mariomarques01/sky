@@ -1,7 +1,8 @@
 extends Node3D
 
 const BLEND_TIME := .14
-const POWER_CELEBRATION_DURATION := .85
+const POWER_CELEBRATION_DURATION := 2.0
+const PowerAura = preload("res://environment/effects/PowerAura.tscn")
 const LEG_BONES := [["LeftUpLeg", "LeftLeg", "LeftFoot"], ["RightUpLeg", "RightLeg", "RightFoot"]]
 
 @export_range(0.0, 0.4, 0.01) var stretch_intensity := 0.14
@@ -22,10 +23,15 @@ var pose_time := 0.0
 var gait := 0.0
 var low_gait := 0.0
 var step_offset := 0.0
+var power_aura: MeshInstance3D
 var celebrating_power: StringName
 var celebration_time := POWER_CELEBRATION_DURATION
 
 func _ready() -> void:
+	power_aura = PowerAura.instantiate() as MeshInstance3D
+	power_aura.position = Vector3(0, .76, -.48)
+	power_aura.hide()
+	get_parent().add_child.call_deferred(power_aura)
 	rig.reset_bone_poses()
 	for index in rig.get_bone_count():
 		rest.append(rig.get_bone_global_rest(index))
@@ -47,14 +53,20 @@ func soften_step(rise: float) -> void:
 func celebrate_power(power: StringName) -> void:
 	celebrating_power = power
 	celebration_time = 0.0
+	power_aura.show()
 
 func animate_power_celebration(dt: float) -> void:
 	if celebrating_power == &"":
 		return
 	celebration_time = minf(celebration_time + dt, POWER_CELEBRATION_DURATION)
-	var rise := smoothstep(0.0, .23, celebration_time)
-	var release := 1.0 - smoothstep(.48, POWER_CELEBRATION_DURATION, celebration_time)
+	var rise := smoothstep(0.0, .38, celebration_time)
+	var release := 1.0 - smoothstep(1.1, POWER_CELEBRATION_DURATION, celebration_time)
 	var weight := rise * release
+	var aura_color: Color = Powers.COLORS[celebrating_power]
+	aura_color.a = weight
+	var material := power_aura.get_active_material(0) as StandardMaterial3D
+	material.albedo_color = aura_color
+	power_aura.scale = Vector3.ONE * (1.25 + .55 * rise + .08 * sin(celebration_time * 10.0))
 	match celebrating_power:
 		&"orelhas":
 			pitch("LeftArm", -76.0 * weight)
@@ -79,6 +91,7 @@ func animate_power_celebration(dt: float) -> void:
 			pitch("Spine", 20.0 * weight)
 	if celebration_time >= POWER_CELEBRATION_DURATION:
 		celebrating_power = &""
+		power_aura.hide()
 
 func update_pose(next: StringName, facing: float, speed: float, dt: float, shield: float, vertical_speed := 0.0, landing := 0.0, strike_index := -1, strike_time := 0.0) -> void:
 	var height := 1.0 + stretch_intensity * clampf(vertical_speed / 10.0, 0.0, 1.0)
@@ -144,6 +157,7 @@ func update_pose(next: StringName, facing: float, speed: float, dt: float, shiel
 
 	if next == &"Death":
 		celebrating_power = &""
+		power_aura.hide()
 	animate_power_celebration(dt)
 
 	var spin := Vector3.ZERO
