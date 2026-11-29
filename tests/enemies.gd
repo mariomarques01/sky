@@ -68,12 +68,21 @@ func _ready() -> void:
 	player.position = $Arena/Cannon.position
 	await frames(5)
 	check(player.cannon == $Arena/Cannon, "canhão captura por sobreposição")
+	var cannon = $Arena/Cannon
+	var pitch: float = cannon.carriage.rotation.z
+	cannon.launch_velocity()
+	check(not cannon.muzzle_flash.visible, "consultar a mira não dispara o efeito")
+	await frames(12)
+	check(not is_equal_approx(cannon.carriage.rotation.z, pitch), "modelo do canhão acompanha a mira")
 	player.set_physics_process(true)
 	Input.action_press("jump")
 	await frames(2)
 	player.set_physics_process(false)
 	Input.action_release("jump")
 	check(player.cannon == null and player.velocity.y > 0 and player.dash.air_available > 0, "canhão lança e habilita dash")
+	check(cannon.muzzle_flash.visible and cannon.carriage.position.x < cannon.rest_position.x, "disparo produz clarão e recuo")
+	await frames(20)
+	check(not cannon.muzzle_flash.visible and cannon.carriage.position.is_equal_approx(cannon.rest_position), "clarão termina e canhão volta à posição")
 	var grip := $Arena/Vine/Grip
 	player.position = grip.to_global(Vector3.UP)
 	Input.action_press("climb")

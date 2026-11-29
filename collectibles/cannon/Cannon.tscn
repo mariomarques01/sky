@@ -1,29 +1,37 @@
 [gd_scene format=3]
+
 [ext_resource type="Script" path="res://collectibles/cannon/cannon.gd" id="script"]
-[sub_resource type="StandardMaterial3D" id="Steel"]
-albedo_color = Color(0.22,0.35,0.41,1)
-[sub_resource type="StandardMaterial3D" id="Rim"]
-albedo_color = Color(0.9,0.58,0.18,1)
-[sub_resource type="CylinderMesh" id="TubeMesh"]
-top_radius = 0.6
-bottom_radius = 0.6
-height = 1.55
-material = SubResource("Steel")
-[sub_resource type="CylinderMesh" id="RimMesh"]
-top_radius = 0.68
-bottom_radius = 0.68
-height = 0.16
-material = SubResource("Rim")
+[ext_resource type="PackedScene" path="res://collectibles/cannon/GoldenThunderCannon.glb" id="model"]
+
 [sub_resource type="SphereShape3D" id="Capture"]
 radius = 0.67
+
+[sub_resource type="StandardMaterial3D" id="FlashMaterial"]
+shading_mode = 0
+albedo_color = Color(1, 0.77, 0.25, 1)
+
+[sub_resource type="SphereMesh" id="FlashMesh"]
+material = SubResource("FlashMaterial")
+radius = 0.24
+height = 0.48
+radial_segments = 8
+rings = 4
+
 [node name="Cannon" type="Area3D"]
 script = ExtResource("script")
+
 [node name="Collision" type="CollisionShape3D" parent="."]
 shape = SubResource("Capture")
-[node name="Tube" type="Node3D" parent="."]
-[node name="Barrel" type="MeshInstance3D" parent="Tube"]
-mesh = SubResource("TubeMesh")
-position = Vector3(0,0,0)
-[node name="Muzzle" type="MeshInstance3D" parent="Tube"]
-mesh = SubResource("RimMesh")
-position = Vector3(0,0.7,0)
+
+[node name="Carriage" type="Node3D" parent="."]
+position = Vector3(0.07, -0.18, 0)
+
+[node name="Model" parent="Carriage" instance=ExtResource("model")]
+position = Vector3(-0.07, 0.34, 0)
+
+[node name="MuzzleFlash" type="MeshInstance3D" parent="Carriage"]
+visible = false
+position = Vector3(0.79, 0.81, 0)
+rotation = Vector3(0, 0, -1.10)
+cast_shadow = 0
+mesh = SubResource("FlashMesh")
