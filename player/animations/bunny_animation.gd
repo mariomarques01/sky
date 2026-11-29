@@ -1,6 +1,7 @@
 extends Node3D
 
 const BLEND_TIME := .14
+const LEDGE_BLEND_TIME := .14
 const POWER_CELEBRATION_DURATION := 2.0
 const PowerAura = preload("res://environment/effects/PowerAura.tscn")
 const LEG_BONES := [["LeftUpLeg", "LeftLeg", "LeftFoot"], ["RightUpLeg", "RightLeg", "RightFoot"]]
@@ -23,6 +24,8 @@ var pose_time := 0.0
 var gait := 0.0
 var low_gait := 0.0
 var step_offset := 0.0
+var ledge_offset := Vector3.ZERO
+var ledge_blend_time := 0.0
 var power_aura: MeshInstance3D
 var celebrating_power: StringName
 var celebration_time := POWER_CELEBRATION_DURATION
@@ -49,6 +52,10 @@ func _ready() -> void:
 func soften_step(rise: float) -> void:
 	step_offset -= rise
 	position.y = step_offset
+
+func soften_ledge_snap(offset: Vector3) -> void:
+	ledge_offset = offset
+	ledge_blend_time = LEDGE_BLEND_TIME
 
 func celebrate_power(power: StringName) -> void:
 	celebrating_power = power
@@ -112,7 +119,8 @@ func update_pose(next: StringName, facing: float, speed: float, dt: float, shiel
 	pose_time += dt
 	rotation.y = lerp_angle(rotation.y, facing * PI / 2.0, 1.0 - exp(-18.0 * dt))
 	step_offset = move_toward(step_offset, 0.0, 2.8 * dt)
-	position.y = step_offset
+	position = Vector3.UP * step_offset + ledge_offset * smoothstep(0.0, LEDGE_BLEND_TIME, ledge_blend_time)
+	ledge_blend_time = maxf(0.0, ledge_blend_time - dt)
 
 	var state := &"Land" if next == &"Landing" else next
 	authored_pose = false

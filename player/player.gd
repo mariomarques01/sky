@@ -178,6 +178,9 @@ func update_ledge(axis: float, dt: float) -> void:
 			ledge_cooldown = .35
 			landing = .08
 			buffered = 0
+	show_ledge_pose(toward, dt)
+
+func show_ledge_pose(toward: float, dt: float) -> void:
 	states.enter(&"LedgeHang")
 	$Visual.update_pose(&"LedgeHang", toward, 0, dt, health.shield)
 
@@ -775,6 +778,13 @@ func _physics_process(dt: float) -> void:
 	position.z = 0
 	if position.y < -7:
 		die()
+		return
+	if is_instance_valid(ledge):
+		var previous_position := global_position
+		global_position = ledge.to_global(ledge_local_hang)
+		$Visual.soften_ledge_snap(global_basis.inverse() * (previous_position - global_position))
+		var toward := signf(ledge.to_global(ledge_local_top).x - global_position.x)
+		show_ledge_pose(toward, dt)
 		return
 	if is_on_floor() and not floor_before:
 		handle_landing(pre_velocity)
