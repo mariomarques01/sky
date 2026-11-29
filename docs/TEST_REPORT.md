@@ -2,8 +2,8 @@
 
 ## Cenouras Douradas e poderes permanentes
 
-O modelo usado no jogo é procedural, com material emissivo, folhas e
-brilho. A coleta toca um jingle sintetizado e mostra o nome do poder
+O modelo usa o FBX fornecido no repositório, convertido para GLB com
+texturas de 512 px, cerca de 6 mil triângulos e altura de 0,8 unidade. A coleta toca um jingle sintetizado e mostra o nome do poder
 com a instrução. O perfil Baixo usa menos partículas.
 
 `tests/powers.tscn` usa uma pasta de save vazia para coletar as cinco
