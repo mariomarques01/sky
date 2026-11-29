@@ -324,6 +324,8 @@ func _ready() -> void:
 	check(player.air_move == &"PoundWindup", "preparação do impacto vertical")
 	check(await wait_for_ground(), "pouso após impacto vertical")
 	check(impacts == 1 and Game.is_hit_stopped(), "impacto vertical emitido uma vez e pausa a física")
+	check(player.impact_ring.ring.visible and player.impact_ring.chips.emitting,
+		"impacto vertical inicia anel e fragmentos")
 	while Game.is_hit_stopped():
 		await frames(1)
 	check(is_equal_approx(Engine.time_scale, 1.0), "impacto vertical restaura o tempo")
@@ -440,7 +442,22 @@ func _ready() -> void:
 	Audio.stop_all()
 	await get_tree().create_timer(.3).timeout
 	check_strike_skeleton()
+	await check_board_bounce()
 	get_tree().quit(failures)
+
+func check_board_bounce() -> void:
+	var burst := preload("res://environment/effects/WoodBurst.tscn").instantiate()
+	burst.position = Vector3(30, .18, .24)
+	add_child(burst)
+	var saw_bounce := false
+	for frame in 34:
+		await frames(1)
+		if not is_instance_valid(burst):
+			break
+		for index in burst.active_boards:
+			if burst.bounced[index] == 1 and burst.velocities[index].y > 0.0:
+				saw_bounce = true
+	check(saw_bounce, "tábuas da caixa quicam no piso")
 
 func check_strike_skeleton() -> void:
 	var visual := player.get_node("Visual")
