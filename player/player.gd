@@ -200,9 +200,12 @@ func try_grab_pole() -> void:
 	if pole_cooldown > 0 or not Input.is_action_pressed("climb"):
 		return
 	for anchor in climb_poles:
-		var offset := anchor.to_local(global_position) if anchor.is_in_group("swing_vine") else global_position - anchor.global_position
-		if absf(offset.x) <= .55 and offset.y >= -.1 and offset.y <= 2.9:
-			pole_height = offset.y
+		var is_vine := anchor.is_in_group("swing_vine")
+		var offset := anchor.to_local(global_position) if is_vine else global_position - anchor.global_position
+		var reach := .84 if is_vine else .55
+		var lowest := -.62 if is_vine else -.1
+		if absf(offset.x) <= reach and offset.y >= lowest and offset.y <= 2.9:
+			pole_height = maxf(0.0, offset.y)
 			pole = anchor
 			reset_pole_motion()
 			return
@@ -492,9 +495,12 @@ func handle_wall(pre_velocity: Vector3, grounded_before: bool, rushing: bool) ->
 		return
 	var normal := get_wall_normal()
 	var incoming := -pre_velocity.dot(normal)
+	var grip_wall := false
 	for index in get_slide_collision_count():
 		var contact := get_slide_collision(index)
 		var target := contact.get_collider()
+		if target is Node and contact.get_normal().dot(normal) >= .9 and target.is_in_group("grip_wall"):
+			grip_wall = true
 		if incoming > 1.0 and is_striking() and is_instance_valid(target) and target.has_method("take_movement_hit"):
 			target.call("take_movement_hit")
 	if rushing or (not grounded_before and incoming >= 8.5):
@@ -506,8 +512,11 @@ func handle_wall(pre_velocity: Vector3, grounded_before: bool, rushing: bool) ->
 			velocity.x = signf(normal.x) * 2.4
 			velocity.y = minf(velocity.y, 1.5)
 		impact.emit()
-	elif not is_on_floor() and incoming >= 3.3 and air_move not in [&"GroundPound", &"PoundWindup"]:
-		if Input.get_axis("left", "right") * normal.x < -.1 and try_ledge(normal):
+	elif not is_on_floor() and air_move not in [&"GroundPound", &"PoundWindup"]:
+		var holding_wall := Input.get_axis("left", "right") * normal.x < -.1
+		if incoming < 3.3 and not (grip_wall and holding_wall):
+			return
+		if holding_wall and try_ledge(normal):
 			return
 		for index in get_slide_collision_count():
 			var contact := get_slide_collision(index)

@@ -105,7 +105,7 @@ pixel_size = 0.006
 
 [node name="Sign2" type="Label3D" parent="."]
 position = Vector3(209, 7.8, -0.65)
-text = "Cipó · segure cima"
+text = "Cipó · pule segurando cima"
 font_size = 44
 pixel_size = 0.006
 
