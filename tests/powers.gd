@@ -122,7 +122,10 @@ func _ready() -> void:
 		var carrot := add_carrot(power)
 		await frames(22)
 		check(Powers.has(power) and not is_instance_valid(carrot), "%s concedido por coleta real" % power)
+		check(player.get_node("Visual").celebrating_power == power, "coleta anima a conquista de %s" % power)
 
+	await frames(55)
+	check(player.get_node("Visual").celebrating_power == &"", "animação devolve a pose normal")
 	soil.take_ground_pound(player)
 	await frames(2)
 	check(soil.opened and soil.get_node("Collision").disabled, "Escavar abre a entrada da Toca Secreta")
