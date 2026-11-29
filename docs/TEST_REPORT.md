@@ -304,3 +304,9 @@ O teste de percurso usa as ações normais desde o spawn até o arco. Terminou c
 O teste contínuo e as 17 verificações do teste de mecânicas passaram. A execução em tempo real terminou sem erro de script ou runtime. Em execução acelerada com --fixed-fps, o driver Dummy pode emitir um aviso de liberação de AudioStreamPlaybackWAV ao encerrar imediatamente após um efeito. A execução em tempo real foi usada para o resultado final.
 
 Faltam medições em GPUs móveis, testes com gamepad e tela sensível ao toque físicos, pacotes assinados e validação das áreas seguras nos dois sistemas. A renderização por software permite inspecionar composição e shaders, mas não fornece um benchmark de telefone.
+
+## Canhão Dourado do Mirante
+
+O GLB fornecido tem uma malha única e não inclui clipes. A versão usada na fase mantém as texturas do modelo e reduz a geometria de aproximadamente 193 mil para 10 mil triângulos. A mira oscila em torno do eixo das rodas. Pulo ou Ação dispara o canhão com recuo e clarão na boca.
+
+Godot 4.7.2 retornou código 0 em `route`, `playthrough`, `expansion`, `enemies`, `movement` e `powers`, em modo headless com dados isolados. O teste de inimigos verifica oscilação, recuo, clarão e retorno ao repouso. O teste de expansão dispara pelo controle de toque e segue para o cipó. `playthrough` e `powers` emitiram avisos de recursos ainda em uso no encerramento. Execução em aparelho e PWA não realizada.

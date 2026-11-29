@@ -270,7 +270,7 @@ func enter_cannon(barrel: Node3D) -> void:
 func update_cannon() -> void:
 	if not (Input.is_action_just_pressed("jump") or Input.is_action_just_pressed("dive") or Input.is_action_just_pressed("touch_attack")):
 		return
-	velocity = cannon.launch_velocity()
+	velocity = cannon.fire()
 	cannon = null
 	facing = signf(velocity.x)
 	dash.refill_air()
