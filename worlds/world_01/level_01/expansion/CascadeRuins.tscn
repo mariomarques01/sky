@@ -106,7 +106,7 @@ dimensions = Vector3(2.55, 2.25, 3.5)
 position = Vector3(131.52, 6.62, 0)
 dimensions = Vector3(1.15, 0.95, 3.5)
 
-[node name="WestWall" type="StaticBody3D" parent="."]
+[node name="WestWall" type="StaticBody3D" parent="." groups=["grip_wall"]]
 position = Vector3(133.1, 6.25, 0)
 
 [node name="Collision" type="CollisionShape3D" parent="WestWall"]
@@ -137,7 +137,7 @@ position = Vector3(-0.23, 1.18, 0.58)
 rotation = Vector3(0, 0.45, 0)
 scale = Vector3(0.98, 0.65, 0.88)
 
-[node name="EastWall" type="StaticBody3D" parent="."]
+[node name="EastWall" type="StaticBody3D" parent="." groups=["grip_wall"]]
 position = Vector3(148.35, 10.68, 0)
 
 [node name="Collision" type="CollisionShape3D" parent="EastWall"]
@@ -298,7 +298,7 @@ mesh = SubResource("SignFaceMesh")
 
 [node name="PoleSign" type="Label3D" parent="."]
 position = Vector3(126.15, 5.97, -0.88)
-text = "Segure ↑ no poste
+text = "Segure cima no poste
 Depois, pule"
 font_size = 48
 outline_size = 7
@@ -314,8 +314,8 @@ mesh = SubResource("SignFaceMesh")
 
 [node name="WallSign" type="Label3D" parent="."]
 position = Vector3(131.4, 8.85, -0.97)
-text = "Toque na parede
-e pule de novo"
+text = "Segure para a parede
+e aperte Pulo"
 font_size = 48
 outline_size = 7
 pixel_size = 0.0039

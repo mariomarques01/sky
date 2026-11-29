@@ -28,14 +28,14 @@ func _ready() -> void:
 func play() -> void:
 	var low := int(Save.data.get_value("video", "perfil", 1)) == 0
 	active_boards = 3 if low else BOARD_COUNT
-	splinters.amount = 6 if low else 13
+	splinters.amount = 9 if low else 20
 	for index in BOARD_COUNT:
 		var board := boards[index]
 		board.visible = index < active_boards
 		board.position = Vector3.ZERO
 		board.rotation = Vector3.ZERO
 		var spread := float(index) / (active_boards - 1) * 2.0 - 1.0
-		velocities[index] = Vector3(spread * 2.6, 2.15 + .75 * absf(spread), .25 + .2 * (index % 2))
+		velocities[index] = Vector3(spread * 3.1, 2.35 + .75 * absf(spread), .25 + .2 * (index % 2))
 		bounced[index] = 0
 	age = 0.0
 	floor_y = -INF
@@ -63,4 +63,4 @@ func _physics_process(dt: float) -> void:
 		else:
 			board.rotate_z((5.0 + index) * dt * (-1.0 if index % 2 == 0 else 1.0))
 		velocities[index] = velocity
-		board.scale = Vector3.ONE * (1.0 - smoothstep(.45, .61, age))
+		board.scale = Vector3.ONE * (1.0 - smoothstep(.53, .72, age))

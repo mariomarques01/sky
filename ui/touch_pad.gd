@@ -69,7 +69,8 @@ func update_stick(point: Vector2) -> void:
 	var strength := clampf((stick_vector.length() - .20) / .70, 0, 1)
 	set_action(&"left", strength if horizontal and stick_vector.x < 0 else 0.0)
 	set_action(&"right", strength if horizontal and stick_vector.x > 0 else 0.0)
-	set_action(&"climb", strength if not horizontal and stick_vector.y < 0 else 0.0)
+	var upward := clampf((-stick_vector.y - .25) / .55, 0.0, 1.0)
+	set_action(&"climb", upward)
 	set_action(&"crouch", strength if not horizontal and stick_vector.y > 0 else 0.0)
 
 func pulse(action: StringName) -> void:

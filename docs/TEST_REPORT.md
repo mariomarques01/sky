@@ -1,9 +1,17 @@
 # Relatório de validação
 
+## Pegadas nas Cascatas e no Mirante
+
+O percurso de expansão usa eventos de toque para subir o poste das
+Cascatas, agarrar a parede em baixa velocidade e subir com Pulo. Também
+salta da margem do Mirante segurando a diagonal de cima, agarra o cipó
+e pousa na ilha após soltar. A rota do canhão continua coberta no teste.
+
 ## Efeitos de impacto e quebra
 
 O impacto vertical abre um anel rente ao chão e levanta lascas com
-cores de pedra ou grama. O perfil Baixo mantém o anel com menos poeira
+cores de pedra ou grama. O anel dura 460 ms e os fragmentos foram
+ampliados. O perfil Baixo mantém o anel com menos poeira
 e fragmentos. Caixas soltam lascas e tábuas animadas que quicam no piso
 sem criar corpos físicos. `tests/movement.tscn` verifica o anel, os
 fragmentos e o quique das tábuas.

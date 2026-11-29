@@ -460,6 +460,82 @@ func check_powered_crossing(label: String, start: Vector3, exit_x: float, use_da
 	check(peak_x < exit_x, "%s exige pouso intermediário com Orelhas e Salto Dourado (x %.2f < %.2f)" % [
 		label, peak_x, exit_x])
 
+func send_touch(index: int, point: Vector2, pressed: bool) -> void:
+	var event := InputEventScreenTouch.new()
+	event.index = index
+	event.position = point
+	event.pressed = pressed
+	get_viewport().push_input(event, true)
+
+func check_touch_grips() -> void:
+	var pad := world.get_node("CanvasLayer").pad as Control
+	pad.show()
+	var stick: Vector2 = pad.global_position + pad.get("stick_center")
+	var jump_button: Vector2 = pad.global_position + pad.get("jump_center")
+	var unit: float = pad.get("unit")
+	player.reset_moves()
+	player.position = Vector3(127.18, 3.37, 0)
+	player.velocity = Vector3.ZERO
+	await frames(6)
+	var up := stick + Vector2.UP * 62.0 * unit
+	send_touch(4, up, true)
+	await frames(25)
+	check(player.pole == expansion.get_node("CascadeRuins/ClimbPole") and player.position.y > 3.9,
+		"segurar cima no toque sobe o poste das Cascatas")
+	send_touch(4, up, false)
+
+	player.reset_moves()
+	player.position = Vector3(132.10, 6.98, 0)
+	player.velocity = Vector3(1.0, -.45, 0)
+	var right := stick + Vector2.RIGHT * 62.0 * unit
+	send_touch(4, right, true)
+	var west_wall := expansion.get_node("CascadeRuins/WestWall")
+	for frame in 18:
+		await frames(1)
+		if player.ledge == west_wall:
+			break
+	check(player.ledge == west_wall, "direcional segura a parede das Cascatas com aproximação lenta")
+	send_touch(5, jump_button, true)
+	await frames(2)
+	send_touch(5, jump_button, false)
+	send_touch(4, right, false)
+	check(player.ledge == null and player.position.y > 7.54, "Pulo de toque sobe a parede das Cascatas")
+
+	player.reset_moves()
+	player.position = Vector3(208.57, 3.91, 0)
+	player.velocity = Vector3.ZERO
+	await frames(6)
+	var vine := expansion.get_node("LookoutTrail/Vine")
+	vine.clock = 0.0
+	vine.rotation.z = 0.0
+	var up_left := stick + Vector2(-45, -38) * unit
+	send_touch(4, up_left, true)
+	check(Input.is_action_pressed("climb") and Input.is_action_pressed("left"), "diagonal do toque mantém subir e esquerda")
+	send_touch(5, jump_button, true)
+	var grip := vine.get_node("Grip")
+	for frame in 28:
+		await frames(1)
+		if player.pole == grip:
+			break
+	check(player.pole == grip, "pulo da margem chega ao cipó com o direcional de toque")
+	send_touch(5, jump_button, false)
+	send_touch(4, up_left, false)
+	await frames(3)
+	send_touch(4, right, true)
+	send_touch(5, jump_button, true)
+	await frames(2)
+	check(player.pole == null and player.air_move == &"PoleJump" and player.velocity.x > 0.0,
+		"Pulo de toque solta o cipó na direção escolhida")
+	send_touch(5, jump_button, false)
+	for frame in 60:
+		await frames(1)
+		if player.position.x > 210 or player.is_on_floor():
+			break
+	send_touch(4, right, false)
+	await frames(30)
+	check(player.is_on_floor() and player.position.x > 208.2, "saída do cipó alcança a ilha de chegada")
+	pad.release_all()
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	world.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -582,6 +658,7 @@ func _ready() -> void:
 		var aura_material := carrot.get_node("Aura").get_active_material(0) as StandardMaterial3D
 		check(aura_material.albedo_color.is_equal_approx(Powers.COLORS[carrot.power]),
 			"aura usa a cor própria de " + String(carrot.power))
+	await check_touch_grips()
 	await test_level_carrots()
 	get_tree().paused = false
 	Audio.stop_all()
