@@ -337,6 +337,12 @@ func _ready() -> void:
 			break
 		await frames(1)
 	check(player.ledge == ledge, "agarra borda enquanto desce")
+	check(visual.pose_name == &"LedgeHang" and absf(visual.position.y) > .01,
+		"pose de borda começa no quadro da captura sem salto visual")
+	var hanging_position := player.global_position
+	await frames(10)
+	check(player.global_position.is_equal_approx(hanging_position) and absf(visual.position.y) < .01,
+		"visual converge suavemente para a borda com colisão ancorada")
 	await jump()
 	check(player.ledge == null and player.position.y > 1.3, "sobe da borda com salto")
 
