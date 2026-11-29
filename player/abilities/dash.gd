@@ -4,20 +4,34 @@ extends Node
 @export var recharge := .35
 var remaining := 0.0
 var cooldown := 0.0
-var air_available := true
+var air_available := 1
+
+func _ready() -> void:
+	refill_air()
+
+func capacity() -> int:
+	return 2 if Powers.has(&"dash_duplo") else 1
+
+func refill_air() -> void:
+	air_available = capacity()
+
 func tick(delta: float, grounded: bool) -> void:
-	cooldown = maxf(0,cooldown-delta)
+	cooldown = maxf(0, cooldown - delta)
 	remaining = 0.0 if remaining <= delta + .000001 else remaining - delta
-	if grounded: air_available = true
+	if grounded:
+		refill_air()
+
 func launch(grounded: bool) -> bool:
-	if remaining > 0 or cooldown > 0 or not air_available:
+	if remaining > 0 or cooldown > 0 or (not grounded and air_available <= 0):
 		return false
 	remaining = duration
 	cooldown = recharge
-	air_available = grounded
+	if not grounded:
+		air_available -= 1
 	Audio.play(&"dash")
 	return true
+
 func reset() -> void:
 	remaining = 0
 	cooldown = 0
-	air_available = true
+	refill_air()

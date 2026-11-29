@@ -48,6 +48,10 @@ func _animate_idle(dt: float) -> void:
 	$Visual.position.y = sin(clock * 2.4) * (reward.hover if reward else 0.10)
 	$Visual.rotate_y(dt * (reward.spin if reward else 1.75))
 
+func can_be_attracted() -> bool:
+	return monitoring and not taken and persistent_id.is_empty() and kind in [0, 1] \
+		and (reward == null or not reward.healing)
+
 func _touch(body: Node3D) -> void:
 	if taken or not body.is_in_group("player"):
 		return

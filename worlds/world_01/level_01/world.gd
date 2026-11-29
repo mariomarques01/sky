@@ -13,6 +13,10 @@ func _ready() -> void:
 	for treasure in get_tree().get_nodes_in_group("level_treasure"):
 		if is_ancestor_of(treasure) and not treasure_ids.has(treasure.persistent_id):
 			treasure_ids.append(treasure.persistent_id)
+	Powers.carrot_ids.clear()
+	for carrot in get_tree().get_nodes_in_group("golden_carrot"):
+		if is_ancestor_of(carrot) and not Powers.carrot_ids.has(carrot.persistent_id):
+			Powers.carrot_ids.append(carrot.persistent_id)
 	Game.begin(treasure_ids)
 	Audio.play_stage_music(stage_music_intro, stage_music_loop)
 	decorate()
@@ -27,6 +31,9 @@ func set_quality(value: int) -> void:
 	$Expansion/Scenery/FarClouds.visible = quality>0
 	$Environment/Motes.emitting = quality>0
 	$Environment/Mist.emitting = quality>0
+	for carrot in get_tree().get_nodes_in_group("golden_carrot"):
+		if is_ancestor_of(carrot):
+			carrot.apply_quality(quality == 0)
 	var water := $Environment/Waterfalls/Falls0.material_override as ShaderMaterial
 	water.set_shader_parameter("simple",quality==0)
 	for waterfall: MeshInstance3D in $Expansion.find_children("Waterfall*", "MeshInstance3D", true, false):

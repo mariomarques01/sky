@@ -64,7 +64,7 @@ func _ready() -> void:
 	flyer.contact_player(player)
 	check(flyer.defeated and player.velocity.y > 0, "stomp no voador dá quique")
 	player.stun = 0
-	player.dash.air_available = false
+	player.dash.air_available = 0
 	player.position = $Arena/Cannon.position
 	await frames(5)
 	check(player.cannon == $Arena/Cannon, "canhão captura por sobreposição")
@@ -73,7 +73,7 @@ func _ready() -> void:
 	await frames(2)
 	player.set_physics_process(false)
 	Input.action_release("jump")
-	check(player.cannon == null and player.velocity.y > 0 and player.dash.air_available, "canhão lança e habilita dash")
+	check(player.cannon == null and player.velocity.y > 0 and player.dash.air_available > 0, "canhão lança e habilita dash")
 	var grip := $Arena/Vine/Grip
 	player.position = grip.to_global(Vector3.UP)
 	Input.action_press("climb")

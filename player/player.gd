@@ -3,6 +3,11 @@ signal impact
 signal ground_pound(point: Vector3)
 
 const GroundDust = preload("res://environment/effects/GroundDust.tscn")
+const GLIDE_DURATION := 2.5
+var glide_time := GLIDE_DURATION
+var gliding := false
+@onready var magnet := $CrystalMagnet as Area3D
+
 const WIND_FEATHER_DURATION := 6.0
 var wind_feather_time := 0.0
 
@@ -106,6 +111,8 @@ func untrack_movement_node(node: Node) -> void:
 
 func _ready() -> void:
 	standing_capsule = capsule.duplicate() as CapsuleShape3D
+	magnet.monitoring = Powers.has(&"ima_cristal")
+	Powers.granted.connect(enable_magnet)
 	capsule_query.shape = standing_capsule
 	capsule_query.exclude = [get_rid()]
 	for _index in GROUND_DUST_POOL_SIZE:
@@ -247,7 +254,7 @@ func update_cannon() -> void:
 	velocity = cannon.launch_velocity()
 	cannon = null
 	facing = signf(velocity.x)
-	dash.air_available = true
+	dash.refill_air()
 	air_move = &"Jump"
 	jumps = 1
 	coyote = 0
@@ -293,6 +300,8 @@ func hurt(source_x: float) -> void:
 			var away := signf(global_position.x - source_x)
 			velocity = Vector3(4 * (away if away != 0 else -facing), 4, 0)
 func die() -> void:
+	glide_time = GLIDE_DURATION
+	gliding = false
 	wind_feather_time = 0.0
 	reset_moves()
 	states.enter(&"Death")
@@ -309,13 +318,16 @@ func bounce(launch_speed := 0.0) -> void:
 	velocity.y = launch_speed if launch_speed > 0 else jump_speed * .82
 	air_move = &"Bounce"
 	jumps = 1
-	dash.air_available = true
+	dash.refill_air()
 func stomp_enemy(held: bool) -> void:
 	bounce(jump_speed * 1.12 if held else 0.0)
 	Game.hit_stop(IMPACT_STOP_SECONDS)
 	impact.emit()
 	Audio.play(&"stomp")
 	Audio.vibrate(28)
+
+func jump_capacity() -> int:
+	return 3 if Powers.has(&"salto_dourado") else 2
 
 func try_jump(axis: float, wants_crouch: bool) -> void:
 	update_stance(false)
@@ -329,8 +341,12 @@ func try_jump(axis: float, wants_crouch: bool) -> void:
 		facing = wall_direction
 		air_move = &"WallKick"
 	elif coyote <= 0:
-		velocity.y = jump_speed * double_jump_multiplier
-		air_move = &"DoubleJump"
+		if jumps >= 2 and Powers.has(&"salto_dourado"):
+			velocity.y = jump_speed * 1.1
+			air_move = &"GoldenJump"
+		else:
+			velocity.y = jump_speed * double_jump_multiplier
+			air_move = &"DoubleJump"
 	elif belly_slide:
 		velocity.y = jump_speed * .82
 		air_move = &"Rollout"
@@ -358,7 +374,10 @@ func try_jump(axis: float, wants_crouch: bool) -> void:
 			ground_jump_stage = 3
 			velocity.y = jump_speed * 1.5
 			air_move = &"TripleJump"
-	jumps = 2 if air_move == &"DoubleJump" else 1
+	match air_move:
+		&"GoldenJump": jumps = 3
+		&"DoubleJump": jumps = 2
+		_: jumps = 1
 	sliding = false
 	belly_slide = false
 	strike_index = -1
@@ -370,6 +389,8 @@ func try_jump(axis: float, wants_crouch: bool) -> void:
 	chain_time = 0
 	dash.remaining = 0
 	match air_move:
+		&"GoldenJump":
+			Audio.play(&"golden_jump")
 		&"DoubleJump":
 			Audio.play(&"double_jump")
 		&"TripleJump":
@@ -548,6 +569,8 @@ func bounce_from_crate(descending_in_air: bool) -> bool:
 	return false
 
 func handle_landing(incoming: Vector3) -> void:
+	glide_time = GLIDE_DURATION
+	gliding = false
 	if air_move == &"GroundPound":
 		Game.hit_stop(IMPACT_STOP_SECONDS)
 		Audio.play(&"pound")
@@ -587,6 +610,33 @@ func handle_landing(incoming: Vector3) -> void:
 		if surface.has_method("bounce_strength"):
 			bounce(float(surface.call("bounce_strength")))
 			break
+
+func update_glide(dt: float, grounded: bool) -> void:
+	var can_glide: bool = not grounded and velocity.y < 0.0 and wall_time <= 0.0 and not is_on_wall() \
+		and stun <= 0.0 and glide_time > 0.0 and dash.remaining <= 0.0 \
+		and air_move not in [&"GroundPound", &"PoundWindup", &"Dive"] \
+		and Input.is_action_pressed("jump") and Powers.has(&"orelhas")
+	if can_glide:
+		if not gliding:
+			Audio.play(&"ear_glide", -8.0)
+		glide_time = maxf(0.0, glide_time - dt)
+		velocity.y = maxf(velocity.y, -2.2)
+	gliding = can_glide
+
+func update_magnet(dt: float) -> void:
+	if not magnet.monitoring:
+		return
+	var target := global_position + Vector3.UP * .52
+	for pickup in magnet.get_overlapping_areas():
+		if not pickup.has_method("can_be_attracted") or not pickup.can_be_attracted():
+			continue
+		var point: Vector3 = pickup.global_position
+		if point.distance_squared_to(target) <= 9.0 and surface_between(point, target).is_empty():
+			pickup.global_position = point.move_toward(target, 5.5 * dt)
+
+func enable_magnet(power: StringName) -> void:
+	if power == &"ima_cristal":
+		magnet.set_deferred("monitoring", true)
 
 func _physics_process(dt: float) -> void:
 	var dash_pressed := Input.is_action_just_pressed("dash")
@@ -633,11 +683,12 @@ func _physics_process(dt: float) -> void:
 		update_pole(Input.get_axis("left", "right"), dt)
 		return
 	var floor_before := is_on_floor()
+	update_magnet(dt)
 	slope_slide = floor_before and get_floor_angle() > deg_to_rad(15.0 if slope_slide else 38.0)
 	if floor_before and not (air_move == &"Bounce" and velocity.y > 0):
 		coyote = grace
 		jumps = 0
-		dash.air_available = true
+		dash.refill_air()
 	else:
 		coyote = maxf(0,coyote-dt)
 	buffered = buffer_window if Input.is_action_just_pressed("jump") else maxf(0,buffered-dt)
@@ -667,7 +718,7 @@ func _physics_process(dt: float) -> void:
 			dash.remaining = 0
 			wall_time = 0
 		if air_move not in [&"PoundWindup", &"GroundPound"]:
-			if buffered > 0 and (coyote > 0 or jumps < 2 or wall_time > 0):
+			if buffered > 0 and (coyote > 0 or jumps < jump_capacity() or wall_time > 0):
 				try_jump(axis, wants_crouch)
 			if Input.is_action_just_released("jump") and velocity.y > 2 and air_move not in [&"TripleJump", &"Backflip", &"SideFlip", &"Dive", &"AirKick"]:
 				velocity.y *= .52
@@ -695,6 +746,7 @@ func _physics_process(dt: float) -> void:
 			update_horizontal(axis, dt, floor_before)
 	update_vertical(dt)
 	velocity.z = 0
+	update_glide(dt, floor_before)
 	var wind := wind_at_player() * (.5 if floor_before else 1.0)
 	if wind_feather_time > 0.0 and not floor_before and Input.is_action_pressed("jump") \
 		and air_move not in [&"GroundPound", &"PoundWindup", &"Dive"]:
@@ -734,6 +786,7 @@ func _physics_process(dt: float) -> void:
 	if stun>0: next = &"Hurt"
 	elif dash.remaining>0: next = &"Dash"
 	elif wall_time > 0: next = &"WallSlide"
+	elif not is_on_floor() and gliding: next = &"Glide"
 	elif not is_on_floor(): next = air_move if air_move != &"" and (air_move != &"Jump" or velocity.y > 0) else &"Fall"
 	elif strike_index >= 0: next = &"Kick" if strike_index == 2 else &"Punch"
 	elif belly_slide: next = &"BellySlide"

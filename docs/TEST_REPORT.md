@@ -1,5 +1,36 @@
 # Relatório de validação
 
+## Cenouras Douradas e poderes permanentes
+
+O modelo usado no jogo é procedural, com material emissivo, folhas e
+brilho. A coleta toca um jingle sintetizado e mostra o nome do poder
+com a instrução. O perfil Baixo usa menos partículas.
+
+`tests/powers.tscn` usa uma pasta de save vazia para coletar as cinco
+variantes. Verifica o planeio por até 2,5 s e sua recarga no pouso, o
+terceiro salto, as duas cargas de Dash, a terra macia antes e depois de
+Escavar, e o Ímã de Cristal a 2,5 unidades. O ímã respeita paredes e
+ignora tesouros únicos. O teste também relê o save e checa que as
+cenouras coletadas somem ao carregar de novo.
+
+`tests/expansion.tscn` conclui a fase sem poderes. Em seguida coleta
+as três cenouras do Prado, das Cascatas e do Corredor, verifica os IDs
+em disco e confere que elas não voltam após cair ou iniciar outra
+partida. O teste tenta atravessar os Ventos, as Cascatas e o Corredor
+em um só voo com três pulos, Orelhas e um Dash. Nos três casos os
+trajetos testados exigiram um pouso intermediário. A investida da
+plataforma da cachoeira principal inicialmente pulava a saída das
+Cascatas. Um afloramento acima do trajeto básico bloqueou essa tentativa
+sem impedir a coleta da cenoura nem a travessia padrão.
+
+Para repetir a suíte com saves isolados:
+
+```sh
+for cena in route playthrough expansion enemies movement powers; do
+  XDG_DATA_HOME="$(mktemp -d)" godot --headless "tests/$cena.tscn" || exit 1
+done
+```
+
 ## Itens, barris e tesouros
 
 A caixa opcional acima do degrau do Caminho dos Ventos entrega a Pluma

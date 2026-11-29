@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://collectibles/GoldenCarrot.tscn" id="GoldenCarrot"]
 [ext_resource type="PackedScene" path="res://worlds/world_01/level_01/expansion/FloatingPlatform.tscn" id="Island"]
 [ext_resource type="PackedScene" path="res://worlds/world_01/level_01/expansion/MovingPlatform.tscn" id="Moving"]
 [ext_resource type="PackedScene" path="res://worlds/world_01/level_01/expansion/Waterfall.tscn" id="Water"]
@@ -80,6 +81,9 @@ size = Vector3(1.1, 2.6, 2.4)
 
 [sub_resource type="BoxShape3D" id="FallingSensor"]
 size = Vector3(1.8, 0.32, 1.5)
+
+[sub_resource type="BoxShape3D" id="UpperOutcrop"]
+size = Vector3(1.0, 3.2, 2.25)
 
 [node name="CascadeRuins" type="Node3D"]
 
@@ -352,3 +356,25 @@ position = Vector3(149.7, 8.08, 0)
 
 [node name="GuideCrystal7" parent="." instance=ExtResource("Gold")]
 position = Vector3(153.6, 6.62, 0)
+
+
+[node name="CarrotLedge" parent="." instance=ExtResource("Island")]
+position = Vector3(141.1, 11.64, 0)
+dimensions = Vector3(2.0, 0.85, 2.8)
+
+
+[node name="GoldenCarrot" parent="." instance=ExtResource("GoldenCarrot")]
+position = Vector3(141.1, 12.25, 0)
+power = &"orelhas"
+persistent_id = "cascade_carrot"
+
+
+[node name="UpperOutcrop" type="StaticBody3D" parent="."]
+position = Vector3(143.55, 14.05, 0)
+
+[node name="Collision" type="CollisionShape3D" parent="UpperOutcrop"]
+shape = SubResource("UpperOutcrop")
+
+[node name="Rock" parent="UpperOutcrop" instance=ExtResource("Rock")]
+position = Vector3(0, 1.40, -0.15)
+scale = Vector3(0.24, 0.54, 0.75)

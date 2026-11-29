@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://collectibles/GoldenCarrot.tscn" id="GoldenCarrot"]
 [ext_resource type="PackedScene" path="res://worlds/world_01/level_01/expansion/FloatingPlatform.tscn" id="Island"]
 [ext_resource type="PackedScene" path="res://enemies/variants/spiked.tscn" id="Spiked"]
 [ext_resource type="PackedScene" path="res://enemies/variants/StoneShell.tscn" id="Shell"]
@@ -119,3 +120,9 @@ position = Vector3(182.15, 3.4, 0)
 
 [node name="GuideCrystal8" parent="." instance=ExtResource("Gold")]
 position = Vector3(185.1, 3.4, 0)
+
+
+[node name="GoldenCarrot" parent="." instance=ExtResource("GoldenCarrot")]
+position = Vector3(173.02, 8.52, 0)
+power = &"salto_dourado"
+persistent_id = "corridor_carrot"

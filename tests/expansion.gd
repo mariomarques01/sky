@@ -330,6 +330,7 @@ func test_final_trail(hud: Node, lookout_time: float) -> void:
 	check(Game.treasure_progress() == "8/9" and hud.treasure_label.text == "Tesouros · 8/9",
 		"HUD conta oito dos nove tesouros únicos da fase")
 	check("Tesouros · 8/9" in hud.result.text, "resultado mostra total de tesouros")
+	check("Cenouras 0/3" in hud.result.text, "resultado mostra o progresso de cenouras")
 	check(hud.result.is_visible_in_tree() and displayed_time in hud.result.text
 		and ("Moedas · %d" % Game.counts[1]) in hud.result.text, "resultado exibe tempo e moedas da partida")
 	var previous_split := 0.0
@@ -381,10 +382,91 @@ func test_optional_feather() -> void:
 	check(hud.feather_icon.is_visible_in_tree() and hud.feather_timer.text.ends_with(" s"),
 		"HUD exibe o ícone e o tempo restante da Pluma")
 
+func test_level_carrots() -> void:
+	player.wind_feather_time = 0.0
+	stop_input()
+	player.reset_moves()
+	player.position = Vector3(88.8, 5.15, 0)
+	player.velocity = Vector3.ZERO
+	await frames(10)
+	await run_to(89.35, 45)
+	await frames(18)
+	check(Powers.has(&"ima_cristal"), "prateleira do Prado concede Ímã de Cristal")
+
+	var ruins := expansion.get_node("CascadeRuins")
+	player.reset_moves()
+	player.position = Vector3(142.60, 8.9, 0)
+	player.velocity = Vector3.ZERO
+	await frames(10)
+	check(await jump_to(ruins.get_node("CarrotLedge"), true, false, 32),
+		"salto duplo básico alcança a prateleira nova das Cascatas")
+	await run_to(141.1, 45)
+	await frames(18)
+	check(Powers.has(&"orelhas"), "prateleira das Cascatas concede Orelhas Planadoras")
+
+	player.reset_moves()
+	player.position = Vector3(172.0, 7.9, 0)
+	player.velocity = Vector3.ZERO
+	await frames(10)
+	await run_to(173.02, 45)
+	await frames(18)
+	check(Powers.has(&"salto_dourado") and Powers.carrot_progress() == "3/3",
+		"rota alta do Corredor concede Salto Dourado e completa 3/3")
+	var hud := world.get_node("CanvasLayer")
+	check(hud.power_icons.get_child_count() == 3 and "Salto Dourado" in hud.power_menu.text,
+		"HUD e pausa exibem os poderes conquistados")
+	player.position.y = -9.0
+	await frames(42)
+	for section in ["FlowerMeadow", "CascadeRuins", "SpikeCorridor"]:
+		check(not expansion.get_node(section).has_node("GoldenCarrot"), "cenoura não reaparece no respawn em " + section)
+
+func check_powered_crossing(label: String, start: Vector3, exit_x: float, use_dash: bool) -> void:
+	stop_input()
+	player.reset_moves()
+	player.position = start
+	player.velocity = Vector3.ZERO
+	player.stun = 0.0
+	player.dash.reset()
+	await frames(8)
+	Input.action_press("right")
+	await frames(15)
+	Input.action_press("jump")
+	await frames(3)
+	var peak_x := player.position.x
+	var extra_jumps := 0
+	var dash_used := false
+	var used_golden := false
+	var used_glide := false
+	for frame in 360:
+		peak_x = maxf(peak_x, player.position.x)
+		used_golden = used_golden or player.air_move == &"GoldenJump"
+		used_glide = used_glide or player.gliding
+		if player.is_on_floor() or player.recovery > 0.0:
+			break
+		if player.velocity.y <= .35 and extra_jumps < 2:
+			Input.action_release("jump")
+			await frames(2)
+			Input.action_press("jump")
+			await frames(3)
+			extra_jumps += 1
+		elif use_dash and not dash_used and extra_jumps == 2 and player.velocity.y <= .35:
+			Input.action_press("dash")
+			await frames(2)
+			Input.action_release("dash")
+			dash_used = true
+		await frames(1)
+	stop_input()
+	check(used_golden and used_glide, "teste usa Salto Dourado e Orelhas em " + label)
+	check(peak_x < exit_x, "%s exige pouso intermediário com Orelhas e Salto Dourado (x %.2f < %.2f)" % [
+		label, peak_x, exit_x])
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	world.process_mode = Node.PROCESS_MODE_PAUSABLE
 	await frames(5)
+	check(Powers.carrot_progress() == "0/3", "fase limpa tem três cenouras opcionais")
+	for carrot in get_tree().get_nodes_in_group("golden_carrot"):
+		carrot.monitoring = false
 	# Start at the end of the original continuously tested route.
 	player.position = Vector3(20.8, 1.85, 0)
 	await frames(18)
@@ -448,6 +530,7 @@ func _ready() -> void:
 	await frames(45)
 	check(Game.counts[2] == rare_count and not chest.monitoring, "respawn preserva as coletas e o baú aberto")
 	await test_meadow()
+	check(not Save.data.has_section(Powers.SECTION), "fase completa com o moveset básico e zero poderes")
 	get_tree().paused = false
 	Audio.stop_all()
 	world.queue_free()
@@ -480,6 +563,25 @@ func _ready() -> void:
 	check(fresh_boss.active and fresh_boss.health == 3 and not Game.complete and Game.counts[2] == 0,
 		"nova partida disponibiliza outra luta sem conceder a vitória")
 	await test_optional_feather()
+	await test_level_carrots()
+	var carrot_save := ConfigFile.new()
+	check(carrot_save.load(Save.PATH) == OK, "arquivo de cenouras gravado")
+	for id in ["meadow_carrot", "cascade_carrot", "corridor_carrot"]:
+		check(carrot_save.get_value(Powers.CARROTS, id, false), id + " persistiu no disco")
+	world.queue_free()
+	await frames(3)
+	Save.data = carrot_save
+	world = World.instantiate()
+	add_child(world)
+	await frames(4)
+	check(Powers.carrot_progress() == "3/3" and get_tree().get_nodes_in_group("golden_carrot").is_empty(),
+		"nova partida mantém os três poderes e nenhuma cenoura reaparece")
+	player = world.get_node("Player")
+	expansion = world.get_node("Expansion")
+	await check_powered_crossing("Caminho dos Ventos", Vector3(102.95, 2.73, 0), 125.0, true)
+	await check_powered_crossing("Ruínas das Cascatas", Vector3(129.3, 5.65, 0), 155.2, true)
+	await check_powered_crossing("Cachoeira principal", Vector3(134.6, 8.10, 0), 155.2, true)
+	await check_powered_crossing("Corredor de Espinhos", Vector3(157.2, 5.2, 0), 187.0, true)
 	get_tree().paused = false
 	Audio.stop_all()
 	await get_tree().create_timer(.5).timeout

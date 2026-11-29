@@ -16,6 +16,9 @@ var feather_timer := Label.new()
 var shell_icon := TextureRect.new()
 @onready var player := get_parent().get_node("Player") as CharacterBody3D
 var charge := TextureProgressBar.new()
+var extra_charge := TextureProgressBar.new()
+var power_icons := HBoxContainer.new()
+var power_menu := Label.new()
 var pause_button := TextureButton.new()
 @onready var dash: Node = get_parent().get_node("Player/Dash")
 var pad := Pad.new()
@@ -81,6 +84,19 @@ func _ready() -> void:
 	charge.max_value = 1
 	charge.step = 0
 	charge.value = 1
+	status.add_child(extra_charge)
+	extra_charge.texture_progress = CHARGE
+	extra_charge.max_value = 1
+	extra_charge.step = 0
+	extra_charge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	extra_charge.position = charge.position + Vector2(CHARGE.get_width() * .52, 0)
+	extra_charge.scale.x = .48
+	extra_charge.hide()
+	status.add_child(power_icons)
+	power_icons.position = Vector2(470, 158)
+	power_icons.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	Powers.granted.connect(refresh_powers)
+	Powers.carrot_eaten.connect(show_power_notice)
 	for x in [241, 387, 527]:
 		var label := Label.new()
 		status.add_child(label)
@@ -154,6 +170,10 @@ func _ready() -> void:
 	opacity_index = clampi(int(Save.data.get_value("toque", "opacidade", 3)), 0, OPACITIES.size()-1)
 	pad.left_handed = bool(Save.data.get_value("toque", "canhoto", false))
 	apply_touch_settings()
+	stack.add_child(power_menu)
+	label_style(power_menu, 27, Color("#ffe5a2"))
+	power_menu.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	refresh_powers()
 	stack.add_child(result)
 	label_style(result, 36, Color.WHITE)
 	result.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -266,12 +286,18 @@ func _process(_delta: float) -> void:
 	active_items.visible = feather_icon.visible or shell_icon.visible
 	if feather_icon.visible:
 		feather_timer.text = "%d s" % feather_seconds
-	charge.value = clampf(1.0 - float(dash.cooldown) / maxf(float(dash.recharge), .001), 0, 1) if dash.air_available else 0
+	var dual: bool = dash.capacity() > 1
+	var fill := clampf(1.0 - float(dash.cooldown) / maxf(float(dash.recharge), .001), 0, 1)
+	charge.scale.x = .48 if dual else 1.0
+	charge.value = fill if dash.air_available > 0 else 0.0
+	extra_charge.visible = dual
+	extra_charge.value = 1.0 if dash.air_available > 1 else 0.0
 
 func update_treasure_label(_kind := 0) -> void:
 	treasure_label.text = "Tesouros · %s" % Game.treasure_progress()
 
 func refresh() -> void:
+	power_menu.visible = not Game.complete and power_icons.get_child_count() > 0
 	update_treasure_label()
 	for index in hearts.size():
 		hearts[index].modulate = Color.WHITE if index < Game.health else Color(.33, .30, .35, .73)
@@ -303,13 +329,41 @@ func warm_checkpoint_notice() -> void:
 	if not notice_tween:
 		notice.hide()
 
+func refresh_powers(_power := &"") -> void:
+	for icon in power_icons.get_children():
+		icon.queue_free()
+	var descriptions := PackedStringArray()
+	for power in Powers.DETAILS:
+		if not Powers.has(power):
+			continue
+		var details: Array = Powers.DETAILS[power]
+		var icon := TextureRect.new()
+		icon.texture = load("res://ui/powers/%s.svg" % details[2])
+		icon.custom_minimum_size = Vector2(38, 38)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		power_icons.add_child(icon)
+		descriptions.append("%s · %s" % [details[0], details[1]])
+	power_menu.text = "Poderes\n" + "\n".join(descriptions)
+	power_menu.visible = not descriptions.is_empty() and not Game.complete
+
+func show_power_notice(power: StringName) -> void:
+	var details: Array = Powers.DETAILS[power]
+	show_notice("%s\n%s" % [details[0], details[1]], 3.0)
+
 func show_checkpoint() -> void:
+	show_notice("Checkpoint ativado", 1.3)
+
+func show_notice(message: String, seconds: float) -> void:
+	notice.text = message
+	notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if notice_tween:
 		notice_tween.kill()
 	notice.modulate.a = 1
 	notice.show()
 	notice_tween = create_tween()
-	notice_tween.tween_interval(1.3)
+	notice_tween.tween_interval(seconds)
 	notice_tween.tween_property(notice, "modulate:a", 0.0, .3)
 	notice_tween.tween_callback(notice.hide)
 
@@ -335,12 +389,12 @@ func toggle_pause() -> void:
 	if modal.visible: resume.grab_focus()
 func finish() -> void:
 	title.text = "Jardins concluídos"
-	for item in [resume, profile, size_button, opacity_button, side_button]:
+	for item in [resume, profile, size_button, opacity_button, side_button, power_menu]:
 		item.hide()
 	notice.hide()
 	var seconds := floori(Game.run_time)
-	result.text = "Tempo · %02d:%02d\nMoedas · %d\nRecorde de cristais dourados · %d\nTesouros · %s" % [
-		seconds / 60, seconds % 60, Game.counts[1], Save.data.get_value("Jardins", "recorde", 0), Game.treasure_progress()]
+	result.text = "Tempo · %02d:%02d\nMoedas · %d\nRecorde de cristais dourados · %d\nTesouros · %s\nCenouras %s" % [
+		seconds / 60, seconds % 60, Game.counts[1], Save.data.get_value("Jardins", "recorde", 0), Game.treasure_progress(), Powers.carrot_progress()]
 	result.show()
 	modal.show()
 	pad.release_all()
