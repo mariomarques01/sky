@@ -83,6 +83,18 @@ func _ready() -> void:
 	check(cannon.muzzle_flash.visible and cannon.carriage.position.x < cannon.rest_position.x, "disparo produz clarão e recuo")
 	await frames(20)
 	check(not cannon.muzzle_flash.visible and cannon.carriage.position.is_equal_approx(cannon.rest_position), "clarão termina e canhão volta à posição")
+	cannon.barrel_launcher = true
+	cannon.update_visuals()
+	var mouth: Vector3 = cannon.muzzle.global_position
+	var barrel_shot := preload("res://enemies/barrels/Rolling.tscn").instantiate() as RigidBody3D
+	arena.add_child(barrel_shot)
+	cannon.launch_barrel(barrel_shot)
+	check(mouth.x < cannon.global_position.x and barrel_shot.global_position.is_equal_approx(mouth)
+		and barrel_shot.linear_velocity.x < 0 and cannon.muzzle.global_basis.y.normalized().dot(barrel_shot.linear_velocity.normalized()) > .99,
+		"canhão aponta para a esquerda e lança o barril pela boca")
+	check(cannon.muzzle_flash.visible and cannon.carriage.position.x > cannon.rest_position.x,
+		"disparo de barril acende o clarão e recua em sentido oposto")
+	barrel_shot.queue_free()
 	var grip := $Arena/Vine/Grip
 	player.position = grip.to_global(Vector3.UP)
 	Input.action_press("climb")
