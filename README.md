@@ -14,12 +14,12 @@ Atravesse a primeira ponte, passe pelo cogumelo e suba os terraços. Depois do a
 | Agachar ou deslizar durante a corrida | S ou ↓ | Direcional para baixo | Para baixo no direcional |
 | Soco, chute aéreo ou mergulho | J | Botão superior | Toque em Ação para golpear. Para mergulhar em velocidade, deslize para cima na área livre da metade inferior |
 | Subir em poste | ↑ | Direcional para cima | Para cima no direcional |
-| Dash | X ou Shift | Botão esquerdo | Deslize horizontalmente na metade inferior, fora dos botões |
+| Dash | X ou Shift | Botão esquerdo | — |
 | Pausa | Esc | Start | Ⅱ |
 | Exibir ou ocultar controles virtuais no computador | T | | |
 | Orelhas Planadoras | Segure Pulo durante a queda | Segure o botão inferior | Segure ↑ durante a queda |
 | Salto Dourado | Pressione Pulo pela terceira vez no ar | Terceiro toque no botão inferior | Terceiro toque em ↑ |
-| Dash Duplo | Use Dash até duas vezes antes de pousar | Botão de Dash até duas vezes no ar | Botão Dash ou deslize horizontal até duas vezes no ar |
+| Dash Duplo | Use Dash até duas vezes antes de pousar | Botão de Dash até duas vezes no ar | — |
 | Escavar | Impacto vertical na terra macia | Para baixo no ar sobre terra macia | Para baixo no direcional virtual, no ar sobre terra macia |
 | Ímã de Cristal | Aproxime-se de cristais e moedas | Efeito automático | Efeito automático |
 
