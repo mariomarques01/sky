@@ -1,6 +1,7 @@
 extends RigidBody3D
 
 var age := 0.0
+var source_cannon: Area3D
 var grazed := false
 var graze_player: CharacterBody3D
 var pass_over_center := false
@@ -18,6 +19,8 @@ func _physics_process(dt: float) -> void:
 		return
 	for body in contact.get_overlapping_bodies():
 		if not body.is_in_group("player"):
+			continue
+		if is_instance_valid(source_cannon) and body.cannon == source_cannon:
 			continue
 		if body.is_striking() and body.strike_is_active() and body.strike_index < 2:
 			queue_free()

@@ -29,9 +29,11 @@ position = Vector3(0.07, -0.18, 0)
 [node name="Model" parent="Carriage" instance=ExtResource("model")]
 position = Vector3(-0.07, 0.34, 0)
 
-[node name="MuzzleFlash" type="MeshInstance3D" parent="Carriage"]
-visible = false
+[node name="Muzzle" type="Marker3D" parent="Carriage"]
 position = Vector3(0.79, 0.81, 0)
 rotation = Vector3(0, 0, -1.10)
+
+[node name="MuzzleFlash" type="MeshInstance3D" parent="Carriage/Muzzle"]
+visible = false
 cast_shadow = 0
 mesh = SubResource("FlashMesh")

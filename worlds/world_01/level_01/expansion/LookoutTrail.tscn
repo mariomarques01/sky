@@ -54,11 +54,12 @@ position = Vector3(194, 4.2, 0)
 position = Vector3(192.35, 2.73, 0)
 limits = Vector2(192.1, 192.65)
 
-[node name="BarrelSpawner" type="Marker3D" parent="."]
+[node name="BarrelSpawner" type="Marker3D" parent="." node_paths=PackedStringArray("cannon")]
 position = Vector3(203, 4.86, 0)
 script = ExtResource("Spawner")
 activation_distance = 13.0
 interval = 4.4
+cannon = NodePath("../Cannon")
 
 [node name="Cannon" parent="." instance=ExtResource("Cannon")]
 position = Vector3(205, 4.92, 0)

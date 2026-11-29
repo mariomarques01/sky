@@ -310,3 +310,9 @@ Faltam medições em GPUs móveis, testes com gamepad e tela sensível ao toque 
 O GLB fornecido tem uma malha única e não inclui clipes. A versão usada na fase mantém as texturas do modelo e reduz a geometria de aproximadamente 193 mil para 10 mil triângulos. A mira oscila em torno do eixo das rodas. Pulo ou Ação dispara o canhão com recuo e clarão na boca.
 
 Godot 4.7.2 retornou código 0 em `route`, `playthrough`, `expansion`, `enemies`, `movement` e `powers`, em modo headless com dados isolados. O teste de inimigos verifica oscilação, recuo, clarão e retorno ao repouso. O teste de expansão dispara pelo controle de toque e segue para o cipó. `playthrough` e `powers` emitiram avisos de recursos ainda em uso no encerramento. Execução em aparelho e PWA não realizada.
+
+### Barris do Mirante
+
+O canhão aponta para a rampa quando está vazio. Os barris saem da boca na direção da mira, com clarão e recuo, e rolam pela rampa. Com o coelho embarcado, o disparo automático aguarda e o canhão volta a mirar na travessia. Barris do mesmo canhão preservam o embarque caso ainda estejam em movimento.
+
+`route`, `playthrough`, `expansion`, `enemies`, `movement` e `powers` passaram em modo headless. O teste de inimigos verifica a origem, a direção e o efeito do disparo. O teste de expansão percorre a rampa e atravessa o vão pelo canhão.

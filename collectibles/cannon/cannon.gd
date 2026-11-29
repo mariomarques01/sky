@@ -7,9 +7,13 @@ const FLASH_TIME := 0.13
 
 var clock := 0.0
 var shot_age := RECOIL_TIME
+var barrel_launcher := false
+var rider: Node3D
+var shot_direction := 1.0
 
 @onready var carriage: Node3D = $Carriage
-@onready var muzzle_flash: MeshInstance3D = $Carriage/MuzzleFlash
+@onready var muzzle: Marker3D = $Carriage/Muzzle
+@onready var muzzle_flash: MeshInstance3D = $Carriage/Muzzle/MuzzleFlash
 @onready var rest_position := carriage.position
 
 func _ready() -> void:
@@ -19,6 +23,12 @@ func _ready() -> void:
 func capture(body: Node3D) -> void:
 	if body.is_in_group("player"):
 		body.enter_cannon(self)
+		if body.cannon == self:
+			rider = body
+			update_visuals()
+
+func has_rider() -> bool:
+	return is_instance_valid(rider) and rider.cannon == self
 
 func _physics_process(dt: float) -> void:
 	clock += dt
@@ -30,9 +40,16 @@ func aim_angle() -> float:
 
 func update_visuals() -> void:
 	var recoil := pow(1.0 - shot_age / RECOIL_TIME, 2.0)
+	var direction := 1.0
+	if shot_age < RECOIL_TIME:
+		direction = shot_direction
+	elif barrel_launcher and not has_rider():
+		direction = -1.0
 	# The mesh is a single piece, so pitch gently around the wheel axle.
-	carriage.rotation.z = (aim_angle() - deg_to_rad(45.0)) * 0.45 + recoil * 0.10
-	carriage.position = rest_position + Vector3(-0.22 * recoil, 0.05 * recoil, 0)
+	carriage.rotation.y = PI if direction < 0.0 else 0.0
+	var pitch := (aim_angle() - deg_to_rad(45.0)) * 0.45 if direction > 0.0 else 0.0
+	carriage.rotation.z = pitch + recoil * 0.10
+	carriage.position = rest_position + Vector3(-direction * 0.22 * recoil, 0.05 * recoil, 0)
 	muzzle_flash.visible = shot_age < FLASH_TIME
 	if muzzle_flash.visible:
 		var remaining := 1.0 - shot_age / FLASH_TIME
@@ -43,6 +60,18 @@ func launch_velocity() -> Vector3:
 	return direction.normalized() * launch_speed
 
 func fire() -> Vector3:
+	shot_direction = 1.0
 	shot_age = 0.0
 	update_visuals()
 	return launch_velocity()
+
+func launch_barrel(barrel: RigidBody3D) -> void:
+	# Aim first so the projectile uses the muzzle transform before recoil.
+	shot_direction = -1.0
+	shot_age = RECOIL_TIME
+	update_visuals()
+	barrel.source_cannon = self
+	barrel.global_position = muzzle.global_position
+	barrel.linear_velocity = muzzle.global_basis.y.normalized() * 4.8
+	shot_age = 0.0
+	update_visuals()
