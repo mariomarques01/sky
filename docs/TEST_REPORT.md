@@ -316,3 +316,9 @@ Godot 4.7.2 retornou código 0 em `route`, `playthrough`, `expansion`, `enemies`
 O canhão aponta para a rampa quando está vazio. Os barris saem da boca na direção da mira, com clarão e recuo, e rolam pela rampa. Com o coelho embarcado, o disparo automático aguarda e o canhão volta a mirar na travessia. Barris do mesmo canhão preservam o embarque caso ainda estejam em movimento.
 
 `route`, `playthrough`, `expansion`, `enemies`, `movement` e `powers` passaram em modo headless. O teste de inimigos verifica a origem, a direção e o efeito do disparo. O teste de expansão percorre a rampa e atravessa o vão pelo canhão.
+
+### Coletáveis dos Jardins
+
+O coração é recolhido mesmo com a vida cheia e respeita o limite de três pontos. A joia do baú desaparece na abertura. Bandeiras identificam os checkpoints. O cristal-guia dos Ventos acompanha a balsa, e o cristal do Mirante fica sobre a ilha de chegada.
+
+`route`, `playthrough`, `expansion`, `enemies`, `movement` e `powers` passaram no Godot 4.7.2 em modo headless. A expansão confirmou a coleta dos dois cristais pela rota, a coleta do coração com vida cheia, a cura com vida faltando e o desaparecimento da joia do baú. A conferência visual em celular e PWA ficou pendente.

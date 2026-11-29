@@ -196,7 +196,10 @@ func test_new_sections() -> void:
 	await jump_toward(113.1, 3.45)
 	check(await run_to(115.08, 100), "alcança a plataforma da rajada")
 	await frames(2)
-	await jump_to(walk.get_node("GustFerry"), true)
+	var ferry := walk.get_node("GustFerry")
+	var ferry_crystal := ferry.get_node("GuideCrystal4") as Area3D
+	await jump_to(ferry, true)
+	check(not is_instance_valid(ferry_crystal) or ferry_crystal.taken, "cristal acompanha a balsa e é coletado no pouso")
 	await jump_to(walk.get_node("WindRest"), true)
 	var wind_checkpoint := walk.get_node("WindCheckpoint") as Area3D
 	check(checkpoint_is_current(wind_checkpoint), "pouso no Caminho dos Ventos ativa o checkpoint")
@@ -301,6 +304,10 @@ func test_final_trail(hud: Node, lookout_time: float) -> void:
 	var final_checkpoint: Area3D = trail.get_node("TrailCheckpoint")
 	check(checkpoint_is_current(final_checkpoint),
 		"checkpoint anterior ao chefe ativado pela travessia")
+	var trail_crystal := trail.get_node_or_null("TrailCrystal3")
+	if trail_crystal and not trail_crystal.taken:
+		await run_to(208.85, 95)
+	check(not is_instance_valid(trail_crystal) or trail_crystal.taken, "cristal do Mirante é coletável na ilha de chegada")
 	check(await run_to(215.0, 100), "chegada à arena final")
 	print("INFO Do mirante à arena com os três tesouros: %.1f s de jogo" % (Game.run_time - lookout_time))
 	var boss := trail.get_node("Guardian")
@@ -583,17 +590,18 @@ func _ready() -> void:
 	var chest := route.get_node("GoldenChest") as Area3D
 	var chest_lid := chest.get_node("Visual/Lid") as Node3D
 	for i in range(1, 8):
-		# A missing health point makes the heart collectible.
 		if i == 3:
-			Game.health = 2
+			Game.health = 3
 		var island := route.get_node("TreasureIsland" + str(i))
 		if not await jump_to(island, i != 7, i == 5):
 			get_tree().quit(1)
 			return
 		if i == 3:
-			check(Game.health == 3, "coração restaura um ponto")
+			var heart := route.get_node_or_null("Heart")
+			check((heart == null or heart.taken) and Game.health == 3, "coração é coletado com vida cheia sem exceder o limite")
 		if i == 6:
 			check(chest_lid.rotation.x < -0.5, "animação de abertura do baú")
+			check(not chest.get_node("Visual/Lock").visible, "a joia some ao abrir o baú")
 	for claim in ["sapphire_route", "amethyst_route", "golden_chest"]:
 		check(Save.data.get_value(Pickup.CLAIMS, claim, false), claim)
 	var camera := world.get_node("CameraRig") as Camera3D

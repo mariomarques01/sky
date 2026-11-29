@@ -18,7 +18,6 @@
 [ext_resource type="PackedScene" path="res://collectibles/Coin.tscn" id="e15"]
 [ext_resource type="PackedScene" path="res://collectibles/Aether.tscn" id="e16"]
 [ext_resource type="PackedScene" path="res://enemies/mushroom/Mushroom.tscn" id="e17"]
-[ext_resource type="PackedScene" path="res://environment/Aether.glb" id="e18"]
 [ext_resource type="PackedScene" path="res://player/player.tscn" id="e19"]
 [ext_resource type="Script" path="res://camera/rig.gd" id="e20"]
 [ext_resource type="Script" path="res://ui/hud.gd" id="e21"]
@@ -1218,8 +1217,8 @@ activated_flame_scale = Vector3(0.672, 0.91, 0.672)
 initial_only = true
 [node name="Collision" type="CollisionShape3D" parent="Gameplay/Checkpoints/Beacon"]
 shape = SubResource("shape44")
-[node name="Flame"  parent="Gameplay/Checkpoints/Beacon" instance=ExtResource("e18")]
-position = Vector3(0,0.8,-0.67)
+[node name="Flame"  parent="Gameplay/Checkpoints/Beacon" instance=ExtResource("banner")]
+position = Vector3(0,0.50,-0.67)
 scale = Vector3(0.48,0.65,0.48)
 rotation = Vector3(0,0,0)
 [node name="Expansion" parent="." instance=ExtResource("expansion")]
