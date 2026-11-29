@@ -1,6 +1,7 @@
 extends Node3D
 
 const BLEND_TIME := .14
+const POWER_CELEBRATION_DURATION := .85
 const LEG_BONES := [["LeftUpLeg", "LeftLeg", "LeftFoot"], ["RightUpLeg", "RightLeg", "RightFoot"]]
 
 @export_range(0.0, 0.4, 0.01) var stretch_intensity := 0.14
@@ -21,6 +22,8 @@ var pose_time := 0.0
 var gait := 0.0
 var low_gait := 0.0
 var step_offset := 0.0
+var celebrating_power: StringName
+var celebration_time := POWER_CELEBRATION_DURATION
 
 func _ready() -> void:
 	rig.reset_bone_poses()
@@ -40,6 +43,42 @@ func _ready() -> void:
 func soften_step(rise: float) -> void:
 	step_offset -= rise
 	position.y = step_offset
+
+func celebrate_power(power: StringName) -> void:
+	celebrating_power = power
+	celebration_time = 0.0
+
+func animate_power_celebration(dt: float) -> void:
+	if celebrating_power == &"":
+		return
+	celebration_time = minf(celebration_time + dt, POWER_CELEBRATION_DURATION)
+	var rise := smoothstep(0.0, .23, celebration_time)
+	var release := 1.0 - smoothstep(.48, POWER_CELEBRATION_DURATION, celebration_time)
+	var weight := rise * release
+	match celebrating_power:
+		&"orelhas":
+			pitch("LeftArm", -76.0 * weight)
+			pitch("RightArm", -76.0 * weight)
+			pitch("Spine", 16.0 * weight)
+		&"salto_dourado":
+			pitch("RightArm", -138.0 * weight)
+			pitch("RightForeArm", -28.0 * weight)
+			pitch("Head", -12.0 * weight)
+		&"ima_cristal":
+			pitch("LeftArm", -55.0 * weight)
+			pitch("RightArm", -55.0 * weight)
+			pitch("LeftForeArm", -72.0 * weight)
+			pitch("RightForeArm", -72.0 * weight)
+			pitch("Head", 10.0 * weight)
+		&"dash_duplo":
+			pitch("LeftArm", -85.0 * weight)
+			pitch("Spine", 24.0 * weight)
+		&"escavar":
+			pitch("RightArm", -94.0 * weight)
+			pitch("RightForeArm", -48.0 * weight)
+			pitch("Spine", 20.0 * weight)
+	if celebration_time >= POWER_CELEBRATION_DURATION:
+		celebrating_power = &""
 
 func update_pose(next: StringName, facing: float, speed: float, dt: float, shield: float, vertical_speed := 0.0, landing := 0.0, strike_index := -1, strike_time := 0.0) -> void:
 	var height := 1.0 + stretch_intensity * clampf(vertical_speed / 10.0, 0.0, 1.0)
@@ -102,6 +141,10 @@ func update_pose(next: StringName, facing: float, speed: float, dt: float, shiel
 	if weight < 1.0:
 		for index in rig.get_bone_count():
 			rig.set_bone_pose(index, blend_from[index].interpolate_with(rig.get_bone_pose(index), weight))
+
+	if next == &"Death":
+		celebrating_power = &""
+	animate_power_celebration(dt)
 
 	var spin := Vector3.ZERO
 	match next:

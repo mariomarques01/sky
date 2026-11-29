@@ -33,6 +33,8 @@ func _process(dt: float) -> void:
 		idle_time += dt
 		$Visual.rotation.y += dt * 1.35
 		$Visual.position.y = sin(idle_time * 2.5) * .09
+		$Aura.position.y = $Visual.position.y + .14
+		$Aura.scale = Vector3.ONE * (1.0 + .055 * sin(idle_time * 3.0))
 
 func collect(body: Node3D) -> void:
 	if taken or not body.is_in_group("player") or not Save.claim(Powers.CARROTS, persistent_id):
@@ -41,6 +43,7 @@ func collect(body: Node3D) -> void:
 	set_deferred("monitoring", false)
 	Powers.grant(power)
 	glow.emitting = false
+	body.get_node("Visual").celebrate_power(power)
 	Audio.play(&"carrot")
 	Powers.carrot_eaten.emit(power)
 	var sparks := Sparkles.new()
@@ -51,5 +54,6 @@ func collect(body: Node3D) -> void:
 	var bite := create_tween()
 	bite.tween_property($Visual, "scale", Vector3(1.18, .76, 1.18), .08)
 	bite.tween_property($Visual, "scale", Vector3.ZERO, .14)
+	bite.parallel().tween_property($Aura, "scale", Vector3.ZERO, .14)
 	bite.tween_callback(Save.flush)
 	bite.tween_callback(queue_free)
