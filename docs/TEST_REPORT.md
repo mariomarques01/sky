@@ -1,5 +1,13 @@
 # Relatório de validação
 
+## Efeitos de impacto e quebra
+
+O impacto vertical abre um anel rente ao chão e levanta lascas com
+cores de pedra ou grama. O perfil Baixo mantém o anel com menos poeira
+e fragmentos. Caixas soltam lascas e tábuas animadas que quicam no piso
+sem criar corpos físicos. `tests/movement.tscn` verifica o anel, os
+fragmentos e o quique das tábuas.
+
 ## Cenouras e poderes por partida
 
 O modelo usa o FBX fornecido no repositório, convertido para GLB com

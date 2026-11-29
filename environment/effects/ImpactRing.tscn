@@ -1,0 +1,50 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://environment/effects/impact_ring.gd" id="Impact"]
+
+[sub_resource type="StandardMaterial3D" id="RingMaterial"]
+resource_local_to_scene = true
+transparency = 1
+shading_mode = 0
+
+[sub_resource type="TorusMesh" id="Ring"]
+inner_radius = 0.42
+outer_radius = 0.5
+rings = 24
+ring_segments = 5
+
+[sub_resource type="StandardMaterial3D" id="ChipMaterial"]
+resource_local_to_scene = true
+roughness = 1.0
+
+[sub_resource type="BoxMesh" id="Chip"]
+size = Vector3(0.095, 0.065, 0.08)
+
+[node name="ImpactRing" type="Node3D"]
+script = ExtResource("Impact")
+
+[node name="Ring" type="MeshInstance3D" parent="."]
+mesh = SubResource("Ring")
+material_override = SubResource("RingMaterial")
+cast_shadow = 0
+visible = false
+
+[node name="Chips" type="CPUParticles3D" parent="."]
+position = Vector3(0, 0.06, 0)
+cast_shadow = 0
+emitting = false
+amount = 7
+lifetime = 0.38
+one_shot = true
+explosiveness = 1.0
+mesh = SubResource("Chip")
+material_override = SubResource("ChipMaterial")
+direction = Vector3(0, 1, 0)
+spread = 77.0
+gravity = Vector3(0, -10, 0)
+initial_velocity_min = 1.1
+initial_velocity_max = 3.1
+angular_velocity_min = -390.0
+angular_velocity_max = 390.0
+scale_amount_min = 0.55
+scale_amount_max = 1.3

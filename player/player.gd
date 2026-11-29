@@ -2,6 +2,10 @@ extends CharacterBody3D
 signal impact
 signal ground_pound(point: Vector3)
 
+const RenderWarmup = preload("res://environment/effects/render_warmup.gd")
+const ImpactRing = preload("res://environment/effects/ImpactRing.tscn")
+var impact_ring: Node3D
+
 const GroundDust = preload("res://environment/effects/GroundDust.tscn")
 const GLIDE_DURATION := 2.5
 var glide_time := GLIDE_DURATION
@@ -110,6 +114,12 @@ func untrack_movement_node(node: Node) -> void:
 		wind_zones.erase(node)
 
 func _ready() -> void:
+	impact_ring = ImpactRing.instantiate() as Node3D
+	impact_ring.top_level = true
+	add_child(impact_ring)
+	impact_ring.ring.show()
+	RenderWarmup.stage(impact_ring, ImpactRing)
+	impact_ring.ring.hide()
 	standing_capsule = capsule.duplicate() as CapsuleShape3D
 	magnet.monitoring = Powers.has(&"ima_cristal")
 	Powers.granted.connect(enable_magnet)
@@ -581,7 +591,16 @@ func handle_landing(incoming: Vector3) -> void:
 		Game.hit_stop(IMPACT_STOP_SECONDS)
 		Audio.play(&"pound")
 		Audio.vibrate(40)
-		emit_ground_dust(Vector3.UP, 13)
+		var low := int(Save.data.get_value("video", "perfil", 1)) == 0
+		emit_ground_dust(Vector3.UP, 8 if low else 13)
+		var grass := false
+		for index in get_slide_collision_count():
+			var contact := get_slide_collision(index)
+			var surface := contact.get_collider() as Node
+			if contact.get_normal().y > .7 and is_instance_valid(surface):
+				grass = surface.get("meadow") == true or surface.is_in_group("grass")
+				break
+		impact_ring.play(global_position, get_floor_normal(), grass, low)
 	elif incoming.y <= -2.8:
 		Audio.play(&"land", -4.0)
 		emit_ground_dust(Vector3.UP, 7)
