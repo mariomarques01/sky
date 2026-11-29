@@ -127,8 +127,8 @@ position = Vector3(109.15, 3.87, 0)
 [node name="GuideCrystal3" parent="." instance=ExtResource("Gold")]
 position = Vector3(112.85, 4.16, 0)
 
-[node name="GuideCrystal4" parent="." instance=ExtResource("Gold")]
-position = Vector3(120.98, 4.1, 0)
+[node name="GuideCrystal4" parent="GustFerry" instance=ExtResource("Gold")]
+position = Vector3(0.42, 0.78, 0)
 
 [node name="GuideCrystal5" parent="." instance=ExtResource("Gold")]
 position = Vector3(123.95, 4.04, 0)

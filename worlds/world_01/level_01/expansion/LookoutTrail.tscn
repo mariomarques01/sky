@@ -84,7 +84,7 @@ position = Vector3(192.8, 3.5, 0)
 position = Vector3(199.8, 4.2, 0)
 
 [node name="TrailCrystal3" parent="." instance=ExtResource("Crystal")]
-position = Vector3(207.7, 6.4, 0)
+position = Vector3(208.85, 4.75, 0)
 
 [node name="TrailCrystal4" parent="." instance=ExtResource("Crystal")]
 position = Vector3(210.2, 5.5, 0)

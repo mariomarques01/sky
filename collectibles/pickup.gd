@@ -55,8 +55,6 @@ func can_be_attracted() -> bool:
 func _touch(body: Node3D) -> void:
 	if taken or not body.is_in_group("player"):
 		return
-	if reward and reward.healing and Game.health == 3:
-		return
 	if not persistent_id.is_empty() and not Save.claim(CLAIMS, persistent_id):
 		return
 	taken = true
@@ -69,7 +67,7 @@ func _touch(body: Node3D) -> void:
 	set_deferred("monitoring", false)
 	_animate_collection()
 	if reward and reward.healing:
-		Game.health += 1
+		Game.health = mini(Game.health + 1, 3)
 		Game.changed.emit()
 		Audio.play(&"heal")
 	else:

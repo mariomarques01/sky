@@ -1,7 +1,7 @@
 extends Area3D
 
 const RenderWarmup = preload("res://environment/effects/render_warmup.gd")
-const FlameModel = preload("res://environment/Aether.glb")
+const FlagModel = preload("res://environment/Pennant.glb")
 
 @export var respawn_offset := Vector3(0.20, -0.45, 0)
 @export var activated_flame_scale := Vector3.ONE
@@ -11,7 +11,7 @@ var activated := false
 
 func _ready() -> void:
 	body_entered.connect(_activate)
-	RenderWarmup.stage(flame, FlameModel)
+	RenderWarmup.stage(flame, FlagModel)
 
 func _activate(body: Node3D) -> void:
 	if activated or not body.is_in_group("player") or (initial_only and Game.checkpoint.x >= 0.0):
