@@ -70,6 +70,19 @@ func _ready() -> void:
 	safe.add_child(status)
 	status.texture = STATUS
 	status.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# The panel texture includes the old charge bar and its gold rim.
+	var panel_shading := Gradient.new()
+	panel_shading.colors = PackedColorArray([Color("#2e2f36"), Color("#25272d")])
+	var panel_fill := GradientTexture2D.new()
+	panel_fill.gradient = panel_shading
+	panel_fill.fill_to = Vector2.DOWN
+	var panel_patch := TextureRect.new()
+	panel_patch.texture = panel_fill
+	panel_patch.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel_patch.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	panel_patch.position = Vector2(187, 70)
+	panel_patch.size = Vector2(381, 42)
+	status.add_child(panel_patch)
 	for index in 3:
 		var heart := TextureRect.new()
 		status.add_child(heart)
