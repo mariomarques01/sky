@@ -53,11 +53,13 @@ func collect(body: Node3D) -> void:
 		return
 	taken = true
 	set_deferred("monitoring", false)
-	Powers.grant(power)
+	var stored := Input.is_action_pressed("crouch") and Powers.store(power)
 	glow.emitting = false
-	body.get_node("Visual").celebrate_power(power)
 	Audio.play(&"carrot")
-	Powers.carrot_eaten.emit(power)
+	if not stored:
+		Powers.grant(power)
+		body.get_node("Visual").celebrate_power(power)
+		Powers.carrot_eaten.emit(power)
 	var sparks := Sparkles.new()
 	sparks.burst_amount = 5 if int(Save.data.get_value("video", "perfil", 1)) == 0 else 12
 	sparks.tint = Powers.COLORS[power]

@@ -19,6 +19,7 @@ func _find_player() -> CharacterBody3D:
 	return get_parent().get_node(path if not path.is_empty() else NodePath("Player")) as CharacterBody3D
 var power_icons := HBoxContainer.new()
 var power_menu := Label.new()
+var reserve_button := Button.new()
 var pause_button := TextureButton.new()
 var pad := Pad.new()
 var touch_visibility_overridden := false
@@ -137,6 +138,11 @@ func _ready() -> void:
 	# Web play keeps the virtual controls available even when the browser reports no touchscreen.
 	pad.visible = OS.has_feature("web") or OS.has_feature("mobile") or DisplayServer.is_touchscreen_available()
 	pad.resized.connect(pad.layout)
+	safe.add_child(reserve_button)
+	button(reserve_button, "", use_reserve)
+	reserve_button.focus_mode = Control.FOCUS_NONE
+	Powers.reserve_changed.connect(refresh_reserve)
+	refresh_reserve()
 	safe.add_child(modal)
 	modal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	modal.color = Color("#14151edc")
@@ -243,6 +249,8 @@ func layout() -> void:
 	status.position = Vector2(16, 15) * unit
 	notice.offset_top = 24.0 * unit
 	status.scale = Vector2.ONE * .555 * unit
+	reserve_button.position = Vector2(105, 165) * unit
+	reserve_button.scale = Vector2.ONE * unit
 	var window_size := Vector2(DisplayServer.window_get_size())
 	if window_size.x <= 0.0 or window_size.y <= 0.0:
 		window_size = visible_size
@@ -345,6 +353,21 @@ func refresh_powers(_power := &"") -> void:
 	power_menu.text = "Poderes\n" + "\n".join(descriptions)
 	power_menu.visible = not descriptions.is_empty() and not Game.complete
 
+func refresh_reserve() -> void:
+	var power := Powers.reserved_power
+	reserve_button.visible = power != &"" and not Game.complete
+	if reserve_button.visible:
+		reserve_button.text = "Reserva · %s" % Powers.DETAILS[power][0]
+
+func use_reserve() -> void:
+	if get_tree().paused or Game.complete:
+		return
+	var power := Powers.use_reserve()
+	if power != &"":
+		player.visual.celebrate_power(power)
+		show_power_notice(power)
+		Audio.play(&"carrot")
+
 func show_power_notice(power: StringName) -> void:
 	var details: Array = Powers.DETAILS[power]
 	show_notice("%s\n%s" % [details[0], details[1]], 3.0)
@@ -389,6 +412,7 @@ func finish() -> void:
 	for item in [resume, profile, size_button, opacity_button, side_button, power_menu]:
 		item.hide()
 	notice.hide()
+	reserve_button.hide()
 	var seconds := floori(Game.run_time)
 	result.text = "Tempo · %02d:%02d\nMoedas · %d\nRecorde de cristais dourados · %d\nTesouros · %s\nCenouras %s" % [
 		seconds / 60, seconds % 60, Game.counts[1], Save.data.get_value(Game.level.save_section, "recorde", 0), Game.treasure_progress(), Powers.carrot_progress()]
@@ -407,6 +431,8 @@ func finish() -> void:
 	else:
 		restart.grab_focus()
 func _input(event: InputEvent) -> void:
+	if event.is_action_pressed("reserve"):
+		use_reserve()
 	if event.is_action_pressed("pause"): toggle_pause()
 	if event.is_action_pressed("touch_toggle"):
 		touch_visibility_overridden = true

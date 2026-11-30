@@ -4,6 +4,7 @@ signal granted(power: StringName)
 signal carrot_eaten(power: StringName)
 
 signal reset
+signal reserve_changed
 
 const COLORS := {
 	&"orelhas": Color("#50ead8"),
@@ -17,6 +18,7 @@ const DETAILS := {
 	&"escavar": ["Escavar", "Use impacto vertical na terra macia.", "dig"],
 	&"ima_cristal": ["Ímã de Cristal", "Aproxime-se de cristais dourados e moedas.", "magnet"],
 }
+var reserved_power: StringName
 var carrot_ids: Array[String] = []
 
 var unlocked: Dictionary[StringName, bool] = {}
@@ -25,6 +27,8 @@ var collected_carrots: Dictionary[String, bool] = {}
 func begin() -> void:
 	unlocked.clear()
 	collected_carrots.clear()
+	reserved_power = &""
+	reserve_changed.emit()
 	reset.emit()
 
 func has(power: StringName) -> bool:
@@ -41,6 +45,21 @@ func grant(power: StringName) -> void:
 		return
 	unlocked[power] = true
 	granted.emit(power)
+
+func store(power: StringName) -> bool:
+	if reserved_power != &"" or has(power) or not DETAILS.has(power):
+		return false
+	reserved_power = power
+	reserve_changed.emit()
+	return true
+
+func use_reserve() -> StringName:
+	var power := reserved_power
+	if power != &"":
+		reserved_power = &""
+		grant(power)
+		reserve_changed.emit()
+	return power
 
 func carrot_progress() -> String:
 	var found := 0
