@@ -280,8 +280,7 @@ func reach_cannon(trail: Node3D) -> bool:
 func test_final_trail(hud: Node, lookout_time: float) -> void:
 	var trail := expansion.get_node("LookoutTrail")
 	check_features(trail, ["Spiked", "Flyer", "StoneShell", "BarrelSpawner", "Cannon", "Vine", "VineAnchor", "TrailCheckpoint", "Guardian"])
-	check(not trail.has_node("Sign0") and not trail.has_node("ShellSign"), "Mirante dispensa as placas do Corredor")
-	check_features(trail, ["BarrelSign", "Sign1", "Sign2", "Sign3"])
+	check(trail.find_children("*", "Label3D").is_empty(), "Mirante sem textos flutuantes")
 	var entry_health: int = Game.health
 	check(await run_to(188.7, 50), "entrada da trilha deslocada")
 	check(await ground_pound_enemy(trail.get_node("Spiked")), "impacto vertical derrota os espinhos no Mirante")

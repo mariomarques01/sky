@@ -106,18 +106,6 @@ position = Vector3(111.2, 3.15, -1.25)
 [node name="FerryFlag" parent="." instance=ExtResource("Flag")]
 position = Vector3(115.05, 3.45, -1.25)
 
-[node name="WindSign" type="Label3D" parent="."]
-position = Vector3(103, 4.95, -0.95)
-text = "Caminho dos Ventos · espere a plataforma"
-font_size = 40
-pixel_size = 0.0055
-
-[node name="GustSign" type="Label3D" parent="."]
-position = Vector3(111.1, 5.18, -0.95)
-text = "As bandeiras marcam o vento a favor"
-font_size = 40
-pixel_size = 0.0055
-
 [node name="GuideCrystal1" parent="." instance=ExtResource("Gold")]
 position = Vector3(103.5, 3.45, 0)
 

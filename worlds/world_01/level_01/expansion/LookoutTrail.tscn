@@ -92,30 +92,6 @@ position = Vector3(210.2, 5.5, 0)
 [node name="TrailCrystal5" parent="." instance=ExtResource("Crystal")]
 position = Vector3(222.4, 4.65, 0)
 
-[node name="BarrelSign" type="Label3D" parent="."]
-position = Vector3(197.1, 5.35, -0.75)
-text = "Barris · pule por cima"
-font_size = 40
-pixel_size = 0.006
-
-[node name="Sign1" type="Label3D" parent="."]
-position = Vector3(204, 6.9, -0.65)
-text = "Canhão · Pulo ou Ação"
-font_size = 44
-pixel_size = 0.006
-
-[node name="Sign2" type="Label3D" parent="."]
-position = Vector3(209, 7.8, -0.65)
-text = "Cipó · pule segurando cima"
-font_size = 44
-pixel_size = 0.006
-
-[node name="Sign3" type="Label3D" parent="."]
-position = Vector3(219, 6.7, -0.65)
-text = "Guardião do Mirante"
-font_size = 44
-pixel_size = 0.006
-
 [node name="VineAnchor" parent="." instance=ExtResource("Island")]
 position = Vector3(207.1, 8.1, -0.55)
 dimensions = Vector3(1.65, 0.8, 1.6)

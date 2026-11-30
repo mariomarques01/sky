@@ -296,14 +296,6 @@ scale = Vector3(1.67, 2.35, 1)
 position = Vector3(126.15, 5.97, -0.92)
 mesh = SubResource("SignFaceMesh")
 
-[node name="PoleSign" type="Label3D" parent="."]
-position = Vector3(126.15, 5.97, -0.88)
-text = "Segure cima no poste
-Depois, pule"
-font_size = 48
-outline_size = 7
-pixel_size = 0.0039
-
 [node name="WallSignSupport" parent="." instance=ExtResource("Sign")]
 position = Vector3(131.4, 6.6, -1.13)
 scale = Vector3(1.65, 2.02, 1)
@@ -312,14 +304,6 @@ scale = Vector3(1.65, 2.02, 1)
 position = Vector3(131.4, 8.85, -1.01)
 mesh = SubResource("SignFaceMesh")
 
-[node name="WallSign" type="Label3D" parent="."]
-position = Vector3(131.4, 8.85, -0.97)
-text = "Segure para a parede
-e aperte Pulo"
-font_size = 48
-outline_size = 7
-pixel_size = 0.0039
-
 [node name="FallSignSupport" parent="." instance=ExtResource("Sign")]
 position = Vector3(135.32, 8.07, -0.95)
 scale = Vector3(1.68, 2.10, 1)
@@ -327,14 +311,6 @@ scale = Vector3(1.68, 2.10, 1)
 [node name="FallSignFace" type="MeshInstance3D" parent="."]
 position = Vector3(135.32, 10.43, -0.83)
 mesh = SubResource("SignFaceMesh")
-
-[node name="FallSign" type="Label3D" parent="."]
-position = Vector3(135.32, 10.43, -0.79)
-text = "Pule antes que
-a plataforma caia"
-font_size = 48
-outline_size = 7
-pixel_size = 0.0039
 
 [node name="GuideCrystal1" parent="." instance=ExtResource("Gold")]
 position = Vector3(128, 4.07, 0)
