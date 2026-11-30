@@ -9,6 +9,7 @@ const Traversal = preload("res://player/states/traversal.gd")
 const RenderWarmup = preload("res://environment/effects/render_warmup.gd")
 const ImpactRing = preload("res://environment/effects/ImpactRing.tscn")
 var impact_ring: Node3D
+var roll_burst: Node3D
 
 const GroundDust = preload("res://environment/effects/GroundDust.tscn")
 const GLIDE_DURATION := 2.5
@@ -142,6 +143,9 @@ func _ready() -> void:
 	impact_ring.ring.show()
 	RenderWarmup.stage(impact_ring, ImpactRing)
 	impact_ring.ring.hide()
+	roll_burst = ImpactRing.instantiate() as Node3D
+	roll_burst.top_level = true
+	add_child(roll_burst)
 	standing_capsule = capsule.duplicate() as CapsuleShape3D
 	magnet.monitoring = Powers.has(&"ima_cristal")
 	Powers.granted.connect(enable_magnet)
@@ -335,6 +339,7 @@ func start_roll() -> void:
 	Grounded.update_stance(self, true)
 	roll_streaks.direction = Vector3(-facing, 0, 0)
 	roll_streaks.restart()
+	roll_burst.play(global_position, get_floor_normal() if is_on_floor() else Vector3.UP, false, quality == 0, .25, 1.9)
 	emit_ground_dust(Vector3(-facing, .44, 0).normalized(), 9)
 	roll_audio.play()
 	Audio.vibrate(16)

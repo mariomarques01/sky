@@ -91,10 +91,12 @@ func check_touch_roll_impact() -> void:
 	get_viewport().push_input(touch, true)
 	await frames(2)
 	check(player.is_rolling() and player.roll_streaks.emitting, "toque inicia rolo com efeitos")
+	check(player.roll_burst.ring.visible and player.roll_burst.chips.emitting, "rolo abre um anel e lança fragmentos ao ativar")
 	touch.pressed = false
 	get_viewport().push_input(touch, true)
 	await frames(36)
 	check(not is_instance_valid(crate) and player.is_rolling(), "rolo quebra e atravessa a caixa com estrela")
+	check(not player.roll_burst.ring.visible, "anel de ativação some antes do fim do rolo")
 	await frames(18)
 	check(not is_instance_valid(pennant), "rolo derruba a faixa ao passar pela rota")
 	player.reset_moves()
