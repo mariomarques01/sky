@@ -176,6 +176,7 @@ func enter_cannon(barrel: Node3D) -> void:
 	sliding = false
 	buffered = 0
 	global_position = cannon.global_position
+	reset_physics_interpolation()
 	states.enter(&"Cannon")
 
 func reset_moves() -> void:
@@ -334,6 +335,7 @@ func _physics_process(dt: float) -> void:
 		$Visual.death_arc(1.0 - recovery / .35)
 		if recovery == 0:
 			global_position = Game.checkpoint
+			reset_physics_interpolation()
 			health.restore()
 			states.enter(&"Respawn")
 			dash.reset()

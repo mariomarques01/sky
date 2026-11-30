@@ -5,6 +5,7 @@ extends Camera3D
 @export var temple_lead_in := Vector2.ZERO
 @export var temple_lead_out := Vector2.ZERO
 
+var horizontal_lead := 0.0
 var vertical_reference := 0.0
 const SHAKE_DURATION := .18
 var shake := 0.0
@@ -29,32 +30,36 @@ func _find_player() -> CharacterBody3D:
 	var path: NodePath = Game.level.player
 	return get_parent().get_node(path if not path.is_empty() else NodePath("Player")) as CharacterBody3D
 func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	quality = clampi(int(Save.data.get_value("video", "perfil", 1)), 0, 2)
 	player.connect("impact", func() -> void: shake = SHAKE_DURATION)
 	position = Vector3(player.position.x+1.6,2.45,10.7)
 	rotation.x = -.095
 	vertical_reference = player.position.y
 func _process(dt: float) -> void:
-	var aim := clampf(player.position.x+1.6+player.velocity.x*.22,bounds.x,bounds.y)
-	var feet_y := player.position.y
+	var feet := (get_parent() as Node3D).to_local(player.get_global_transform_interpolated().origin)
+	var desired_lead := clampf(player.velocity.x * .22, -1.6, 1.6)
+	horizontal_lead = lerpf(horizontal_lead, desired_lead, 1.0 - exp(-8.0 * dt))
+	var aim := clampf(feet.x + 1.6 + horizontal_lead, bounds.x, bounds.y)
+	var feet_y := feet.y
 	if player.is_on_floor():
 		vertical_reference = feet_y
 	else:
 		vertical_reference = clampf(vertical_reference, feet_y - vertical_dead_zone, feet_y + vertical_dead_zone)
 	var vertical_lead := 0.0
 	if height_lead_range.x < height_lead_range.y:
-		vertical_lead = smoothstep(height_lead_range.x, height_lead_range.y, player.position.x) \
+		vertical_lead = smoothstep(height_lead_range.x, height_lead_range.y, feet.x) \
 			* maxf(0.0, vertical_reference - 2.6) * .17
 	var temple_lead := 0.0
 	if temple_lead_in.x < temple_lead_in.y and temple_lead_out.x < temple_lead_out.y:
-		temple_lead = smoothstep(temple_lead_in.x, temple_lead_in.y, player.position.x) \
-			* (1.0 - smoothstep(temple_lead_out.x, temple_lead_out.y, player.position.x)) * .55
+		temple_lead = smoothstep(temple_lead_in.x, temple_lead_in.y, feet.x) \
+			* (1.0 - smoothstep(temple_lead_out.x, temple_lead_out.y, feet.x)) * .55
 	var target_y := 2.55 + maxf(0.0, vertical_reference) * .73 + vertical_lead + temple_lead
 	var goal := Vector3(aim, target_y, 10.7)
 	if arena_locked:
 		var framing := arena_position
 		if is_instance_valid(defeat_target):
-			framing = defeat_target.global_position + Vector3(0.0, 2.0, 7.6)
+			framing = defeat_target.get_global_transform_interpolated().origin + Vector3(0.0, 2.0, 7.6)
 		goal = (get_parent() as Node3D).to_local(framing)
 	position.x = lerpf(position.x, goal.x, 1.0 - exp(-6.0 * dt))
 	position.y = lerpf(position.y, goal.y, 1.0 - exp(-5.0 * dt))

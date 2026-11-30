@@ -53,6 +53,7 @@ func _ready() -> void:
 	decorate()
 	if player:
 		player.position = Game.checkpoint
+		player.reset_physics_interpolation()
 	set_quality(int(Save.data.get_value("video", "perfil", 1)))
 
 func _exit_tree() -> void:
