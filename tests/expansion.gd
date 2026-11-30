@@ -296,10 +296,10 @@ func test_final_trail(hud: Node, lookout_time: float) -> void:
 				break
 			await frames(1)
 	Input.action_press("right")
-	Input.action_press("touch_attack")
+	Input.action_press("jump")
 	await frames(2)
-	Input.action_release("touch_attack")
-	check(player.cannon == null and player.velocity.y > 0, "canhão lança pelo botão Ação")
+	Input.action_release("jump")
+	check(player.cannon == null and player.velocity.y > 0, "canhão lança pelo botão Pulo")
 	check(await run_to(212.45, 160), "lançamento atravessa o vão")
 	await frames(28)
 	var final_checkpoint: Area3D = trail.get_node("TrailCheckpoint")
@@ -377,9 +377,9 @@ func test_optional_feather() -> void:
 	if is_instance_valid(crate):
 		check(await run_to(109.78, 65), "alcança a caixa opcional de lado")
 		Input.action_press("right")
-		Input.action_press("touch_attack")
+		Input.action_press("dive")
 		await frames(2)
-		Input.action_release("touch_attack")
+		Input.action_release("dive")
 		Input.action_release("right")
 		await frames(20)
 		if not is_instance_valid(crate):

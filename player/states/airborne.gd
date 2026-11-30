@@ -76,11 +76,11 @@ static func try_jump(player: CharacterBody3D, axis: float, wants_crouch: bool) -
 		_:
 			Audio.play(&"jump")
 
-static func start_dive(player: CharacterBody3D, grounded: bool, attack_only := false) -> void:
+static func start_dive(player: CharacterBody3D, grounded: bool) -> void:
 	if player.dive_used or player.crouched or player.is_rolling():
 		return
 	var speed := absf(player.velocity.x)
-	if grounded and (attack_only or speed < player.run_speed * .87):
+	if grounded and speed < player.run_speed * .87:
 		if player.strike_index < 0:
 			player.strike_index = 0
 			player.strike_time = 0
@@ -94,7 +94,7 @@ static func start_dive(player: CharacterBody3D, grounded: bool, attack_only := f
 	player.coyote = 0
 	player.wall_time = 0
 	player.skid_direction = 0
-	if not grounded and (attack_only or speed < player.run_speed * .87):
+	if not grounded and speed < player.run_speed * .87:
 		player.air_move = &"AirKick"
 		player.velocity.y = 4.9
 		return

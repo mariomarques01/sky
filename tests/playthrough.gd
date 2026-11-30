@@ -68,7 +68,7 @@ func check_slide() -> void:
 	check(not player.get("sliding") and impacts.size() == 1, "parede encerra deslizada e registra impacto")
 	wall.queue_free()
 
-func check_touch_attack() -> void:
+func check_touch_roll_impact() -> void:
 	player.reset_moves()
 	player.position = Vector3(-3, .12, 0)
 	player.velocity = Vector3.ZERO
@@ -77,21 +77,28 @@ func check_touch_attack() -> void:
 	world.add_child(crate)
 	crate.global_position = player.global_position + Vector3.RIGHT * 1.15
 	player.facing = 1
-	player.velocity.x = player.run_speed
+	var pennant := preload("res://environment/BreakablePennant.tscn").instantiate() as Node3D
+	pennant.position = player.position + Vector3(2.6, 1.5, -1.0)
+	world.add_child(pennant)
+	await frames(2)
+	check(is_instance_valid(pennant) and pennant.is_physics_processing(), "faixa permanece montada antes do impacto")
 	var pad = world.get_node("CanvasLayer").pad
 	pad.show()
 	var touch := InputEventScreenTouch.new()
 	touch.index = 7
-	touch.position = pad.global_position + pad.action_center
+	touch.position = pad.global_position + pad.roll_center
 	touch.pressed = true
 	get_viewport().push_input(touch, true)
 	await frames(2)
-	check(player.strike_index == 0 and not player.is_rolling() and player.is_on_floor()
-		and player.get_node("Visual").scale.is_equal_approx(Vector3.ONE), "Ação em corrida inicia soco com proporções normais")
+	check(player.is_rolling() and player.roll_streaks.emitting, "toque inicia rolo com efeitos")
 	touch.pressed = false
 	get_viewport().push_input(touch, true)
-	await frames(20)
-	check(not is_instance_valid(crate), "soco por toque quebra a caixa com estrela")
+	await frames(36)
+	check(not is_instance_valid(crate) and player.is_rolling(), "rolo quebra e atravessa a caixa com estrela")
+	await frames(18)
+	check(not is_instance_valid(pennant), "rolo derruba a faixa ao passar pela rota")
+	player.reset_moves()
+	check(not player.roll_streaks.emitting, "efeito para quando o rolo acaba")
 
 func check_audio() -> void:
 	var music := Audio.music.stream as AudioStreamWAV
@@ -199,8 +206,7 @@ func check_touch_movement(pad: Control) -> void:
 	touch.position = pad.global_position + Vector2(pad.get("roll_center"))
 	touch.pressed = true
 	get_viewport().push_input(touch, true)
-	check(Input.is_action_pressed("roll") and not Input.is_action_pressed("jump")
-		and not Input.is_action_pressed("touch_attack"), "ícone de rotação captura o próprio toque")
+	check(Input.is_action_pressed("roll") and not Input.is_action_pressed("jump"), "ícone de rotação captura o próprio toque")
 	touch.pressed = false
 	get_viewport().push_input(touch, true)
 	check(not Input.is_action_pressed("roll"), "soltar ícone libera ação de rolo")
@@ -267,7 +273,7 @@ func _ready() -> void:
 	var hud := world.get_node("CanvasLayer")
 	var pad := hud.get("pad") as Control
 	pad.hide()
-	var touch_targets: Array[Vector2] = [pad.get("stick_center") + Vector2.RIGHT * 66 * float(pad.get("unit")), pad.get("jump_center"), pad.get("action_center")]
+	var touch_targets: Array[Vector2] = [pad.get("stick_center") + Vector2.RIGHT * 66 * float(pad.get("unit")), pad.get("jump_center"), pad.get("roll_center")]
 	for index in touch_targets.size():
 		var down := InputEventScreenTouch.new()
 		down.index=index
@@ -275,7 +281,7 @@ func _ready() -> void:
 		down.position=pad.global_position+touch_targets[index]
 		get_viewport().push_input(down,true)
 	await frames(2)
-	check(pad.visible and Input.is_action_pressed("right") and Input.is_action_pressed("jump") and Input.is_action_pressed("touch_attack"), "primeiro toque revela os controles e permite multitouch")
+	check(pad.visible and Input.is_action_pressed("right") and Input.is_action_pressed("jump") and Input.is_action_pressed("roll"), "primeiro toque revela os controles e permite multitouch")
 	for index in touch_targets.size():
 		var up := InputEventScreenTouch.new()
 		up.index=index
@@ -356,10 +362,8 @@ func _ready() -> void:
 	await frames(8)
 	check(paused_time > 0.0 and Game.run_time == paused_time, "relógio da partida para no menu")
 	var stick_x: float = pad.get("stick_center").x
-	var action_x: float = pad.get("action_center").x
 	var roll_x: float = pad.get("roll_center").x
 	hud.change_side()
-	check(is_equal_approx(action_x + pad.get("action_center").x, pad.size.x), "modo canhoto espelha o botão Ação")
 	check(is_equal_approx(roll_x + pad.get("roll_center").x, pad.size.x), "modo canhoto espelha o botão de Rolo")
 	hud.change_size()
 	hud.change_opacity()
@@ -385,7 +389,7 @@ func _ready() -> void:
 	check(not Game.complete and Game.counts[2]==1 and not get_tree().paused,"cristal azul sem concluir a fase")
 	get_tree().paused = false
 	await check_slide()
-	await check_touch_attack()
+	await check_touch_roll_impact()
 	Engine.time_scale = .8
 	Game.hit_stop(.05)
 	await frames(2)

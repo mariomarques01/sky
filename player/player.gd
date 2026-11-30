@@ -436,9 +436,7 @@ func _physics_process(dt: float) -> void:
 				Airborne.try_jump(self, axis, wants_crouch)
 			if Input.is_action_just_released("jump") and velocity.y > 2 and air_move not in [&"TripleJump", &"Backflip", &"SideFlip", &"Dive", &"AirKick"]:
 				velocity.y *= .52
-			if Input.is_action_just_pressed("touch_attack"):
-				Airborne.start_dive(self, floor_before and air_move == &"", true)
-			elif Input.is_action_just_pressed("dive"):
+			if Input.is_action_just_pressed("dive"):
 				Airborne.start_dive(self, floor_before and air_move == &"")
 			if wants_roll and velocity.y <= 0.0 and air_move == &"":
 				start_roll()

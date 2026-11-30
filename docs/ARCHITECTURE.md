@@ -60,7 +60,7 @@ A cambalhota procedural de morte cede lugar ao clipe `Death` quando disponível.
 
 ### HUD e toque
 
-O direcional, Pulo, Rolo e Ação capturam dedos independentes. Ação emite touch_attack para o combo no chão ou chute aéreo. O gesto para cima na área livre usa dive para o mergulho em velocidade.
+O direcional, Pulo e Rolo capturam dedos independentes. O gesto para cima na área livre usa dive para o golpe ou mergulho, conforme a velocidade.
 O HUD guarda tamanho, opacidade e lado na seção `toque` de Save. A área segura
 contém o menu e o controle virtual. O mínimo físico usa o DPI informado pelo sistema.
 Game emite `collected(kind)` e `checkpoint_activated` para os avisos do HUD.
@@ -95,7 +95,7 @@ alcance da luta. Na vitória, a animação e as partículas antecedem a criaçã
 de `GuardianCrystal`. A câmera volta a seguir o jogador. Coletar o cristal
 conclui a fase e dispara o jingle.
 
-O canhão captura na entrada e lança com Pulo ou Ação. O cipó fornece uma
+O canhão captura na entrada e lança com Pulo ou com a ação de mergulho. O cipó fornece uma
 âncora móvel ao grupo `climb_pole`: segure cima para agarrar e Pulo para soltar.
 
 ### Percurso após o mirante

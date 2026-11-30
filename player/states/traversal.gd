@@ -98,7 +98,7 @@ static func update_pole(player: CharacterBody3D, axis: float, dt: float, jump_pr
 	player.visual.update_pose(&"Climb", player.facing, absf(climb_speed), dt, player.health.shield)
 
 static func update_cannon(player: CharacterBody3D, jump_pressed: bool) -> void:
-	if not (jump_pressed or Input.is_action_just_pressed("dive") or Input.is_action_just_pressed("touch_attack")):
+	if not (jump_pressed or Input.is_action_just_pressed("dive")):
 		return
 	player.velocity = player.cannon.fire()
 	player.cannon = null
