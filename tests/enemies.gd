@@ -173,21 +173,34 @@ func check_boss(phase_loop: AudioStreamWAV) -> void:
 	check(camera.arena_locked and bar.visible and bar.value == 3, "ativação fixa a câmera e mostra três pontos de vida")
 	check(Audio.current_track == boss.GUARDIAN_MUSIC and Audio.spare_music.playing,
 		"ativação do Guardião inicia o fade entre as faixas")
+	check(boss.action == boss.Action.WINDUP and boss.flashing and boss._jump_phase(),
+		"primeira fase sinaliza o salto ao ativar")
+	player.health.shield = 1.0
+	for move in [&"Roll", &"Slide", &"BellySlide", &"SlopeSlide", &"Dive", &"AirKick"]:
+		player.roll_remaining = 1.0 if move == &"Roll" else 0.0
+		player.sliding = move == &"Slide"
+		player.belly_slide = move == &"BellySlide"
+		player.slope_slide = move == &"SlopeSlide"
+		player.air_move = move
+		boss.contact_player(player)
+		check(boss.health == 3 and not Game.is_hit_stopped(), "%s não acerta o Guardião" % move)
+	player.reset_moves()
 	hit_boss(boss)
 	check(boss.health == 2 and bar.value == 2 and Game.is_hit_stopped(), "golpe no chefe atualiza o HUD e pausa a física")
 	var attack_start: Vector3 = boss.position
 	await wait_for_impact()
-	await frames(22)
+	await frames(26)
 	check(boss.action == boss.Action.WINDUP and boss.position.is_equal_approx(attack_start),
-		"chefe fica parado durante a antecipação do salto")
-	await frames(12)
-	check(boss.position.y > boss.origin.y + .2 and not boss.flashing, "segunda fase salta só depois da antecipação")
+		"chefe fica parado durante a antecipação da investida")
+	await frames(13)
+	check(boss.position.x < attack_start.x and not boss.flashing,
+		"segunda fase investe só depois da antecipação")
 	for frame in 70:
 		if boss.action == boss.Action.WINDUP:
 			break
 		await frames(1)
 	check(boss.action == boss.Action.WINDUP and boss.flashing and boss.position.y == boss.origin.y,
-		"cada salto começa com uma nova antecipação")
+		"cada investida começa com uma nova antecipação")
 	player.position = boss.position
 	player.velocity = Vector3.ZERO
 	player.health.shield = 0.0
@@ -209,16 +222,20 @@ func check_boss(phase_loop: AudioStreamWAV) -> void:
 	hit_boss(boss)
 	await frames(60)
 	hit_boss(boss)
-	check(boss.health == 1 and bar.value == 1 and boss.flashing, "terceira fase inicia com flash de investida")
+	check(boss.health == 1 and bar.value == 1 and boss.flashing, "terceira fase inicia com flash de ondas")
 	attack_start = boss.position
 	await wait_for_impact()
-	await frames(22)
-	check(boss.position.is_equal_approx(attack_start) and boss.action == boss.Action.WINDUP,
-		"chefe fica parado durante a antecipação da investida")
-	await frames(10)
-	check(boss.position.x < attack_start.x and boss.position.y == boss.origin.y, "terceira fase investe após a antecipação")
 	await frames(26)
-	hit_boss(boss)
+	check(boss.position.is_equal_approx(attack_start) and boss.action == boss.Action.WINDUP,
+		"chefe fica parado durante a antecipação das ondas")
+	await frames(10)
+	check(boss.waves.visible and boss.right_wave.position.x > 0.0 and boss.left_wave.position.x < 0.0
+		and boss.position.is_equal_approx(attack_start), "terceira fase lança ondas após a antecipação")
+	await frames(26)
+	player.air_move = &"GroundPound"
+	player.velocity.y = -6.0
+	boss.contact_player(player)
+	player.reset_moves()
 	check(boss.defeated and not bar.visible and camera.defeat_target == boss.visual
 		and not arena.has_node("GuardianCrystal") and not Game.complete,
 		"derrota enquadra o chefe e aguarda os efeitos antes da recompensa")

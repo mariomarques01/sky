@@ -6,6 +6,7 @@ extends Resource
 @export var save_section := "Jardins"
 @export var treasure_section := "JardinsTesouros"
 @export var spawn := Vector3(-3, .12, 0)
+@export var fall_limit := -7.0
 @export var next_level: PackedScene
 
 @export_group("Áudio")

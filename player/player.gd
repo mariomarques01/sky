@@ -485,7 +485,7 @@ func _physics_process(dt: float) -> void:
 		strike_index = -1
 		combo_buffered = false
 	position.z = 0
-	if position.y < -7:
+	if position.y < Game.level.fall_limit:
 		die()
 		return
 	if is_instance_valid(ledge):

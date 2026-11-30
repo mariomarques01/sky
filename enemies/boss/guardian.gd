@@ -10,13 +10,16 @@ const REWARD := preload("res://collectibles/Aether.tscn")
 const CameraRig = preload("res://camera/rig.gd")
 const MUSIC_FADE := .5
 const HIT_STOP := .05
-const WINDUP_TIME := .4
+const WINDUP_TIME := .5
 const JUMP_TIME := .66
 const CHARGE_TIME := .55
 const RECOVERY_TIME := .4
-const ARENA_RADIUS := 3.0
+const ARENA_RADIUS := 3.5
+const WAVE_TIME := 1.0
+const WAVE_SPEED := 8.0
 
 @export var finish_beacon: PackedScene = REWARD
+@export var reverse_opening := false
 @export var activation_distance := 7.0
 
 var stage_loop: AudioStreamWAV
@@ -33,12 +36,29 @@ var flash_material := StandardMaterial3D.new()
 var mesh_parts: Array[MeshInstance3D] = []
 var original_materials: Array[Material] = []
 var flashing := false
+var waves := Node3D.new()
+var right_wave := MeshInstance3D.new()
+var left_wave := MeshInstance3D.new()
+var wave_hit := false
 
 @onready var origin := position
 @onready var target := get_tree().get_first_node_in_group("player") as CharacterBody3D
 
 func _ready() -> void:
 	super._ready()
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(.44, .25, 1.0)
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = Color("#71dbff")
+	mesh.material = material
+	right_wave.mesh = mesh
+	left_wave.mesh = mesh
+	waves.add_child(right_wave)
+	waves.add_child(left_wave)
+	waves.hide()
+	add_child(waves)
+	RenderWarmup.stage(right_wave, mesh)
 	crystal = finish_beacon.instantiate() as Area3D
 	crystal.name = "GuardianCrystal"
 	crystal.monitoring = false
@@ -72,11 +92,9 @@ func advance_patrol(dt: float) -> void:
 		if camera:
 			camera.lock_arena(global_position)
 		health_changed.emit(health)
+		_start_windup()
 	cooldown = maxf(0.0, cooldown - dt)
-	if health == MAX_HEALTH:
-		position.x = origin.x + 2.4 * sin(clock * 1.3)
-	else:
-		_advance_attack(dt)
+	_advance_attack(dt)
 
 func _advance_attack(dt: float) -> void:
 	action_time += dt
@@ -87,12 +105,16 @@ func _advance_attack(dt: float) -> void:
 			else:
 				_set_flash(fmod(action_time, .16) < .08)
 		Action.ATTACK:
-			var duration := JUMP_TIME if health == 2 else CHARGE_TIME
+			var duration := WAVE_TIME if health == 1 else (JUMP_TIME if _jump_phase() else CHARGE_TIME)
 			var progress := clampf(action_time / duration, 0.0, 1.0)
-			position.x = lerpf(attack_start_x, attack_end_x, progress)
-			if health == 2:
-				position.y = origin.y + 7.2 * progress * (1.0 - progress)
+			if health == 1:
+				_update_waves()
+			else:
+				position.x = lerpf(attack_start_x, attack_end_x, progress)
+				if _jump_phase():
+					position.y = origin.y + 7.2 * progress * (1.0 - progress)
 			if action_time >= duration:
+				waves.hide()
 				action = Action.RECOVER
 				action_time = 0.0
 		Action.RECOVER:
@@ -102,7 +124,10 @@ func _advance_attack(dt: float) -> void:
 func _start_windup() -> void:
 	action = Action.WINDUP
 	action_time = 0.0
-	flash_material.albedo_color = Color("#ffe58b") if health == 2 else Color("#ff6748")
+	waves.hide()
+	Audio.play(&"boss_warning")
+	flash_material.albedo_color = Color("#71dbff") if health == 1 else (
+		Color("#ffe58b") if _jump_phase() else Color("#ff6748"))
 	_set_flash(true)
 
 func _start_attack() -> void:
@@ -110,13 +135,32 @@ func _start_attack() -> void:
 	action_time = 0.0
 	_set_flash(false)
 	attack_start_x = position.x
+	if health == 1:
+		wave_hit = false
+		waves.show()
+		_update_waves()
+		return
 	var toward := clampf((get_parent() as Node3D).to_local(target.global_position).x, origin.x - ARENA_RADIUS, origin.x + ARENA_RADIUS)
-	if health == 2:
+	if _jump_phase():
 		attack_end_x = move_toward(position.x, toward, 2.8)
 	else:
 		attack_end_x = origin.x + ARENA_RADIUS * (1.0 if toward >= position.x else -1.0)
 		if is_equal_approx(attack_end_x, attack_start_x):
 			attack_end_x = origin.x - (attack_end_x - origin.x)
+
+func _jump_phase() -> bool:
+	return health == (2 if reverse_opening else MAX_HEALTH)
+
+func _update_waves() -> void:
+	var distance := action_time * WAVE_SPEED
+	right_wave.position = Vector3(distance, .17, 0)
+	left_wave.position = Vector3(-distance, .17, 0)
+	if wave_hit or not is_instance_valid(target) or target.recovery > 0.0:
+		return
+	var offset := to_local(target.global_position)
+	if absf(absf(offset.x) - distance) < .47 and offset.y < .40 and offset.y > -.4:
+		wave_hit = true
+		target.hurt(global_position.x)
 
 func _set_flash(enabled: bool) -> void:
 	if flashing == enabled:
@@ -126,16 +170,21 @@ func _set_flash(enabled: bool) -> void:
 		mesh_parts[index].material_override = flash_material if enabled else original_materials[index]
 
 func contact_player(body: CharacterBody3D) -> void:
-	if not active or defeated or cooldown > 0.0 or body.recovery > 0.0:
+	if not active or defeated or body.recovery > 0.0:
 		return
-	var stomp := is_stomp(body)
-	if not stomp and not body.is_striking():
+	var stomp: bool = not body.is_rolling() and is_stomp(body)
+	var punch: bool = body.strike_index < 2 and body.strike_is_active()
+	var pound: bool = body.air_move == &"GroundPound" and body.velocity.y < 0.0
+	if body.is_rolling() or not (stomp or punch or pound):
 		body.hurt(global_position.x)
+		return
+	if cooldown > 0.0:
 		return
 	Game.hit_stop(HIT_STOP)
 	health -= 1
 	health_changed.emit(health)
 	if health == 0:
+		waves.hide()
 		_set_flash(false)
 		if camera:
 			camera.focus_defeat(visual)
@@ -160,6 +209,7 @@ func _on_player_state(state: StringName) -> void:
 	action = Action.WINDUP
 	action_time = 0.0
 	position = origin
+	waves.hide()
 	_set_flash(false)
 	_release_arena()
 	health_changed.emit(health)

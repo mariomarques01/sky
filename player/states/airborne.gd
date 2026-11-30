@@ -115,8 +115,11 @@ static func handle_wall(player: CharacterBody3D, pre_velocity: Vector3, grounded
 		var contact := player.get_slide_collision(index)
 		var target := contact.get_collider()
 		if contact.get_normal().dot(normal) >= .9:
-			if incoming > 1.0 and player.is_rolling() and is_instance_valid(target) and target.is_in_group(&"surprise_crate"):
-				target.take_movement_hit()
+			if incoming > 1.0 and player.is_rolling() and is_instance_valid(target) and (target.is_in_group(&"surprise_crate") or target.is_in_group(&"roll_crate")):
+				if target.is_in_group(&"roll_crate"):
+					target.take_roll_hit()
+				else:
+					target.take_movement_hit()
 				broke_crate = true
 				continue
 			solid_wall = true

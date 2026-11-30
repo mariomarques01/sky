@@ -3,6 +3,21 @@ extends RefCounted
 # Each pose contains hip drop, spine tilt, arm angles and two foot offsets.
 # The rig's existing IK converts these poses to local skeletal keyframes.
 const POSES := {
+	&"Idle": [
+		[0.00, .025, 4.0, Vector2(7, -8), Vector3.ZERO, Vector3.ZERO],
+		[1.05, .011, 1.5, Vector2(5, -5), Vector3.ZERO, Vector3.ZERO],
+		[2.10, .025, 4.0, Vector2(7, -8), Vector3.ZERO, Vector3.ZERO],
+	],
+	&"Roll": [
+		[0.00, .19, 43.0, Vector2(-62, -62), Vector3(0, .17, .15), Vector3(0, .17, .15)],
+		[0.12, .29, 61.0, Vector2(-76, -76), Vector3(0, .29, .26), Vector3(0, .29, .26)],
+		[0.25, .29, 61.0, Vector2(-76, -76), Vector3(0, .29, .26), Vector3(0, .29, .26)],
+	],
+	&"Death": [
+		[0.00, .06, -17.0, Vector2(-32, 27), Vector3.ZERO, Vector3.ZERO],
+		[0.10, .04, -31.0, Vector2(-90, 50), Vector3(0, .16, .05), Vector3(0, .08, -.07)],
+		[0.34, .24, 42.0, Vector2(-55, -53), Vector3(0, .24, .16), Vector3(0, .19, .10)],
+	],
 	&"Jump": [
 		[0.00, .16, 26.0, Vector2(21, 18), Vector3(0, .03, .05), Vector3(0, .02, -.05)],
 		[0.05, -.025, -8.0, Vector2(-53, -45), Vector3(0, .05, .08), Vector3(0, .03, -.06)],
@@ -38,6 +53,8 @@ static func library_for(visual: Node3D, rig: Skeleton3D, rig_path: NodePath) -> 
 		var keys: Array = POSES[action]
 		var clip := Animation.new()
 		clip.length = keys.back()[0]
+		if action == &"Idle":
+			clip.loop_mode = Animation.LOOP_LINEAR
 		for bone in rig.get_bone_count():
 			var track := clip.add_track(Animation.TYPE_ROTATION_3D)
 			clip.track_set_path(track, NodePath("%s:%s" % [rig_path, rig.get_bone_name(bone)]))

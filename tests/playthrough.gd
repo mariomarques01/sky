@@ -447,7 +447,7 @@ func _ready() -> void:
 	check(results.load(Save.PATH) == OK and results.get_value("Jardins", "melhor_tempo", -1) < best_time,
 		"corrida mais rápida substitui o melhor tempo em disco")
 	hud.show_island_map()
-	check(hud.island_map.visible and Game.level.title in hud.island_map.text,
+	check(hud.island_map.visible and Game.level.title in hud.island_buttons[0].text and not hud.island_buttons[1].disabled,
 		"mapa mostra a ilha concluída e suas estrelas")
 	get_tree().paused = false
 	Game.begin()

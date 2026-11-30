@@ -20,6 +20,14 @@ var attack_target: CharacterBody3D
 func _ready() -> void:
 	if roll_vulnerable:
 		add_to_group(&"crawler")
+		visual_scale *= Vector3(1.22, .62, 1.12)
+		visual.scale = visual_scale
+		var tint := StandardMaterial3D.new()
+		tint.albedo_color = Color("#54ddae")
+		tint.emission_enabled = true
+		tint.emission = Color("#166b62")
+		for part: MeshInstance3D in visual.find_children("*", "MeshInstance3D", true, false):
+			part.material_override = tint
 	var spores := Spores.new()
 	spores.autoplay = false
 	spores.burst_amount = 8
@@ -38,8 +46,11 @@ func _physics_process(dt: float) -> void:
 	var previous_target := attack_target
 	for body: Node3D in get_overlapping_bodies():
 		if body.is_in_group("player"):
-			if body.is_rolling() and is_in_group(&"crawler"):
-				take_roll_hit(body)
+			if body.is_rolling():
+				if roll_vulnerable:
+					take_roll_hit(body)
+				else:
+					prepare_attack(body)
 			else:
 				contact_player(body)
 			if defeated:

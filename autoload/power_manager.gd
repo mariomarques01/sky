@@ -38,6 +38,8 @@ func claim_carrot(id: String) -> bool:
 	if collected_carrots.has(id):
 		return false
 	collected_carrots[id] = true
+	Save.claim(Game.level.save_section, "cenoura_" + id)
+	Save.schedule_flush()
 	return true
 
 func grant(power: StringName) -> void:

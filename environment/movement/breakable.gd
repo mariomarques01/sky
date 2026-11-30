@@ -2,9 +2,18 @@ extends StaticBody3D
 
 const WoodBurst = preload("res://environment/effects/WoodBurst.tscn")
 
+@export var roll_only := false
+
 var broken := false
 
 func take_movement_hit() -> void:
+	if not roll_only:
+		shatter()
+
+func take_roll_hit() -> void:
+	shatter()
+
+func shatter() -> void:
 	if broken:
 		return
 	broken = true

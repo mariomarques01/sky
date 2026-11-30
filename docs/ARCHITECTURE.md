@@ -42,7 +42,7 @@ um clipe de outra biblioteca, selecione-o no campo **Animation** do nó da árvo
 | `Jump` | 0,25 s | Uma vez, mantém a última pose |
 | `Fall` | 0,60 s | Loop |
 | `Land` | 0,08 s | Uma vez |
-| `Roll` | 1,8 s por padrão | Cambalhota procedural |
+| `Roll` | 1,8 s por padrão | Pose dedicada e cambalhota procedural |
 | `Hurt` | 0,23 s | Uma vez |
 | `Death` | 0,35 s | Uma vez |
 
@@ -56,7 +56,7 @@ blend shapes ou ossos de pálpebras. O piscar depende de um rig facial futuro.
 A árvore avança em passos de física e as poses têm blend de até 140 ms.
 Walk e Run seguem sincronizados com a distância. Squash/stretch, poeira do rolo,
 intermitência de dano e deslocamento do arco de morte ficam na camada visual.
-A cambalhota procedural de morte cede lugar ao clipe `Death` quando disponível.
+O clipe `Death` anima o esqueleto durante a cambalhota e o arco de morte.
 
 ### HUD e toque
 
@@ -82,11 +82,7 @@ só quando o jogador aterrissa com impacto vertical no raio de 1,45. Outros
 alvos do grupo preservam a chamada `take_movement_hit`. O barril usa um
 RigidBody3D restrito ao plano e uma Area3D para distinguir soco de dano.
 
-O Guardião patrulha com três pontos de vida. Com dois, alterna antecipação,
-salto e recuperação. Com um, troca o salto por uma investida. Cada salto ou
-investida começa com 0,4 s de flash e pausa. O HUD recebe `health_changed`
-e exibe a barra enquanto a luta está ativa. O rig de câmera enquadra a arena
-durante a luta e aproxima o visual do Guardião na derrota.
+O Guardião alterna saltos, investidas e ondas de chão conforme perde seus três pontos de vida. No Ocaso, as duas primeiras fases se invertem. Cada ataque começa com 0,5 s de clarão e som. Pisão, soco e impacto vertical causam dano. Após um acerto, o Guardião fica invulnerável por 0,85 s. O HUD recebe `health_changed` e exibe a barra durante a luta. A câmera enquadra a arena e aproxima o Guardião na derrota.
 
 A morte do jogador restaura vida, posição, ataque e materiais do Guardião
 no mesmo nó. Ela também libera câmera, HUD e música para o retorno ao
@@ -124,3 +120,10 @@ A meta de ritmo é de 3 a 5 minutos no primeiro percurso e cerca de
 90 segundos para quem já conhece a fase. Os testes automatizados verificam
 a travessia e a gravação de progresso. A duração depende de sessões de jogo
 com pessoas.
+
+
+## Ilha seguinte e tutoriais
+
+`LevelDefinition` define a cena seguinte, o ponto inicial, o limite de queda e as seções de progresso. `Scenes.advance` abre a cena vinculada ao concluir a ilha. O mapa consulta a conclusão da ilha anterior antes de permitir a viagem. O save conserva o histórico de cenouras e as estrelas por ilha. Recolher novamente uma cenoura em outra partida libera seu poder para a nova tentativa.
+
+O HUD detecta o primeiro rastejante visível e a proximidade das primeiras oportunidades de salto de parede e impacto vertical. Cada dica é registrada na seção `dicas` quando exibida. A seção opcional `RollPractice` fica à esquerda da área inicial dos Jardins e compartilha as regras de rolo do Ocaso.

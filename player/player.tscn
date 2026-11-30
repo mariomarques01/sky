@@ -31,7 +31,11 @@ animation = &"Walking"
 animation = &"Walking"
 [sub_resource type="AnimationNodeAnimation" id="PoseDeath"]
 animation = &"Walking"
+[sub_resource type="AnimationNodeAnimation" id="PoseRoll"]
+animation = &"Walking"
 [sub_resource type="AnimationNodeStateMachine" id="PoseMachine"]
+states/Roll/node = SubResource("PoseRoll")
+states/Roll/position = Vector2(445, 260)
 states/Idle/node = SubResource("PoseIdle")
 states/Idle/position = Vector2(300, 80)
 states/Jump/node = SubResource("PoseJump")

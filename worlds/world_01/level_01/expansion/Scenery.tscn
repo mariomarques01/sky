@@ -68,7 +68,7 @@ cast_shadow = 0
 visibility_range_end = 66.0
 visibility_range_end_margin = 6.0
 
-[node name="Cloud6" type="MeshInstance3D" parent="FarClouds"]
+[node name="Cloud6" type="MeshInstance3D" parent="FarClouds" groups=["high_profile_detail"]]
 mesh = SubResource("CloudPlane")
 material_override = SubResource("Cloud")
 position = Vector3(49, 10, -35)

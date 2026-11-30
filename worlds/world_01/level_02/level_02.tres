@@ -1,0 +1,19 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://worlds/level_definition.gd" id="Definition"]
+[ext_resource type="AudioStream" path="res://audio/music/celestial_gardens_loop.wav" id="Loop"]
+[ext_resource type="AudioStream" path="res://audio/sfx/garden_wind.wav" id="Wind"]
+
+[resource]
+script = ExtResource("Definition")
+title = "Ilhas do Ocaso"
+completion_title = "Ocaso concluído"
+save_section = "Ocaso"
+treasure_section = "OcasoTesouros"
+spawn = Vector3(-1.5, 0.12, 0)
+music_loop = ExtResource("Loop")
+ambient_wind = ExtResource("Wind")
+player = NodePath("Player")
+camera = NodePath("CameraRig")
+sun = NodePath("Sun")
+boss = NodePath("Guardian")
