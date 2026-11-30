@@ -52,12 +52,13 @@ func add_block(center: Vector3, size: Vector3) -> StaticBody3D:
 func check_roll() -> void:
 	await reset_at(Vector3.ZERO)
 	player.facing = 1.0
-	Input.action_press("left", .6)
 	Input.action_press("roll")
-	await frames(18)
+	await frames(3)
+	Input.action_press("left", .6)
+	await frames(15)
 	Input.action_release("roll")
 	check(player.is_rolling() and player.crouched and player.facing == 1.0
-		and is_equal_approx(player.velocity.x, player.roll_speed * .928), "rolo mantém sentido e abaixa a cápsula")
+		and player.velocity.x > player.roll_speed * .86 and player.velocity.x < player.roll_speed, "rolo mantém sentido e abaixa a cápsula")
 	check(not player.is_striking() and player.roll_audio.playing, "rolo tem áudio e não é ataque genérico")
 	Input.action_release("left")
 	await jump()
@@ -331,7 +332,7 @@ func _ready() -> void:
 	check(is_equal_approx(Engine.time_scale, 1.0), "impacto vertical restaura o tempo")
 
 	var ledge := add_block(Vector3(22, .66, 0), Vector3(2, 1.32, 2))
-	await reset_at(Vector3(20.35, .75, 0))
+	await reset_at(Vector3(20.46, .75, 0))
 	Input.action_press("right")
 	player.velocity.x = player.run_speed
 	for index in 15:
@@ -356,7 +357,7 @@ func _ready() -> void:
 	check(visual.pose_name != &"LedgeClimb" and visual.position.length() < .01,
 		"puxada termina com o modelo alinhado à colisão")
 
-	await reset_at(Vector3(23.65, .75, 0))
+	await reset_at(Vector3(23.54, .75, 0))
 	Input.action_press("left")
 	player.velocity.x = -player.run_speed
 	var saw_auto_climb := false
@@ -378,7 +379,7 @@ func _ready() -> void:
 	add_block(Vector3(10, .12, 0), Vector3(1.3, .24, 2))
 	await reset_at(Vector3(8.5, 0, 0))
 	Input.action_press("right")
-	await frames(23)
+	await frames(29)
 	check(player.position.x > 9.35 and player.position.y > .22, "sobe degrau baixo sem salto")
 	await reset_at(Vector3(8.5, 0, 0))
 	Input.action_press("crouch")

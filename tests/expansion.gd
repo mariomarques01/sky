@@ -17,7 +17,7 @@ func check(condition: bool, label: String) -> bool:
 	return condition
 
 func stop_input() -> void:
-	for action in [&"left", &"right", &"jump", &"climb", &"crouch"]:
+	for action in [&"left", &"right", &"jump", &"climb", &"crouch", &"roll"]:
 		Input.action_release(action)
 
 func steer(target_x: float) -> void:
@@ -31,10 +31,13 @@ func steer(target_x: float) -> void:
 	if absf(remaining) > 0.12 and (still_approaching or absf(player.velocity.x) < 0.25):
 		Input.action_press("right" if side > 0 else "left")
 
-func jump_to(target: Node3D, double_jump := false, delay := 0) -> bool:
+func jump_to(target: Node3D, double_jump := false, delay := 0, runup := 0) -> bool:
 	var left_floor := false
 	var second_jump_frame := 19
 	var start_x := player.position.x
+	if runup > 0:
+		steer(target.global_position.x)
+		await frames(runup)
 	Input.action_press("jump")
 	for frame in 130:
 		var goal := target.global_position
@@ -140,13 +143,13 @@ func test_meadow() -> void:
 	await test_new_sections()
 	await test_final_trail(hud, lookout_time)
 
-func jump_toward(x: float, y: float, double_jump := false) -> bool:
+func jump_toward(x: float, y: float, double_jump := false, runup := 0) -> bool:
 	var marker := Marker3D.new()
 	marker.name = "Pouso_%s" % x
 	world.add_child(marker)
 	await frames(1)
 	marker.global_position = Vector3(x, y, 0)
-	var landed := await jump_to(marker, double_jump)
+	var landed := await jump_to(marker, double_jump, 0, runup)
 	marker.queue_free()
 	return landed
 
@@ -190,7 +193,13 @@ func test_new_sections() -> void:
 	await frames(2)
 	var ferry := walk.get_node("GustFerry")
 	var ferry_crystal := ferry.get_node("GuideCrystal4") as Area3D
-	await jump_to(ferry, true)
+	await jump_to(ferry, true, 0, 12)
+	for frame in 30:
+		if not is_instance_valid(ferry_crystal) or ferry_crystal.taken:
+			break
+		steer(ferry_crystal.global_position.x)
+		await frames(1)
+	stop_input()
 	check(not is_instance_valid(ferry_crystal) or ferry_crystal.taken, "cristal acompanha a balsa e é coletado no pouso")
 	await jump_to(walk.get_node("WindRest"), true)
 	var wind_checkpoint := walk.get_node("WindCheckpoint") as Area3D
@@ -234,7 +243,7 @@ func test_new_sections() -> void:
 	await frames(12)
 	await jump_to(corridor.get_node("HighStep"), true, 12)
 	await jump_to(corridor.get_node("HighRun"))
-	await jump_to(corridor.get_node("HighCache"))
+	await jump_to(corridor.get_node("HighCache"), false, 0, 18)
 	check(Save.data.get_value(Game.level.treasure_section, "corridor_high", false), "rota alta rende o tesouro único")
 	await jump_toward(176.45, 3.45)
 	check(await run_to(176.65, 90) and checkpoint_is_current(corridor.get_node("CorridorCheckpoint")), "checkpoint depois dos espinhos ativado")
@@ -277,7 +286,7 @@ func test_final_trail(hud: Node, lookout_time: float) -> void:
 	check(await run_to(188.7, 50), "entrada da trilha deslocada")
 	check(await ground_pound_enemy(trail.get_node("Spiked")), "impacto vertical derrota os espinhos no Mirante")
 	var shell := trail.get_node("StoneShell") as Area3D
-	check(await jump_toward(193.25, 2.73, true) and not shell.get("defeated")
+	check(await jump_toward(193.65, 2.73, true, 13) and not shell.get("defeated")
 		and player.position.x > shell.global_position.x and Game.health == entry_health,
 		"salta sobre o Casco de Pedra após os espinhos sem sofrer dano")
 	check(await reach_cannon(trail), "atravessa a rampa dos barris e alcança o canhão")
@@ -541,7 +550,7 @@ func _ready() -> void:
 	check(Game.treasure_progress() == "0/9", "fase nova exibe zero de nove tesouros")
 	var crossing: Node3D = expansion.get_node("IslandCrossing")
 	for island in ["FirstIsland", "LowIsland", "Ferry", "HighIsland"]:
-		if not await jump_to(crossing.get_node(island)):
+		if not await jump_to(crossing.get_node(island), false, 0, 16 if island in ["Ferry", "HighIsland"] else 0):
 			get_tree().quit(1)
 			return
 		if island == "Ferry":
@@ -559,7 +568,13 @@ func _ready() -> void:
 	await jump_to(ruins.get_node("HiddenShelf"), true, 17)
 	check(Save.data.get_value(Game.level.treasure_section, "ruins_alcove", false), "coleta na passagem secreta")
 	landing.position = Vector3(47, 1.54, 0)
-	check(await run_to(47, 170), "saída da passagem secreta")
+	check(await run_to(44.2, 100), "saída da prateleira chega à rampa")
+	Input.action_press("roll")
+	await frames(2)
+	Input.action_release("roll")
+	check(await run_to(47, 100), "rolo abre caminho até a ponte")
+	check(ruins.get_node_or_null("Patrol1") == null or ruins.get_node("Patrol1").defeated,
+		"rolo derrota a patrulha no fim da rampa")
 	check(Game.checkpoint.x > 46, "checkpoint da ponte")
 	player.position.y = -9
 	await frames(38)
@@ -578,7 +593,7 @@ func _ready() -> void:
 		if i == 3:
 			Game.health = 3
 		var island := route.get_node("TreasureIsland" + str(i))
-		if not await jump_to(island, i != 7):
+		if not await jump_to(island, i != 7, 0, 17 if i in [2, 3, 4, 5, 6] else 0):
 			get_tree().quit(1)
 			return
 		if i == 3:

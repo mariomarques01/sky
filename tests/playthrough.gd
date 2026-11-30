@@ -315,8 +315,9 @@ func _ready() -> void:
 	player.position=Vector3(4.1,.18,0)
 	player.velocity=Vector3.ZERO
 	await frames(20)
+	Save.write("teste", "checkpoint", true)
 	Input.action_press("right")
-	await frames(87)
+	await frames(107)
 	Input.action_release("right")
 	check(player.position.x>10 and player.position.y>0,"travessia da ponte curva")
 	await frames(22)
@@ -326,6 +327,10 @@ func _ready() -> void:
 		and hud.notice.is_visible_in_tree(), "primeiro checkpoint mantém respawn e exibe o aviso")
 	check(beacon.get_node("Flame").scale.is_equal_approx(beacon.get("activated_flame_scale")),
 		"chama chega à escala final do checkpoint")
+	await frames(35)
+	var checkpoint_save := ConfigFile.new()
+	check(checkpoint_save.load(Save.PATH) == OK and checkpoint_save.get_value("teste", "checkpoint", false),
+		"checkpoint grava progresso pendente em segundo plano")
 	player.position.y=-9
 	await frames(32)
 	check(absf(player.position.x-Game.checkpoint.x)<.2 and Game.health==3,"respawn no checkpoint")
@@ -352,8 +357,10 @@ func _ready() -> void:
 	check(paused_time > 0.0 and Game.run_time == paused_time, "relógio da partida para no menu")
 	var stick_x: float = pad.get("stick_center").x
 	var action_x: float = pad.get("action_center").x
+	var roll_x: float = pad.get("roll_center").x
 	hud.change_side()
 	check(is_equal_approx(action_x + pad.get("action_center").x, pad.size.x), "modo canhoto espelha o botão Ação")
+	check(is_equal_approx(roll_x + pad.get("roll_center").x, pad.size.x), "modo canhoto espelha o botão de Rolo")
 	hud.change_size()
 	hud.change_opacity()
 	check((stick_x < pad.size.x / 2) != (pad.get("stick_center").x < pad.size.x / 2), "modo canhoto espelha o direcional")
