@@ -1,6 +1,6 @@
 extends Node3D
 
-const ROLL_SPIN_RATE := 31.5
+const ROLL_SPIN_RATE := 25.2
 const ActionClips = preload("res://player/animations/action_clips.gd")
 const BLEND_TIME := .14
 const LEDGE_BLEND_TIME := .14
