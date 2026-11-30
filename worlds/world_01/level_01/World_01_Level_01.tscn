@@ -22,6 +22,7 @@
 [ext_resource type="Script" path="res://camera/rig.gd" id="e20"]
 [ext_resource type="Script" path="res://ui/hud.gd" id="e21"]
 [ext_resource type="PackedScene" path="res://environment/Pennant.glb" id="banner"]
+[ext_resource type="PackedScene" path="res://environment/BreakablePennant.tscn" id="BreakablePennant"]
 [ext_resource type="PackedScene" path="res://environment/Rosette.glb" id="fern"]
 [ext_resource type="PackedScene" path="res://worlds/world_01/level_01/expansion/Expansion.tscn" id="expansion"]
 [ext_resource type="Resource" path="res://collectibles/rarities/rare.tres" id="rare_reward"]
@@ -1372,10 +1373,10 @@ scale = Vector3(1.0495827407894662,1.0495827407894662,1.0495827407894662)
 position = Vector3(15.468747541430352,0.65,-1.8951274086000598)
 scale = Vector3(1.0355260201850685,1.0355260201850685,1.0355260201850685)
 
-[node name="Pennant0" parent="Environment/DecorativeProps" instance=ExtResource("banner")]
+[node name="Pennant0" parent="Environment/DecorativeProps" instance=ExtResource("BreakablePennant")]
 position = Vector3(12.2,2.62,-1.03)
 
-[node name="Pennant1" parent="Environment/DecorativeProps" instance=ExtResource("banner")]
+[node name="Pennant1" parent="Environment/DecorativeProps" instance=ExtResource("BreakablePennant")]
 position = Vector3(18.4,3.09,-1.02)
 
 [node name="Pennant2" parent="Environment/DecorativeProps" instance=ExtResource("banner")]

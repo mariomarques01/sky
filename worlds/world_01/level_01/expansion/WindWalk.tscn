@@ -5,7 +5,7 @@
 [ext_resource type="PackedScene" path="res://enemies/variants/flyer.tscn" id="Flyer"]
 [ext_resource type="PackedScene" path="res://collectibles/Sunstone.tscn" id="Gold"]
 [ext_resource type="PackedScene" path="res://worlds/world_01/level_01/expansion/RareCollectible.tscn" id="Rare"]
-[ext_resource type="PackedScene" path="res://environment/Pennant.glb" id="Flag"]
+[ext_resource type="PackedScene" path="res://environment/BreakablePennant.tscn" id="Flag"]
 [ext_resource type="Resource" path="res://collectibles/rarities/rare.tres" id="TreasureProfile"]
 
 [ext_resource type="PackedScene" path="res://worlds/world_01/level_01/expansion/Checkpoint.tscn" id="Checkpoint"]

@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://environment/Pennant.glb" id="Model"]
+[ext_resource type="Script" path="res://environment/breakable_pennant.gd" id="Script"]
+
+[sub_resource type="BoxShape3D" id="Contact"]
+size = Vector3(0.65, 2.16, 0.65)
+
+[node name="BreakablePennant" type="Node3D"]
+script = ExtResource("Script")
+
+[node name="Visual" parent="." instance=ExtResource("Model")]
+
+[node name="Contact" type="Area3D" parent="."]
+collision_layer = 0
+monitorable = false
+
+[node name="Collision" type="CollisionShape3D" parent="Contact"]
+position = Vector3(0, -0.89, 0)
+shape = SubResource("Contact")

@@ -109,13 +109,24 @@ static func handle_wall(player: CharacterBody3D, pre_velocity: Vector3, grounded
 	var normal := player.get_wall_normal()
 	var incoming := -pre_velocity.dot(normal)
 	var grip_wall := false
+	var broke_crate := false
+	var solid_wall := false
 	for index in player.get_slide_collision_count():
 		var contact := player.get_slide_collision(index)
 		var target := contact.get_collider()
-		if target is Node and contact.get_normal().dot(normal) >= .9 and target.is_in_group("grip_wall"):
-			grip_wall = true
+		if contact.get_normal().dot(normal) >= .9:
+			if incoming > 1.0 and player.is_rolling() and is_instance_valid(target) and target.is_in_group(&"surprise_crate"):
+				target.take_movement_hit()
+				broke_crate = true
+				continue
+			solid_wall = true
+			if target is Node and target.is_in_group(&"grip_wall"):
+				grip_wall = true
 		if incoming > 1.0 and player.is_striking() and is_instance_valid(target) and target.has_method("take_movement_hit"):
 			target.call("take_movement_hit")
+	if broke_crate and not solid_wall:
+		player.velocity.x = pre_velocity.x
+		return
 	if rushing or (not grounded_before and incoming >= 8.5):
 		var roll_bonk: bool = player.is_rolling()
 		player.stop_roll()
