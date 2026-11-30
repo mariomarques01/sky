@@ -243,7 +243,7 @@ func update_pose(next: StringName, facing: float, speed: float, dt: float, shiel
 	visible = shield <= 0 or fmod(shield, .14) < .1
 
 func death_arc(progress: float) -> void:
-		position.y = 4.6 * progress * (1.0 - progress) - 1.05 * pow(progress, 2.0)
+	position.y = 4.6 * progress * (1.0 - progress) - 1.05 * pow(progress, 2.0)
 	var shrink := lerpf(1.0, .56, smoothstep(.48, 1.0, progress))
 	scale = Vector3(shrink, shrink, shrink)
 	if not authored_pose:

@@ -14,6 +14,7 @@ Atravesse a primeira ponte, passe pelo cogumelo e suba os terraços. Depois do a
 | Agachar ou deslizar durante a corrida | S ou ↓ | Direcional para baixo | Para baixo no direcional |
 | Soco, chute aéreo ou mergulho | J | Botão superior | Deslize para cima na área livre da metade inferior |
 | Subir em poste | ↑ | Direcional para cima | Para cima no direcional |
+| Usar reserva de cenoura | R | Ombro direito | Toque na reserva sob os contadores |
 | Rolo (rompe faixas e caixas) | X | Botão esquerdo | Ícone de rotação |
 | Pausa | Esc | Start | Ⅱ |
 | Exibir ou ocultar controles virtuais no computador | T | | |
@@ -55,6 +56,17 @@ Explore a prateleira do Prado Florido, a prateleira alta das Cascatas e
 o fim da rota alta do Corredor de Espinhos. O HUD mostra os poderes
 conquistados, e o menu de pausa explica como usar cada um. Escavar está preparado para fases futuras. Todos usam os controles
 existentes.
+
+Agache ao coletar uma cenoura para guardar o poder num slot de reserva. Se o slot
+estiver ocupado, a cenoura concede seu poder na hora.
+
+Depois do Guardião, atravesse a meta luminosa mais alto para ganhar até nove
+moedas. Os tesouros persistentes rendem uma estrela por terço encontrado.
+O mapa das ilhas fica no resultado da fase. Pisões consecutivos antes de pousar
+rendem moedas crescentes, até cinco por inimigo.
+
+O menu de pausa permite reduzir o tremor da câmera. Os passos de grama, pedra
+e madeira usam sons procedurais temporários gerados por `procedural/bake_audio.py`.
 
 ## Projeto
 

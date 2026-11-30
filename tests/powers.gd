@@ -115,10 +115,14 @@ func _ready() -> void:
 	check(Powers.unlocked.is_empty() and Powers.collected_carrots.is_empty()
 		and not player.magnet.monitoring,
 		"nova partida limpa poderes, coleta, ímã")
+	Input.action_press("crouch")
 	var carrot := add_carrot(&"orelhas")
 	await frames(22)
-	check(not is_instance_valid(carrot) and Powers.has(&"orelhas"),
-		"mesma cenoura concede o poder novamente na nova partida")
+	Input.action_release("crouch")
+	check(not is_instance_valid(carrot) and Powers.reserved_power == &"orelhas" and not Powers.has(&"orelhas"),
+		"coletar agachado guarda a cenoura sem ativar o poder")
+	check(Powers.use_reserve() == &"orelhas" and Powers.has(&"orelhas") and Powers.reserved_power == &"",
+		"usar a reserva concede o poder e libera o slot")
 
 	Audio.stop_all()
 	get_tree().quit(failures)

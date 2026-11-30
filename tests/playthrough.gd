@@ -126,9 +126,9 @@ func check_audio() -> void:
 			impact_voices += 1
 	check(Audio.voices.size() == 8 and impact_voices == 3 and ui_voice.playing and ui_voice.bus == &"UI",
 		"pool preserva o limite de oito vozes e prioriza impactos e interface")
-	Audio.play(&"step")
+	Audio.play(&"step_wood")
 	check(Audio.voices.size() == 8 and not Audio.voices.any(func(voice: AudioStreamPlayer) -> bool:
-		return voice.stream == Audio.EFFECTS[&"step"] and voice.playing),
+		return voice.stream == Audio.EFFECTS[&"step_wood"] and voice.playing),
 		"passos aguardam uma voz livre quando o pool está cheio")
 	check(AudioServer.get_bus_effect(0, 0) is AudioEffectCompressor
 		and AudioServer.get_bus_effect(0, 1) is AudioEffectHardLimiter and Audio.duck_peak > 0.0,
@@ -370,12 +370,16 @@ func _ready() -> void:
 	hud.change_size()
 	hud.change_opacity()
 	check((stick_x < pad.size.x / 2) != (pad.get("stick_center").x < pad.size.x / 2), "modo canhoto espelha o direcional")
+	hud.toggle_camera_shake()
+	var camera := world.get_node("CameraRig")
+	check(camera.reduced_shake and "Reduzido" in hud.shake_button.text, "opção reduz tremor da câmera")
 	var saved := ConfigFile.new()
 	Save.flush()
 	saved.load(Save.PATH)
 	check(saved.get_value("toque", "canhoto") == pad.get("left_handed")
 		and saved.get_value("toque", "tamanho") == hud.size_index
 		and saved.get_value("toque", "opacidade") == hud.opacity_index, "preferências de toque gravadas")
+	check(saved.get_value("video", "tremor_reduzido"), "opção de tremor é persistida")
 	hud.toggle_pause()
 	await frames(4)
 	check(Game.run_time > paused_time, "relógio volta a contar após fechar o menu")
@@ -442,6 +446,33 @@ func _ready() -> void:
 	Save.flush()
 	check(results.load(Save.PATH) == OK and results.get_value("Jardins", "melhor_tempo", -1) < best_time,
 		"corrida mais rápida substitui o melhor tempo em disco")
+	hud.show_island_map()
+	check(hud.island_map.visible and Game.level.title in hud.island_map.text,
+		"mapa mostra a ilha concluída e suas estrelas")
+	get_tree().paused = false
+	Game.begin()
+	var gate := preload("res://collectibles/FinishBeacon.tscn").instantiate() as Area3D
+	gate.position = Vector3(-3, .72, 0)
+	world.add_child(gate)
+	player.position = gate.position + Vector3.UP * 2.26
+	player.velocity = Vector3.ZERO
+	await frames(4)
+	check(Game.complete and Game.goal_bonus == 9 and Game.counts[1] == 9,
+		"atravessar a meta pelo topo paga o bônus máximo uma vez")
+	Game.collect(2, true, 9)
+		check(Game.counts[1] == 9, "meta concluída bloqueia pagamento duplicado")
+	for voice in Audio.voices:
+		voice.stop()
+	Audio.reset_coin_chain()
+	Audio.play(&"coin")
+	Audio.play(&"coin")
+	var pitches: Array[float] = []
+	for voice in Audio.voices:
+		if voice.stream == Audio.EFFECTS[&"coin"] and voice.playing:
+			pitches.append(voice.pitch_scale)
+	pitches.sort()
+	check(pitches.size() == 2 and is_equal_approx(pitches[0], 1.0) and pitches[1] > 1.0,
+		"moedas próximas sobem de tom no pool de vozes")
 	Audio.stop_all()
 	await get_tree().create_timer(.3,true,false,true).timeout
 	get_tree().quit(failed)

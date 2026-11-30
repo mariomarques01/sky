@@ -453,9 +453,16 @@ func finish() -> void:
 	map_button.grab_focus()
 
 func show_island_map() -> void:
+	if island_map.visible:
+		title.text = Game.level.completion_title
+		island_map.hide()
+		next_level.hide()
+		result.show()
+		map_button.text = "Mapa das ilhas"
+		return
 	title.text = "Mapa das ilhas"
 	result.hide()
-	map_button.hide()
+	map_button.text = "Voltar ao resultado"
 	island_map.text = "◆  %s\n%s" % [Game.level.title, Game.treasure_rating()]
 	if Game.level.next_level:
 		island_map.text += "\n│\n◇  Próxima ilha"

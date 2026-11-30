@@ -444,6 +444,14 @@ func _ready() -> void:
 	await get_tree().create_timer(.3).timeout
 	check_strike_skeleton()
 	await check_board_bounce()
+	await reset_at(Vector3(0, 3, 0))
+	var first_stomp: int = player.stomp_enemy(false)
+	var second_stomp: int = player.stomp_enemy(false)
+	check(first_stomp == 1 and second_stomp == 2, "pisões no ar aumentam a recompensa")
+	Game.cancel_hit_stop()
+	check(await wait_for_ground(), "personagem pousa depois do combo")
+	await frames(2)
+	check(player.stomp_chain == 0, "pousar encerra a sequência de pisões")
 	get_tree().quit(failures)
 
 func check_board_bounce() -> void:
