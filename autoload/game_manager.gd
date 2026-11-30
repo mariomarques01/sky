@@ -18,6 +18,15 @@ func treasure_count() -> int:
 
 func treasure_progress() -> String:
 	return "%d/%d" % [treasure_count(), treasure_ids.size()]
+func treasure_stars() -> int:
+	if treasure_ids.is_empty():
+		return 0
+	return floori(3.0 * treasure_count() / treasure_ids.size())
+
+func treasure_rating() -> String:
+	var stars := treasure_stars()
+	return "★".repeat(stars) + "☆".repeat(3 - stars)
+
 var checkpoint := Vector3.ZERO
 var complete := false
 var goal_bonus := 0

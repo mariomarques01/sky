@@ -392,6 +392,7 @@ func finish() -> void:
 	var seconds := floori(Game.run_time)
 	result.text = "Tempo · %02d:%02d\nMoedas · %d\nRecorde de cristais dourados · %d\nTesouros · %s\nCenouras %s" % [
 		seconds / 60, seconds % 60, Game.counts[1], Save.data.get_value(Game.level.save_section, "recorde", 0), Game.treasure_progress(), Powers.carrot_progress()]
+	result.text += "\nEstrelas · %s" % Game.treasure_rating()
 	if Game.goal_bonus > 0:
 		result.text += "\nBônus de altura · +%d moedas" % Game.goal_bonus
 	result.show()

@@ -336,7 +336,9 @@ func test_final_trail(hud: Node, lookout_time: float) -> void:
 	var displayed_time := "Tempo · %02d:%02d" % [seconds / 60, seconds % 60]
 	check(Game.treasure_progress() == "8/9" and hud.treasure_label.text == "Tesouros · 8/9",
 		"HUD conta oito dos nove tesouros únicos da fase")
-	check("Tesouros · 8/9" in hud.result.text, "resultado mostra total de tesouros")
+	check("Tesouros · 8/9" in hud.result.text and "Estrelas · ★★☆" in hud.result.text,
+		"resultado mostra tesouros e uma estrela por terço coletado")
+	check(Game.goal_bonus == 0, "meta ao nível do chão conclui sem bônus de altura")
 	check("Cenouras 0/3" in hud.result.text, "resultado mostra o progresso de cenouras")
 	check(hud.result.is_visible_in_tree() and displayed_time in hud.result.text
 		and ("Moedas · %d" % Game.counts[1]) in hud.result.text, "resultado exibe tempo e moedas da partida")
@@ -636,7 +638,10 @@ func _ready() -> void:
 	check(world.get_node("Expansion/FlowerMeadow").has_node("EntryCrate"), "caixas comuns voltam em nova partida")
 	for treasure_path in ["WindWalk/WindTreasure", "CascadeRuins/CascadeTreasure", "SpikeCorridor/CorridorTreasure"]:
 		check(not world.get_node("Expansion").has_node(treasure_path), "tesouro da expansão não reaparece: " + treasure_path)
-	check(Game.treasure_progress() == "8/9", "contador mantém tesouros do save ao reiniciar")
+	check(Game.treasure_progress() == "8/9" and Game.treasure_stars() == 2, "tesouros e estrelas permanecem ao reiniciar")
+	for treasure_id in Game.treasure_ids:
+		Save.claim(Game.level.treasure_section, treasure_id)
+	check(Game.treasure_stars() == 3, "todos os tesouros rendem três estrelas")
 	check(player.wind_feather_time == 0.0 and not player.health.crystal_guard,
 		"itens temporários não passam para a nova partida")
 	await test_cascade_recovery()
