@@ -6,6 +6,7 @@ const Sparkles = preload("res://environment/effects/sparkles.gd")
 
 @export_enum("Ouro","Moeda","Celeste") var kind := 0
 @export var completes_level := true
+@export var height_bonus := false
 @export var reward: RewardProfile
 @export var persistent_id := ""
 
@@ -72,7 +73,11 @@ func _touch(body: Node3D) -> void:
 		Game.changed.emit()
 		Audio.play(&"heal")
 	else:
-		Game.collect(kind, completes_level)
+		var bonus := 0
+		if height_bonus:
+			var height := body.global_position.y - global_position.y
+			bonus = 3 * int(height >= .70) + 3 * int(height >= 1.40) + 3 * int(height >= 2.10)
+		Game.collect(kind, completes_level, bonus)
 
 func _animate_collection() -> void:
 	var tween := create_tween().set_parallel()

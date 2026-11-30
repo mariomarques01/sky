@@ -11,6 +11,8 @@
 [ext_resource type="PackedScene" path="res://enemies/boss/Guardian.tscn" id="Guardian"]
 [ext_resource type="PackedScene" path="res://collectibles/Sunstone.tscn" id="Crystal"]
 
+[ext_resource type="PackedScene" path="res://collectibles/FinishBeacon.tscn" id="FinishBeacon"]
+
 [node name="LookoutTrail" type="Node3D"]
 
 [node name="Entrance" parent="." instance=ExtResource("Island")]
@@ -73,6 +75,7 @@ position = Vector3(212.4, 4.35, 0)
 [node name="Guardian" parent="." instance=ExtResource("Guardian")]
 position = Vector3(219, 3.9, 0)
 activation_distance = 4.8
+finish_beacon = ExtResource("FinishBeacon")
 
 [node name="TrailCrystal0" parent="." instance=ExtResource("Crystal")]
 position = Vector3(187.6, 3.5, 0)

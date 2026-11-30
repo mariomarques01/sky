@@ -16,6 +16,7 @@ const CHARGE_TIME := .55
 const RECOVERY_TIME := .4
 const ARENA_RADIUS := 3.0
 
+@export var finish_beacon: PackedScene = REWARD
 @export var activation_distance := 7.0
 
 var stage_loop: AudioStreamWAV
@@ -38,13 +39,16 @@ var flashing := false
 
 func _ready() -> void:
 	super._ready()
-	crystal = REWARD.instantiate() as Area3D
+	crystal = finish_beacon.instantiate() as Area3D
 	crystal.name = "GuardianCrystal"
 	crystal.monitoring = false
 	crystal.hide()
 	add_child(crystal)
 	crystal.set_process(false)
 	RenderWarmup.stage(crystal.get_node("Visual"), REWARD)
+	var markers := crystal.get_node_or_null("Marks") as Node3D
+	if markers:
+		RenderWarmup.stage(markers, finish_beacon)
 	Audio.prepare_music_loop(GUARDIAN_MUSIC)
 	flash_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	for part in visual.find_children("*", "MeshInstance3D", true, false):

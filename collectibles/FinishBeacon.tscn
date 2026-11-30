@@ -1,0 +1,44 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://collectibles/Aether.tscn" id="Crystal"]
+
+[sub_resource type="BoxShape3D" id="Gate"]
+size = Vector3(0.62, 4.10, 1.0)
+
+[sub_resource type="StandardMaterial3D" id="Glow"]
+shading_mode = 0
+albedo_color = Color(0.60, 0.94, 1, 1)
+
+[sub_resource type="TorusMesh" id="Marker"]
+material = SubResource("Glow")
+inner_radius = 0.34
+outer_radius = 0.39
+rings = 20
+ring_segments = 5
+
+[node name="FinishBeacon" instance=ExtResource("Crystal")]
+height_bonus = true
+
+[node name="Collision" parent="." index="0"]
+position = Vector3(0, 1.33, 0)
+shape = SubResource("Gate")
+
+[node name="Marks" type="Node3D" parent="." index="2"]
+
+[node name="Lower" type="MeshInstance3D" parent="Marks"]
+position = Vector3(0, .70, -0.22)
+rotation = Vector3(1.5708, 0, 0)
+mesh = SubResource("Marker")
+cast_shadow = 0
+
+[node name="Middle" type="MeshInstance3D" parent="Marks"]
+position = Vector3(0, 1.40, -0.22)
+rotation = Vector3(1.5708, 0, 0)
+mesh = SubResource("Marker")
+cast_shadow = 0
+
+[node name="Upper" type="MeshInstance3D" parent="Marks"]
+position = Vector3(0, 2.10, -0.22)
+rotation = Vector3(1.5708, 0, 0)
+mesh = SubResource("Marker")
+cast_shadow = 0

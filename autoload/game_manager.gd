@@ -20,6 +20,7 @@ func treasure_progress() -> String:
 	return "%d/%d" % [treasure_count(), treasure_ids.size()]
 var checkpoint := Vector3.ZERO
 var complete := false
+var goal_bonus := 0
 var run_time := 0.0
 var splits: Dictionary[StringName, float] = {}
 const RUN_LOG_PATH := "user://run_log.txt"
@@ -60,6 +61,7 @@ func begin(level_treasures: Array[String] = [], definition: LevelDefinition = nu
 	counts = [0,0,0]
 	treasure_ids.assign(level_treasures)
 	complete = false
+	goal_bonus = 0
 	Powers.begin()
 	run_time = 0.0
 	splits.clear()
@@ -72,7 +74,12 @@ func activate_checkpoint(point: Vector3, checkpoint_name: StringName = &"Checkpo
 	checkpoint_activated.emit()
 	Save.schedule_flush()
 
-func collect(kind: int, completes_level := true) -> void:
+func collect(kind: int, completes_level := true, bonus := 0) -> void:
+	if kind == 2 and completes_level:
+		if complete:
+			return
+		goal_bonus = bonus
+		counts[1] += goal_bonus
 	counts[kind] += 1
 	Audio.play(&"coin" if kind == 1 else &"crystal")
 	changed.emit()
