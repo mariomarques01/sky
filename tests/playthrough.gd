@@ -460,7 +460,7 @@ func _ready() -> void:
 	check(Game.complete and Game.goal_bonus == 9 and Game.counts[1] == 9,
 		"atravessar a meta pelo topo paga o bônus máximo uma vez")
 	Game.collect(2, true, 9)
-		check(Game.counts[1] == 9, "meta concluída bloqueia pagamento duplicado")
+	check(Game.counts[1] == 9, "meta concluída bloqueia pagamento duplicado")
 	for voice in Audio.voices:
 		voice.stop()
 	Audio.reset_coin_chain()
