@@ -72,7 +72,7 @@ func activate_checkpoint(point: Vector3, checkpoint_name: StringName = &"Checkpo
 	if not complete:
 		splits[checkpoint_name] = run_time
 	checkpoint_activated.emit()
-	Save.flush()
+	Save.schedule_flush()
 
 func collect(kind: int, completes_level := true) -> void:
 	counts[kind] += 1

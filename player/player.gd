@@ -144,6 +144,7 @@ func _ready() -> void:
 		dust.top_level = true
 		add_child(dust)
 		ground_dust_pool.append(dust)
+	RenderWarmup.stage(ground_dust_pool[0], GroundDust)
 
 func capsule_fits(feet: Vector3) -> bool:
 	capsule_query.transform = Transform3D(global_basis, feet + Vector3.UP * (standing_capsule.height * .5 + .015))

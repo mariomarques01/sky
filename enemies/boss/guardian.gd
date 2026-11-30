@@ -27,6 +27,7 @@ var action_time := 0.0
 var attack_start_x := 0.0
 var attack_end_x := 0.0
 var camera: CameraRig
+var crystal: Area3D
 var flash_material := StandardMaterial3D.new()
 var mesh_parts: Array[MeshInstance3D] = []
 var original_materials: Array[Material] = []
@@ -36,6 +37,14 @@ var flashing := false
 @onready var target := get_tree().get_first_node_in_group("player") as CharacterBody3D
 
 func _ready() -> void:
+	super._ready()
+	crystal = REWARD.instantiate() as Area3D
+	crystal.name = "GuardianCrystal"
+	crystal.monitoring = false
+	crystal.hide()
+	add_child(crystal)
+	crystal.set_process(false)
+	RenderWarmup.stage(crystal.get_node("Visual"), REWARD)
 	Audio.prepare_music_loop(GUARDIAN_MUSIC)
 	flash_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	for part in visual.find_children("*", "MeshInstance3D", true, false):
@@ -159,10 +168,12 @@ func burst() -> void:
 	effects.tween_callback(_drop_reward)
 
 func _drop_reward() -> void:
-	var crystal := REWARD.instantiate() as Area3D
-	crystal.name = "GuardianCrystal"
+	crystal.reparent(get_parent())
 	crystal.position = origin + Vector3(2.4, .72, 0)
-	get_parent().add_child(crystal)
+	crystal.reset_physics_interpolation()
+	crystal.show()
+	crystal.set_process(true)
+	crystal.set_deferred("monitoring", true)
 	active = false
 	_release_arena()
 	queue_free()

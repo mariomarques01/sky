@@ -1,5 +1,6 @@
 extends Area3D
 const Spores = preload("res://environment/effects/sparkles.gd")
+const RenderWarmup = preload("res://environment/effects/render_warmup.gd")
 const ANTICIPATION := .15
 
 @export var limits := Vector2(11.0,15.2)
@@ -10,9 +11,21 @@ var clock := 0.0
 var defeated := false
 var turn_remaining := 0.0
 var attack_remaining := 0.0
+var defeat_particles: CPUParticles3D
 var attack_target: CharacterBody3D
 @onready var visual := $Visual as Node3D
 @onready var visual_scale := visual.scale
+
+func _ready() -> void:
+	var spores := Spores.new()
+	spores.autoplay = false
+	spores.burst_amount = 8
+	spores.tint = spore_tint
+	spores.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	spores.hide()
+	add_child(spores)
+	defeat_particles = spores
+	RenderWarmup.stage(spores, Spores)
 
 func _physics_process(dt: float) -> void:
 	if defeated or Game.is_hit_stopped():
@@ -101,12 +114,11 @@ func burst() -> void:
 	queue_free()
 
 func emit_defeat_particles() -> void:
-	var spores := Spores.new()
-	spores.burst_amount = 8
-	spores.tint = spore_tint
-	spores.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	spores.position = get_parent().to_local(visual.global_position + Vector3.UP * .35)
-	get_parent().add_child(spores)
+	defeat_particles.reparent(get_parent())
+	defeat_particles.global_position = visual.global_position + Vector3.UP * .35
+	defeat_particles.reset_physics_interpolation()
+	defeat_particles.show()
+	defeat_particles.restart()
 
 func take_rolling_stone_hit(stone: CharacterBody3D) -> void:
 	defeat(stone, false)

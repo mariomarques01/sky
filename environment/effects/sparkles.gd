@@ -1,4 +1,5 @@
 extends CPUParticles3D
+@export var autoplay := true
 @export var tint := Color("#fff1a3")
 @export var burst_amount := 9
 @export var continuous := false
@@ -23,5 +24,5 @@ func _ready() -> void:
 	initial_velocity_min = .8
 	initial_velocity_max = 2.1
 	gravity = Vector3(0,-3.1,0)
-	emitting = true
+	emitting = autoplay
 	if one_shot: finished.connect(queue_free)

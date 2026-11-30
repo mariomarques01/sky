@@ -7,6 +7,7 @@ func contact_player(body: CharacterBody3D) -> void:
 		prepare_attack(body)
 
 func _ready() -> void:
+	super._ready()
 	var player := get_tree().get_first_node_in_group("player")
 	if player:
 		player.ground_pound.connect(on_ground_pound.bind(player))
