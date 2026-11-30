@@ -354,3 +354,15 @@ shape = SubResource("UpperOutcrop")
 [node name="Rock" parent="UpperOutcrop" instance=ExtResource("Rock")]
 position = Vector3(0, 1.40, -0.15)
 scale = Vector3(0.24, 0.54, 0.75)
+
+[node name="FoamBase" type="MeshInstance3D" parent="." groups=["high_profile_detail"]]
+position = Vector3(137.2, -1.03, -1.82)
+scale = Vector3(1.47, 0.08, 0.42)
+mesh = SubResource("FoamMesh")
+cast_shadow = 0
+visibility_range_end = 26.0
+
+[node name="HangingMoss" parent="." groups=["high_profile_detail"] instance=ExtResource("Moss")]
+position = Vector3(134.4, 8.33, -0.72)
+rotation_degrees = Vector3(0, 20, 148)
+scale = Vector3(0.6, 0.83, 0.55)

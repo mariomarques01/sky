@@ -115,9 +115,13 @@ func test_meadow() -> void:
 	var sentry := meadow.get_node("TerraceSentry") as Area3D
 	check(await stomp_patrol(sentry), "sentinela do terraço pode ser derrotada por cima")
 	var heart_guard := meadow.get_node("HeartGuardLeft") as Area3D
-	var second_approach := heart_guard.position.x
 	check(await run_to(84.15, 150) and player.position.y > 3.0, "segunda subida gramada a pé")
-	check(absf(heart_guard.position.x - second_approach) > 0.06 and meadow.has_node("HeartGuardRight"), "dois inimigos cercam a caixa do coração")
+	var guard_x: float = heart_guard.position.x
+	var moved := false
+	for frame in 24:
+		await frames(1)
+		moved = moved or absf(heart_guard.position.x - guard_x) > .06
+	check(moved and meadow.has_node("HeartGuardRight"), "dois inimigos cercam a caixa do coração")
 	check(await stomp_patrol(heart_guard), "salto abre espaço para a caixa escoltada")
 	await run_to(85.9, 100)
 	Game.health = 2
@@ -266,13 +270,17 @@ func reach_cannon(trail: Node3D) -> bool:
 		if frame == last_jump + 26:
 			Input.action_release("jump")
 		if player.is_on_floor() and frame > last_jump + 27:
+			var jump_to_mouth := absf(cannon.position.x - player.position.x) < 1.1
+			var barrel_ahead := false
 			for child in trail.get_children():
 				if child is RigidBody3D:
 					var distance: float = child.global_position.x - player.global_position.x
 					if distance > .4 and distance < 3.0:
-						last_jump = frame
-						Input.action_press("jump")
+						barrel_ahead = true
 						break
+			if jump_to_mouth or barrel_ahead:
+				last_jump = frame
+				Input.action_press("jump")
 		await frames(1)
 	stop_input()
 	return false

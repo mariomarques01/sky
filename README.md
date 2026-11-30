@@ -4,7 +4,7 @@
 
 Abra `project.godot` no Godot 4.7.2, aguarde a importação e pressione **F6** na cena World_01_Level_01 ou **F5** a partir de qualquer cena. A primeira importação extrai os materiais do explorador e prepara os recursos locais. O jogo funciona offline.
 
-Atravesse a primeira ponte, passe pelo cogumelo e suba os terraços. Depois do arco, siga os cristais dourados pelas ilhas e ruínas até a Ponte Celestial, ou explore as ilhas elevadas em busca de tesouros. Saia do Templo Celestial pela direita para atravessar o Prado Florido. Aterrisse sobre as caixas com estrela para revelar as recompensas. As chamas azuis marcam os checkpoints. A queda devolve o explorador ao último checkpoint ativado nesta partida. Os tesouros únicos, o recorde de cristais dourados, a conclusão e o perfil gráfico ficam em `user://skybound.cfg`.
+Atravesse a primeira ponte, passe pelo cogumelo e suba os terraços. Depois do arco, siga os cristais dourados pelas ilhas e ruínas até a Ponte Celestial, ou explore as ilhas elevadas em busca de tesouros. Saia do Templo Celestial pela direita para atravessar o Prado Florido. Aterrisse sobre as caixas com estrela para revelar as recompensas. As chamas azuis marcam os checkpoints. A queda devolve o explorador ao último checkpoint ativado nesta partida. O save em `user://skybound.cfg` registra separadamente os tesouros, as cenouras encontradas, o recorde e a conclusão de cada ilha.
 
 | Ação | Teclado | Gamepad | Touch |
 |---|---|---|---|
@@ -15,7 +15,9 @@ Atravesse a primeira ponte, passe pelo cogumelo e suba os terraços. Depois do a
 | Soco, chute aéreo ou mergulho | J | Botão superior | Deslize para cima na área livre da metade inferior |
 | Subir em poste | ↑ | Direcional para cima | Para cima no direcional |
 | Usar reserva de cenoura | R | Ombro direito | Toque na reserva sob os contadores |
-| Rolo (rompe faixas e caixas) | X | Botão esquerdo | Ícone de rotação |
+| Rolo (derrota rastejantes e rompe faixas e caixas) | X | Botão esquerdo | Ícone de rotação |
+| Pulo na parede | Espaço ou W ao tocar a parede no ar | Botão inferior | Pulo ao tocar a parede no ar |
+| Impacto vertical (ground pound) | S ou ↓ no ar | Direcional para baixo no ar | Para baixo no direcional, no ar |
 | Pausa | Esc | Start | Ⅱ |
 | Exibir ou ocultar controles virtuais no computador | T | | |
 | Orelhas Planadoras | Segure Pulo durante a queda | Segure o botão inferior | Segure ↑ durante a queda |
@@ -23,11 +25,11 @@ Atravesse a primeira ponte, passe pelo cogumelo e suba os terraços. Depois do a
 | Escavar | Impacto vertical na terra macia | Para baixo no ar sobre terra macia | Para baixo no direcional virtual, no ar sobre terra macia |
 | Ímã de Cristal | Aproxime-se de cristais e moedas | Efeito automático | Efeito automático |
 
-Soltar o salto cedo reduz a altura. Um salto sobre o cogumelo rende uma moeda. O menu de pausa permite reiniciar e alternar os perfis Baixo, Médio e Alto, ajustar tamanho e opacidade dos controles e inverter o lado do direcional. As preferências ficam salvas para a próxima partida.
+Soltar o salto cedo reduz a altura. Um salto sobre o cogumelo rende uma moeda. Abra **Como jogar** na pausa para consultar os controles. O menu permite reiniciar e alternar os perfis Baixo, Médio e Alto, ajustar tamanho e opacidade dos controles e inverter o lado do direcional. As preferências ficam salvas para a próxima partida.
 
 Aperte salto logo após pousar em movimento para encadear o segundo salto. Corra e repita após o segundo pouso para o salto triplo. Agache e salte para saltar longe em movimento ou dar um mortal para trás parado. Inverta a direção durante a corrida e salte enquanto derrapa para o mortal lateral. Salte novamente ao tocar de frente uma parede no ar para quicar nela.
 
-Pressione agachar no ar para preparar um impacto vertical. O botão de ataque no ar dá um chute em baixa velocidade ou um mergulho quando você está rápido. O mergulho termina em deslizada ao tocar o chão. Saltar nessa deslizada dá uma cambalhota. No chão, use o mesmo botão para encadear dois socos e um chute, ou mergulhe durante a corrida. Segure na direção de uma borda ao cair para agarrá-la e salte para subir. À esquerda do início há uma área com caixa quebrável, poste, trampolim, plataforma que cai, plataforma orbital e vento.
+Pressione agachar no ar para preparar um impacto vertical. O botão de ataque no ar dá um chute em baixa velocidade ou um mergulho quando você está rápido. O mergulho termina em deslizada ao tocar o chão. Saltar nessa deslizada dá uma cambalhota. No chão, use o mesmo botão para encadear dois socos e um chute, ou mergulhe durante a corrida. Segure na direção de uma borda ao cair para agarrá-la e salte para subir. À esquerda do início há uma área com caixa quebrável, poste, trampolim, plataforma que cai, plataforma orbital e vento. Siga a placa **Treino de rolo** mais à esquerda para atravessar três rastejantes turquesa, quebrar a caixa sob o teto baixo e ativar um checkpoint.
 
 Depois do mirante, siga os cristais dourados pelo **Caminho dos Ventos**,
 pelas **Ruínas das Cascatas** e pelo **Corredor de Espinhos**. Espere as
@@ -39,9 +41,7 @@ plataforma móvel e a subida para as Cascatas.
 
 No Mirante, combine impacto vertical e salto para passar pelos espinhos e
 pelo Casco de Pedra. Na trilha final, pule os barris e use o canhão ou o cipó. Passe pelo
-checkpoint na ilha de chegada antes de enfrentar o Guardião. Espere os
-flashes para esquivar de saltos e investidas. Recolha o cristal que o chefe
-deixa para concluir a fase.
+checkpoint na ilha de chegada antes de enfrentar o Guardião. O clarão e o som anunciam o próximo ataque. Desvie dos saltos e das investidas e pule sobre as ondas da última fase. Acerte o Guardião com pisão, soco ou impacto vertical. Recolha o cristal da vitória para concluir a ilha.
 
 O resultado mostra o tempo de jogo e as moedas. O relógio para durante a
 pausa, e o melhor tempo só é atualizado ao concluir a fase. Builds de
@@ -62,8 +62,7 @@ estiver ocupado, a cenoura concede seu poder na hora.
 
 Depois do Guardião, atravesse a meta luminosa mais alto para ganhar até nove
 moedas. Os tesouros persistentes rendem uma estrela por terço encontrado.
-O mapa das ilhas fica no resultado da fase. Pisões consecutivos antes de pousar
-rendem moedas crescentes, até cinco por inimigo.
+**Mapa das ilhas**, na pausa e no resultado, mostra as estrelas de cada ilha e permite viajar para as ilhas abertas. Conclua os Jardins Celestiais para abrir as **Ilhas do Ocaso** pelo mapa ou pelo botão **Próxima fase**. O Ocaso tem quatro checkpoints, uma subida de parede, as cenouras de Salto Dourado e Orelhas Planadoras e um Guardião que começa pela investida. Pisões consecutivos antes de pousar rendem moedas crescentes, até cinco por inimigo.
 
 O menu de pausa permite reduzir o tremor da câmera. Os passos de grama, pedra
 e madeira usam sons procedurais temporários gerados por `procedural/bake_audio.py`.

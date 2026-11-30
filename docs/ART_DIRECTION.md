@@ -9,3 +9,10 @@ A implementação distribui essa composição por três enquadramentos jogáveis
 | ![Área inicial](inicio.png) | ![Ponte](ponte.png) | ![Arco](arco.png) |
 
 As capturas são da execução no Godot. A copa, as rochas e o acabamento das ruínas ainda apresentam facetas visíveis. A ilustração oficial tem folhagem mais densa, rocha esculpida e texturas pintadas mais detalhadas.
+
+
+## Perfis e Ilhas do Ocaso
+
+O perfil Médio preserva a camada distante de nuvens com densidade reduzida e usa sete partículas na cascata principal. O Alto mostra a nuvem adicional, a espuma na base e o musgo pendente e usa doze partículas. O Baixo mantém o contorno da cascata, a espuma no topo e o primeiro plano, com as nuvens distantes e as partículas de spray ocultas.
+
+As Ilhas do Ocaso usam fundo índigo, iluminação âmbar e plataformas frias. O turquesa dos rastejantes e a silhueta baixa permanecem visíveis nos dois cenários.

@@ -29,6 +29,8 @@
 [ext_resource type="PackedScene" path="res://environment/movement/MovementObjects.tscn" id="MovementObjects"]
 
 [ext_resource type="Resource" path="res://worlds/world_01/level_01/level_01.tres" id="level"]
+[ext_resource type="PackedScene" path="res://worlds/world_01/level_01/expansion/RollPractice.tscn" id="RollPractice"]
+
 [sub_resource type="ShaderMaterial" id="water"]
 shader = ExtResource("e0")
 [sub_resource type="ShaderMaterial" id="cloud"]
@@ -1222,13 +1224,15 @@ scale = Vector3(0.48,0.65,0.48)
 rotation = Vector3(0,0,0)
 [node name="Expansion" parent="." instance=ExtResource("expansion")]
 
+[node name="RollPractice" parent="." instance=ExtResource("RollPractice")]
+
 [node name="MovementObjects" parent="." instance=ExtResource("MovementObjects")]
 
 [node name="Player"  parent="." instance=ExtResource("e19")]
 position = Vector3(-3,0.12,0)
 [node name="CameraRig" type="Camera3D" parent="."]
 script = ExtResource("e20")
-bounds = Vector2(-2, 224.0)
+bounds = Vector2(-17, 224.0)
 height_lead_range = Vector2(20, 24)
 temple_lead_in = Vector2(55, 60)
 temple_lead_out = Vector2(66, 73)

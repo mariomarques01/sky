@@ -13,6 +13,7 @@ var cascade_terrain: ShaderMaterial
 var waterfall_materials: Array[ShaderMaterial] = []
 var cascade_models: Array[MeshInstance3D] = []
 var profile_details: Array[Node3D] = []
+var high_profile_details: Array[Node3D] = []
 var mist: CPUParticles3D
 @onready var player := get_node_or_null(level.player) as CharacterBody3D
 @onready var camera := get_node_or_null(level.camera) as Camera3D
@@ -50,6 +51,9 @@ func _ready() -> void:
 		var detail := get_node_or_null(path) as Node3D
 		if detail:
 			profile_details.append(detail)
+	for detail: Node3D in get_tree().get_nodes_in_group(&"high_profile_detail"):
+		if is_ancestor_of(detail):
+			high_profile_details.append(detail)
 	decorate()
 	if player:
 		player.position = Game.checkpoint
@@ -73,6 +77,8 @@ func set_quality(value: int) -> void:
 		sun.directional_shadow_max_distance = 18 if quality == 1 else 35
 	for detail in profile_details:
 		detail.visible = full_detail
+	for detail in high_profile_details:
+		detail.visible = quality == 2
 	if motes:
 		motes.emitting = full_detail
 	if mist:
@@ -84,6 +90,7 @@ func set_quality(value: int) -> void:
 		material.set_shader_parameter(&"simple", not full_detail)
 	if spray:
 		spray.process_mode = Node.PROCESS_MODE_INHERIT if full_detail else Node.PROCESS_MODE_DISABLED
+		spray.amount = 7 if quality == 1 else 12
 		spray.emitting = full_detail
 		spray.visible = full_detail
 	if cascade_terrain:

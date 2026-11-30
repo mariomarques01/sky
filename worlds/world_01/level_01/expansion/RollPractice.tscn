@@ -1,0 +1,91 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://enemies/mushroom/Mushroom.tscn" id="Crawler"]
+[ext_resource type="Script" path="res://environment/movement/breakable.gd" id="Crate"]
+[ext_resource type="PackedScene" path="res://worlds/world_01/level_01/expansion/Checkpoint.tscn" id="Checkpoint"]
+
+[sub_resource type="StandardMaterial3D" id="PracticeIslandColor"]
+albedo_color = Color(0.30, 0.49, 0.32, 1)
+
+[sub_resource type="BoxMesh" id="PracticeIslandMesh"]
+size = Vector3(12, 1, 3)
+material = SubResource("PracticeIslandColor")
+
+[sub_resource type="BoxShape3D" id="PracticeIslandShape"]
+size = Vector3(12, 1, 3)
+
+[sub_resource type="StandardMaterial3D" id="LowRoofColor"]
+albedo_color = Color(0.30, 0.43, 0.45, 1)
+
+[sub_resource type="BoxMesh" id="LowRoofMesh"]
+size = Vector3(7.3, 0.38, 2.1)
+material = SubResource("LowRoofColor")
+
+[sub_resource type="BoxShape3D" id="LowRoofShape"]
+size = Vector3(7.3, 0.38, 2.1)
+
+[sub_resource type="StandardMaterial3D" id="RollCrateColor"]
+albedo_color = Color(0.21, 0.60, 0.47, 1)
+
+[sub_resource type="BoxMesh" id="RollCrateMesh"]
+size = Vector3(0.65, 0.64, 0.95)
+material = SubResource("RollCrateColor")
+
+[sub_resource type="BoxShape3D" id="RollCrateShape"]
+size = Vector3(0.65, 0.64, 0.95)
+
+[node name="RollPractice" type="Node3D"]
+
+[node name="PracticeIsland" type="StaticBody3D" parent="."]
+position = Vector3(-12.7, -0.5, 0)
+
+[node name="Collision" type="CollisionShape3D" parent="PracticeIsland"]
+shape = SubResource("PracticeIslandShape")
+
+[node name="Mesh" type="MeshInstance3D" parent="PracticeIsland"]
+mesh = SubResource("PracticeIslandMesh")
+
+[node name="LowRoof" type="StaticBody3D" parent="."]
+position = Vector3(-12.7, 1.29, 0)
+
+[node name="Collision" type="CollisionShape3D" parent="LowRoof"]
+shape = SubResource("LowRoofShape")
+
+[node name="Mesh" type="MeshInstance3D" parent="LowRoof"]
+mesh = SubResource("LowRoofMesh")
+
+[node name="Crawler1" instance=ExtResource("Crawler") parent="."]
+position = Vector3(-9.6, 0, 0)
+limits = Vector2(-9.92, -9.28)
+speed = 0.55
+
+[node name="Crawler2" instance=ExtResource("Crawler") parent="."]
+position = Vector3(-11.6, 0, 0)
+limits = Vector2(-11.92, -11.28)
+speed = 0.55
+
+[node name="Crawler3" instance=ExtResource("Crawler") parent="."]
+position = Vector3(-13.6, 0, 0)
+limits = Vector2(-13.92, -13.28)
+speed = 0.55
+
+[node name="RollCrate" type="StaticBody3D" parent="." groups=["roll_crate"]]
+position = Vector3(-15.5, 0.32, 0)
+script = ExtResource("Crate")
+roll_only = true
+
+[node name="Collision" type="CollisionShape3D" parent="RollCrate"]
+shape = SubResource("RollCrateShape")
+
+[node name="Mesh" type="MeshInstance3D" parent="RollCrate"]
+mesh = SubResource("RollCrateMesh")
+
+[node name="RollCheckpoint" instance=ExtResource("Checkpoint") parent="."]
+position = Vector3(-17.2, 0.45, 0)
+
+[node name="PracticeSign" type="Label3D" parent="."]
+position = Vector3(-7.35, 1.65, -0.8)
+text = "Treino de rolo  ←"
+font_size = 42
+pixel_size = 0.009
+modulate = Color(1, 0.93, 0.64, 1)

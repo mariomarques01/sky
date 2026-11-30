@@ -44,7 +44,7 @@ sem impedir a coleta da cenoura nem a travessia padrão.
 Para repetir a suíte com saves isolados:
 
 ```sh
-for cena in route playthrough expansion enemies movement powers; do
+for cena in route playthrough expansion enemies movement powers islands; do
   XDG_DATA_HOME="$(mktemp -d)" godot --headless "tests/$cena.tscn" || exit 1
 done
 ```
@@ -322,3 +322,16 @@ O canhão aponta para a rampa quando está vazio. Os barris saem da boca na dire
 O coração é recolhido mesmo com a vida cheia e respeita o limite de três pontos. A joia do baú desaparece na abertura. Bandeiras identificam os checkpoints. O cristal-guia dos Ventos acompanha a balsa, e o cristal do Mirante fica sobre a ilha de chegada.
 
 `route`, `playthrough`, `expansion`, `enemies`, `movement` e `powers` passaram no Godot 4.7.2 em modo headless. A expansão confirmou a coleta dos dois cristais pela rota, a coleta do coração com vida cheia, a cura com vida faltando e o desaparecimento da joia do baú. A conferência visual em celular e PWA ficou pendente.
+
+
+## Rolo, Guardião e Ilhas do Ocaso
+
+Godot 4.7.2 no Linux. A suíte headless cobre a rota, a travessia, a expansão, os inimigos, o movimento, os poderes e as duas ilhas. `islands` verifica o alvo de toque da reserva em formato estreito, a pausa, a caixa de rolo, os checkpoints, o pulo na parede, a transição pelo mapa, a luta final do Ocaso e o progresso separado por ilha. Algumas cenas emitem avisos de recursos em uso no encerramento do Godot.
+
+O preset Web foi exportado e empacotado como PWA. A página carregou no Chromium com WebGL 2, em viewport de 390 × 844, com a área segura criada e sem erros no console durante a inicialização. Os números do perfil Baixo estão em [Configuração mobile](MOBILE_OPTIMIZATION.md).
+
+| Validação nativa | Resultado |
+|---|---|
+| Android | A exportação parou na configuração local do Java SDK e Android SDK, incluindo `adb` e `apksigner`. |
+| iOS | A exportação parou porque o preset requer um App Store Team ID. |
+| Android e iPhone reais | Assinatura, instalação, toque, áreas seguras e suspender/retomar ainda não foram verificados em aparelhos. |

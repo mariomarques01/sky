@@ -42,7 +42,33 @@ var result := Label.new()
 var restart := Button.new()
 var next_level := Button.new()
 var map_button := Button.new()
-var island_map := Label.new()
+var island_map := VBoxContainer.new()
+var island_buttons: Array[Button] = []
+var help := Label.new()
+var help_button := Button.new()
+const POWER_ICONS := {
+	"ears": preload("res://ui/powers/ears.svg"),
+	"jump": preload("res://ui/powers/jump.svg"),
+	"dig": preload("res://ui/powers/dig.svg"),
+	"magnet": preload("res://ui/powers/magnet.svg"),
+}
+const CONTROLS := """Mover · Direcional / A, D ou ← →
+Pular · Pulo / Espaço ou W
+Repita Pulo no ar. O Salto Dourado dá o terceiro.
+Rolar · Rolo / X
+Agachar · Direcional para baixo / S ou ↓
+Soco, chute aéreo e mergulho · Swipe ↑ / J
+Parede · Encoste no ar e aperte Pulo
+Impacto vertical · No ar, direcional para baixo / S ou ↓
+Reserva · Toque no item / R
+Agache ao pegar uma cenoura para guardá-la."""
+const TUTORIALS := {
+	&"crawler": ["rolo", "Role para derrotar"],
+	&"grip_wall": ["parede", "Encoste na parede no ar e aperte Pulo"],
+	&"slam_target": ["impacto", "No ar, puxe para baixo para usar o impacto vertical"],
+}
+var tutorial_targets: Dictionary[StringName, Array] = {}
+var tutorial_timer := 0.0
 var counter_tweens: Dictionary = {}
 var notice_tween: Tween
 var stack := VBoxContainer.new()
@@ -181,6 +207,14 @@ func _ready() -> void:
 	opacity_index = clampi(int(Save.data.get_value("toque", "opacidade", 3)), 0, OPACITIES.size()-1)
 	pad.left_handed = bool(Save.data.get_value("toque", "canhoto", false))
 	apply_touch_settings()
+	stack.add_child(help_button)
+	button(help_button, "Como jogar", show_help)
+	stack.add_child(help)
+	label_style(help, 26, Color.WHITE)
+	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	help.text = CONTROLS
+	help.hide()
 	stack.add_child(power_menu)
 	label_style(power_menu, 27, Color("#ffe5a2"))
 	power_menu.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -193,19 +227,32 @@ func _ready() -> void:
 	button(restart,"Reiniciar fase",Scenes.restart)
 	stack.add_child(map_button)
 	button(map_button, "Mapa das ilhas", show_island_map)
-	map_button.hide()
 	stack.add_child(island_map)
-	label_style(island_map, 34, Color("#d4f1ff"))
-	island_map.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	island_map.add_theme_constant_override("separation", 0)
+	for index in Scenes.ISLANDS.size():
+		if index > 0:
+			var path := Label.new()
+			path.text = "│"
+			path.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			label_style(path, 24, Color("#e4a545"))
+			island_map.add_child(path)
+		var island := Button.new()
+		island_map.add_child(island)
+		button(island, "", Scenes.travel.bind(index))
+		island_buttons.append(island)
 	island_map.hide()
 	stack.add_child(next_level)
 	button(next_level, "Próxima fase", Scenes.advance)
 	next_level.hide()
-	menu_buttons = [resume, profile, shake_button, size_button, opacity_button, side_button, restart, next_level, map_button]
+	menu_buttons = [resume, profile, shake_button, size_button, opacity_button, side_button, restart, next_level, map_button, help_button]
+	menu_buttons.append_array(island_buttons)
+	for group: StringName in TUTORIALS:
+		tutorial_targets[group] = get_tree().get_nodes_in_group(group).filter(get_parent().is_ancestor_of)
 	modal.hide()
 	safe.add_child(notice)
 	notice.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	notice.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	notice.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	notice.text = "Checkpoint ativado"
 	label_style(notice, 38, Color("#ffe4a7"))
@@ -261,15 +308,22 @@ func layout() -> void:
 	var unit := minf(safe.size.x / 1280.0, safe.size.y / 590.0)
 	status.position = Vector2(16, 15) * unit
 	notice.offset_top = 24.0 * unit
+	var notice_width := minf(safe.size.x, 760.0)
+	notice.offset_left = -notice_width * .5
+	notice.offset_right = notice_width * .5
+	notice.add_theme_font_size_override("font_size", clampi(roundi(38.0 * unit), 22, 38))
 	status.scale = Vector2.ONE * .555 * unit
-	reserve_button.position = Vector2(105, 165) * unit
-	reserve_button.scale = Vector2.ONE * unit
+	stack.custom_minimum_size.x = minf(520.0, maxf(safe.size.x - 32.0, 0.0))
 	var window_size := Vector2(DisplayServer.window_get_size())
 	if window_size.x <= 0.0 or window_size.y <= 0.0:
 		window_size = visible_size
 	var pixels_to_ui := visible_size / window_size.max(Vector2.ONE)
 	var dpi := DisplayServer.screen_get_dpi(DisplayServer.window_get_current_screen())
 	pad.minimum_target = ceilf(9.0 * maxi(dpi, 96) / 25.4 * maxf(pixels_to_ui.x, pixels_to_ui.y))
+	reserve_button.add_theme_font_size_override("font_size", clampi(roundi(30.0 * unit), 14, 30))
+	reserve_button.custom_minimum_size = Vector2(pad.minimum_target, maxf(74.0 * unit, pad.minimum_target))
+	reserve_button.position = Vector2(16.0, 15.0 + 258.0 * .555) * unit
+	reserve_button.reset_size()
 	for item in menu_buttons:
 		item.custom_minimum_size.y = maxf(74.0, pad.minimum_target)
 	var pause_diameter := 64.0 * unit * (1.25 if safe.size.x < safe.size.y else 1.0)
@@ -301,7 +355,9 @@ func apply_touch_settings() -> void:
 	side_button.text = "Direcional · " + ("Direita (canhoto)" if pad.left_handed else "Esquerda")
 	pad.layout()
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if not modal.visible:
+		check_tutorials(delta)
 	var feather_seconds := ceili(player.wind_feather_time)
 	feather_icon.visible = feather_seconds > 0
 	feather_timer.visible = feather_icon.visible
@@ -356,7 +412,7 @@ func refresh_powers(_power := &"") -> void:
 			continue
 		var details: Array = Powers.DETAILS[power]
 		var icon := TextureRect.new()
-		icon.texture = load("res://ui/powers/%s.svg" % details[2])
+		icon.texture = POWER_ICONS[details[2]]
 		icon.custom_minimum_size = Vector2(38, 38)
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -371,6 +427,7 @@ func refresh_reserve() -> void:
 	reserve_button.visible = power != &"" and not Game.complete
 	if reserve_button.visible:
 		reserve_button.text = "Reserva · %s" % Powers.DETAILS[power][0]
+		reserve_button.reset_size()
 
 func use_reserve() -> void:
 	if get_tree().paused or Game.complete:
@@ -421,19 +478,27 @@ func update_shake_button() -> void:
 	shake_button.text = "Tremor de câmera · %s" % ("Reduzido" if Save.data.get_value("video", "tremor_reduzido", false) else "Normal")
 
 func toggle_pause() -> void:
-	if Game.complete: return
+	if Game.complete:
+		return
+	if help.visible:
+		show_help()
+		return
+	if island_map.visible:
+		show_island_map()
+		return
 	Audio.play(&"ui")
 	modal.visible = not modal.visible
 	get_tree().paused = modal.visible
 	Save.flush()
 	title.text = Game.level.title
+	reserve_button.visible = not modal.visible and Powers.reserved_power != &""
 	pad.release_all()
 	pad.set_process_input(not modal.visible)
 	update_profile()
 	if modal.visible: resume.grab_focus()
 func finish() -> void:
 	title.text = Game.level.completion_title
-	for item in [resume, profile, shake_button, size_button, opacity_button, side_button, power_menu]:
+	for item in [resume, profile, shake_button, size_button, opacity_button, side_button, power_menu, help_button, help]:
 		item.hide()
 	notice.hide()
 	reserve_button.hide()
@@ -449,29 +514,74 @@ func finish() -> void:
 	pad.set_process_input(false)
 	update_profile()
 	get_tree().paused = true
+	next_level.visible = Game.level.next_level != null
 	map_button.show()
 	map_button.grab_focus()
 
+func set_pause_options(enabled: bool) -> void:
+	for item in [resume, profile, shake_button, size_button, opacity_button, side_button, restart]:
+		item.visible = enabled
+	power_menu.visible = enabled and power_icons.get_child_count() > 0
+
+func show_help() -> void:
+	help.visible = not help.visible
+	set_pause_options(not help.visible)
+	map_button.visible = not help.visible
+	title.text = "Como jogar" if help.visible else Game.level.title
+	help_button.text = "Voltar" if help.visible else "Como jogar"
+	help_button.grab_focus()
+
 func show_island_map() -> void:
-	if island_map.visible:
-		title.text = Game.level.completion_title
-		island_map.hide()
-		next_level.hide()
-		result.show()
-		map_button.text = "Mapa das ilhas"
-		return
-	title.text = "Mapa das ilhas"
-	result.hide()
-	map_button.text = "Voltar ao resultado"
-	island_map.text = "◆  %s\n%s" % [Game.level.title, Game.treasure_rating()]
-	if Game.level.next_level:
-		island_map.text += "\n│\n◇  Próxima ilha"
-	island_map.show()
-	next_level.visible = Game.level.next_level != null
-	if next_level.visible:
-		next_level.grab_focus()
+	var opened := not island_map.visible
+	island_map.visible = opened
+	title.text = "Mapa das ilhas" if opened else (
+		Game.level.completion_title if Game.complete else Game.level.title)
+	if Game.complete:
+		result.visible = not opened
+		next_level.visible = not opened and Game.level.next_level != null
+		restart.visible = not opened
 	else:
-		restart.grab_focus()
+		set_pause_options(not opened)
+		help_button.visible = not opened
+	map_button.text = ("Voltar ao resultado" if Game.complete else "Voltar à pausa") if opened else "Mapa das ilhas"
+	for index in island_buttons.size():
+		var island: Array = Scenes.ISLANDS[index]
+		var stars := Game.treasure_stars() if Game.level.save_section == island[1] else clampi(
+			int(Save.data.get_value(island[1], "estrelas", 0)), 0, 3)
+		var unlocked := Scenes.is_island_unlocked(index)
+		var progress := "★".repeat(stars) + "☆".repeat(3 - stars) if unlocked else "Bloqueada"
+		island_buttons[index].text = "%s  ·  %s" % [island[0], progress]
+		island_buttons[index].disabled = not unlocked or Game.level.save_section == island[1]
+	map_button.grab_focus()
+
+func check_tutorials(delta: float) -> void:
+	tutorial_timer -= delta
+	if tutorial_timer > 0.0 or player.recovery > 0.0 or Game.complete:
+		return
+	tutorial_timer = .15
+	var notice_showing := notice.visible and notice.modulate.a > 0.0
+	var camera := get_viewport().get_camera_3d()
+	if not camera:
+		return
+	for group: StringName in TUTORIALS:
+		if notice_showing and group != &"crawler":
+			continue
+		var tip: Array = TUTORIALS[group]
+		if Save.data.get_value("dicas", tip[0], false):
+			continue
+		for target: Node3D in tutorial_targets[group]:
+			if not is_instance_valid(target) or not target.is_visible_in_tree():
+				continue
+			if group == &"crawler":
+				if target.defeated or not camera.is_position_in_frustum(target.global_position + Vector3.UP * .4):
+					continue
+			elif target.global_position.distance_to(player.global_position) > (5.0 if group == &"grip_wall" else 2.7):
+				continue
+			if Save.claim("dicas", tip[0]):
+				Save.schedule_flush()
+				show_notice(tip[1], 2.6)
+			return
+
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("reserve"):
 		use_reserve()

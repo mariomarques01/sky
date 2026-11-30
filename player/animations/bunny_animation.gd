@@ -18,6 +18,7 @@ const LEG_BONES := [["LeftUpLeg", "LeftLeg", "LeftFoot"], ["RightUpLeg", "RightL
 @onready var tree: AnimationTree = $AnimationTree
 @onready var machine := tree.tree_root as AnimationNodeStateMachine
 @onready var playback := tree.get("parameters/playback") as AnimationNodeStateMachinePlayback
+@onready var explorer_meshes := explorer.find_children("*", "MeshInstance3D", true, false)
 var rest: Array[Transform3D] = []
 var blend_from: Array[Transform3D] = []
 var spin_from := Quaternion.IDENTITY
@@ -67,6 +68,8 @@ func _ready() -> void:
 
 func set_quality(value: int) -> void:
 	quality = value
+	for mesh: MeshInstance3D in explorer_meshes:
+		mesh.lod_bias = [0.45, 0.8, 1.0][quality]
 
 func register_landing(speed: float) -> void:
 	landing_force = clampf(inverse_lerp(2.0, 12.0, speed), .18, 1.0)
@@ -246,8 +249,7 @@ func death_arc(progress: float) -> void:
 	position.y = 4.6 * progress * (1.0 - progress) - 1.05 * pow(progress, 2.0)
 	var shrink := lerpf(1.0, .56, smoothstep(.48, 1.0, progress))
 	scale = Vector3(shrink, shrink, shrink)
-	if not authored_pose:
-		explorer.rotation.x = TAU * smoothstep(0.0, 1.0, progress)
+	explorer.rotation.x = TAU * smoothstep(0.0, 1.0, progress)
 	var pivot := Vector3.UP * 0.72
 	explorer.position = pivot - explorer.basis * pivot
 

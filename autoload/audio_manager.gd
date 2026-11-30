@@ -33,6 +33,7 @@ const EFFECTS := {
 	&"triple_jump": preload("res://audio/sfx/triple_jump.wav"),
 	&"wall_kick": preload("res://audio/sfx/wall_kick.wav"),
 	&"dive": preload("res://audio/sfx/dive.wav"),
+	&"boss_warning": preload("res://audio/sfx/ui.wav"),
 	&"boss_hit": preload("res://audio/sfx/boss_hit.wav"),
 	&"boss_defeat": preload("res://audio/sfx/boss_defeat.wav"),
 	&"victory": preload("res://audio/sfx/victory.wav"),

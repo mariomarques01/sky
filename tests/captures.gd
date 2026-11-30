@@ -46,15 +46,26 @@ func capture_cascades(world: Node3D, camera: Camera3D, player: CharacterBody3D, 
 			await get_tree().physics_frame
 		if benchmark:
 			var samples: Array[float] = []
+			var cpu: Array[float] = []
+			var gpu: Array[float] = []
+			var viewport := get_viewport().get_viewport_rid()
+			RenderingServer.viewport_set_measure_render_time(viewport, true)
 			await RenderingServer.frame_post_draw
 			var start := Time.get_ticks_usec()
 			for frame in 75:
 				await RenderingServer.frame_post_draw
 				var now := Time.get_ticks_usec()
 				samples.append((now - start) / 1000.0)
+				cpu.append(RenderingServer.viewport_get_measured_render_time_cpu(viewport))
+				gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(viewport))
 				start = now
 			samples.sort()
-			print("LOW FRAME ", shot[0], " median ", samples[37], " p90 ", samples[67])
+			cpu.sort()
+			gpu.sort()
+			print("LOW ", shot[0], " frame ms ", samples[37], "/", samples[67],
+				" CPU render ms ", cpu[37], " GPU render ms ", gpu[37],
+				" static memory MiB ", Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0,
+				" video memory MiB ", Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0)
 			continue
 		if shot[0] == "leste":
 			hud.show_checkpoint()

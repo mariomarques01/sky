@@ -70,6 +70,7 @@ func begin(level_treasures: Array[String] = [], definition: LevelDefinition = nu
 	counts = [0,0,0]
 	Audio.reset_coin_chain()
 	treasure_ids.assign(level_treasures)
+	sync_treasure_rating()
 	complete = false
 	goal_bonus = 0
 	Powers.begin()
@@ -93,9 +94,16 @@ func collect(kind: int, completes_level := true, bonus := 0, amount := 1) -> voi
 	counts[kind] += amount
 	Audio.play(&"coin" if kind == 1 else &"crystal")
 	changed.emit()
+	sync_treasure_rating()
 	collected.emit(kind)
 	if kind == 2 and completes_level:
 		finish_level()
+
+func sync_treasure_rating() -> void:
+	var stars := treasure_stars()
+	if stars != int(Save.data.get_value(level.save_section, "estrelas", 0)):
+		Save.write(level.save_section, "estrelas", stars)
+		Save.schedule_flush()
 
 func finish_level() -> void:
 	if not complete:
