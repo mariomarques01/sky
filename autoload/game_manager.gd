@@ -83,13 +83,13 @@ func activate_checkpoint(point: Vector3, checkpoint_name: StringName = &"Checkpo
 	checkpoint_activated.emit()
 	Save.schedule_flush()
 
-func collect(kind: int, completes_level := true, bonus := 0) -> void:
+func collect(kind: int, completes_level := true, bonus := 0, amount := 1) -> void:
 	if kind == 2 and completes_level:
 		if complete:
 			return
 		goal_bonus = bonus
 		counts[1] += goal_bonus
-	counts[kind] += 1
+	counts[kind] += amount
 	Audio.play(&"coin" if kind == 1 else &"crystal")
 	changed.emit()
 	collected.emit(kind)

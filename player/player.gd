@@ -54,6 +54,7 @@ var recovery := 0.0
 var landing := 0.0
 var slide_dust_timer := 0.0
 var step_distance := 0.0
+var stomp_chain := 0
 var quality := 1
 var buffered_roll_time := 0.0
 var crouched := false
@@ -225,6 +226,7 @@ func is_striking() -> bool:
 
 func hurt(source_x: float) -> void:
 	if recovery == 0 and not Game.is_hit_stopped() and health.hit():
+		stomp_chain = 0
 		impact.emit()
 		Audio.vibrate(45)
 		if Game.health <= 0:
@@ -236,6 +238,7 @@ func hurt(source_x: float) -> void:
 			var away := signf(global_position.x - source_x)
 			velocity = Vector3(4 * (away if away != 0 else -facing), 4, 0)
 func die() -> void:
+	stomp_chain = 0
 	glide_time = GLIDE_DURATION
 	gliding = false
 	wind_feather_time = 0.0
@@ -254,12 +257,14 @@ func bounce(launch_speed := 0.0) -> void:
 	velocity.y = launch_speed if launch_speed > 0 else jump_speed * .82
 	air_move = &"Bounce"
 	jumps = 1
-func stomp_enemy(held: bool) -> void:
+func stomp_enemy(held: bool) -> int:
+	stomp_chain = mini(stomp_chain + 1, 5)
 	bounce(jump_speed * 1.12 if held else 0.0)
 	Game.hit_stop(IMPACT_STOP_SECONDS)
 	impact.emit()
 	Audio.play(&"stomp")
 	Audio.vibrate(28)
+	return stomp_chain
 
 func jump_capacity() -> int:
 	return 3 if Powers.has(&"salto_dourado") else 2
@@ -403,6 +408,7 @@ func _physics_process(dt: float) -> void:
 	update_magnet(dt)
 	slope_slide = not is_rolling() and floor_before and get_floor_angle() > deg_to_rad(15.0 if slope_slide else 38.0)
 	if floor_before and not (air_move == &"Bounce" and velocity.y > 0):
+		stomp_chain = 0
 		coyote = grace
 		jumps = 0
 	else:

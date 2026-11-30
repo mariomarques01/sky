@@ -102,10 +102,11 @@ func defeat(body: CharacterBody3D, stomp: bool, award_coin := true) -> void:
 	if defeated:
 		return
 	defeated = true
+	var coins := 1
 	if stomp:
-		body.stomp_enemy(Input.is_action_pressed("jump"))
+		coins = body.stomp_enemy(Input.is_action_pressed("jump"))
 	if award_coin:
-		Game.collect(1)
+		Game.collect(1, false, 0, coins)
 	var t := create_tween()
 	var base := visual_scale
 	var away := signf(global_position.x - body.global_position.x)
