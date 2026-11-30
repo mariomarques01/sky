@@ -1,5 +1,6 @@
 extends Node
 
+const RollSound = preload("res://audio/sfx/roll.wav")
 const MUSIC_BUS := &"Música"
 const SFX_BUS := &"SFX"
 const UI_BUS := &"UI"
@@ -8,7 +9,9 @@ const IMPACT_DUCK_DB := {
 	&"hurt": 6.0, &"boss_hit": 7.0, &"boss_defeat": 9.0,
 }
 const EFFECTS := {
-	&"step": preload("res://audio/sfx/step.wav"),
+	&"step_grass": preload("res://audio/sfx/step_grass.wav"),
+	&"step_stone": preload("res://audio/sfx/step_stone.wav"),
+	&"step_wood": preload("res://audio/sfx/step_wood.wav"),
 	&"jump": preload("res://audio/sfx/jump.wav"),
 	&"land": preload("res://audio/sfx/land.wav"),
 	&"punch": preload("res://audio/sfx/punch.wav"),
@@ -37,6 +40,8 @@ const EFFECTS := {
 }
 var voices: Array[AudioStreamPlayer] = []
 var cursor := 0
+var coin_chain := 0
+var last_coin_msec := -1000
 var voice_priorities: PackedInt32Array
 var music_bus := -1
 var music_bus_db := 0.0
@@ -91,6 +96,15 @@ func _register_sample(stream: AudioStream) -> void:
 	if OS.has_feature("web") and stream and not AudioServer.is_stream_registered_as_sample(stream):
 		AudioServer.register_stream_as_sample(stream)
 
+func setup_roll(player: AudioStreamPlayer) -> void:
+	player.stream = prepare_music_loop(RollSound)
+	if OS.has_feature("web"):
+		player.playback_type = AudioServer.PLAYBACK_TYPE_SAMPLE
+
+func reset_coin_chain() -> void:
+	coin_chain = 0
+	last_coin_msec = -1000
+
 func play(effect: StringName, volume_db := 0.0) -> void:
 	var stream := EFFECTS.get(effect) as AudioStream
 	if not stream:
@@ -102,13 +116,18 @@ func play(effect: StringName, volume_db := 0.0) -> void:
 	var priority := 2 if impact_db > 0.0 or effect == &"ui" else 1
 	if effect == &"victory":
 		priority = 3
-	var index := _next_voice(0 if effect == &"step" else priority)
+	var index := _next_voice(0 if String(effect).begins_with("step_") else priority)
 	if index < 0:
 		return
 	var voice := voices[index]
 	voice.stop()
 	voice.bus = UI_BUS if effect == &"ui" else SFX_BUS
 	voice.pitch_scale = 1.0 if effect == &"victory" else randf_range(0.94, 1.06)
+	if effect == &"coin":
+		var now := Time.get_ticks_msec()
+		coin_chain = mini(coin_chain + 1, 5) if now - last_coin_msec <= 650 else 0
+		last_coin_msec = now
+		voice.pitch_scale = pow(2.0, coin_chain / 12.0)
 	voice.volume_db = volume_db
 	voice.stream = stream
 	voice.play()

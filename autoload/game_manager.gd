@@ -68,6 +68,7 @@ func begin(level_treasures: Array[String] = [], definition: LevelDefinition = nu
 	cancel_hit_stop()
 	health = 3
 	counts = [0,0,0]
+	Audio.reset_coin_chain()
 	treasure_ids.assign(level_treasures)
 	complete = false
 	goal_bonus = 0

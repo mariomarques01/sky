@@ -1,5 +1,17 @@
 extends RefCounted
 
+static func footstep(player: CharacterBody3D) -> StringName:
+	for index in player.get_slide_collision_count():
+		var contact := player.get_slide_collision(index)
+		var surface := contact.get_collider() as Node
+		if contact.get_normal().y < .55 or not is_instance_valid(surface):
+			continue
+		if surface.is_in_group(&"wood"):
+			return &"step_wood"
+		if surface.is_in_group(&"grass") or surface.get("meadow") == true:
+			return &"step_grass"
+	return &"step_stone"
+
 static func update_stance(player: CharacterBody3D, wants_crouch: bool) -> void:
 	if wants_crouch == player.crouched:
 		return

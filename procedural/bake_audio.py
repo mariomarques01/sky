@@ -180,3 +180,9 @@ for bar, chord in enumerate(((50, 53, 57), (46, 50, 53), (48, 52, 55), (45, 49, 
         hit = sweep(drum, 122, 46) if step % 4 == 0 else .35 * noise(drum.size)
         add(beat, .15 * hit * np.exp(-30 * drum) * np.minimum(drum * 400, 1))
 write("music/guardian_loop.wav", samples)
+
+# Short, dry footsteps for the three terrain groups.
+effect("step_grass", .11, lambda t: (.76 * noise(t.size) + .24 * sweep(t, 145, 59)) * np.exp(-37*t), .42)
+effect("step_stone", .09, lambda t: (.44 * noise(t.size) + .56 * sweep(t, 430, 120)) * np.exp(-52*t), .45)
+effect("step_wood", .13, lambda t: (.18 * noise(t.size) + .65 * sweep(t, 222, 151)
+                                   + .17 * sweep(t, 730, 540)) * np.exp(-29*t), .42)

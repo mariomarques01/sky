@@ -898,7 +898,7 @@ cast_shadow = 0
 position = Vector3(-1,0,0)
 scale = Vector3(1,1,1)
 rotation = Vector3(0,0,0)
-[node name="Ground" type="StaticBody3D" parent="Gameplay/StartIsland"]
+[node name="Ground" type="StaticBody3D" parent="Gameplay/StartIsland" groups=["grass"]]
 position = Vector3(-1,-0.22,0)
 rotation = Vector3(0,0,0)
 [node name="Collision" type="CollisionShape3D" parent="Gameplay/StartIsland/Ground"]
@@ -907,7 +907,7 @@ shape = SubResource("shape9")
 position = Vector3(16,0.65,0)
 scale = Vector3(1,1,1)
 rotation = Vector3(0,0,0)
-[node name="Ground" type="StaticBody3D" parent="Gameplay/SecondIsland"]
+[node name="Ground" type="StaticBody3D" parent="Gameplay/SecondIsland" groups=["grass"]]
 position = Vector3(16.4,0.43,0)
 rotation = Vector3(0,0,0)
 [node name="Collision" type="CollisionShape3D" parent="Gameplay/SecondIsland/Ground"]
@@ -916,62 +916,62 @@ shape = SubResource("shape10")
 position = Vector3(4.65,0,0)
 scale = Vector3(1,1,1)
 rotation = Vector3(0,0,0)
-[node name="Span0" type="StaticBody3D" parent="Gameplay/WoodenBridge"]
+[node name="Span0" type="StaticBody3D" parent="Gameplay/WoodenBridge" groups=["wood"]]
 position = Vector3(4.9,-0.10503,0)
 rotation = Vector3(0,0,-0.13923)
 [node name="Collision" type="CollisionShape3D" parent="Gameplay/WoodenBridge/Span0"]
 shape = SubResource("shape11")
-[node name="Span1" type="StaticBody3D" parent="Gameplay/WoodenBridge"]
+[node name="Span1" type="StaticBody3D" parent="Gameplay/WoodenBridge" groups=["wood"]]
 position = Vector3(5.4,-0.17087,0)
 rotation = Vector3(0,0,-0.12258)
 [node name="Collision" type="CollisionShape3D" parent="Gameplay/WoodenBridge/Span1"]
 shape = SubResource("shape12")
-[node name="Span2" type="StaticBody3D" parent="Gameplay/WoodenBridge"]
+[node name="Span2" type="StaticBody3D" parent="Gameplay/WoodenBridge" groups=["wood"]]
 position = Vector3(5.9,-0.22429,0)
 rotation = Vector3(0,0,-0.09024)
 [node name="Collision" type="CollisionShape3D" parent="Gameplay/WoodenBridge/Span2"]
 shape = SubResource("shape13")
-[node name="Span3" type="StaticBody3D" parent="Gameplay/WoodenBridge"]
+[node name="Span3" type="StaticBody3D" parent="Gameplay/WoodenBridge" groups=["wood"]]
 position = Vector3(6.4,-0.25797,0)
 rotation = Vector3(0,0,-0.0442)
 [node name="Collision" type="CollisionShape3D" parent="Gameplay/WoodenBridge/Span3"]
 shape = SubResource("shape14")
-[node name="Span4" type="StaticBody3D" parent="Gameplay/WoodenBridge"]
+[node name="Span4" type="StaticBody3D" parent="Gameplay/WoodenBridge" groups=["wood"]]
 position = Vector3(6.9,-0.26592,0)
 rotation = Vector3(0,0,0.01243)
 [node name="Collision" type="CollisionShape3D" parent="Gameplay/WoodenBridge/Span4"]
 shape = SubResource("shape15")
-[node name="Span5" type="StaticBody3D" parent="Gameplay/WoodenBridge"]
+[node name="Span5" type="StaticBody3D" parent="Gameplay/WoodenBridge" groups=["wood"]]
 position = Vector3(7.4,-0.24391,0)
 rotation = Vector3(0,0,0.07548)
 [node name="Collision" type="CollisionShape3D" parent="Gameplay/WoodenBridge/Span5"]
 shape = SubResource("shape16")
-[node name="Span6" type="StaticBody3D" parent="Gameplay/WoodenBridge"]
+[node name="Span6" type="StaticBody3D" parent="Gameplay/WoodenBridge" groups=["wood"]]
 position = Vector3(7.9,-0.18974,0)
 rotation = Vector3(0,0,0.14012)
 [node name="Collision" type="CollisionShape3D" parent="Gameplay/WoodenBridge/Span6"]
 shape = SubResource("shape17")
-[node name="Span7" type="StaticBody3D" parent="Gameplay/WoodenBridge"]
+[node name="Span7" type="StaticBody3D" parent="Gameplay/WoodenBridge" groups=["wood"]]
 position = Vector3(8.4,-0.10342,0)
 rotation = Vector3(0,0,0.20147)
 [node name="Collision" type="CollisionShape3D" parent="Gameplay/WoodenBridge/Span7"]
 shape = SubResource("shape18")
-[node name="Span8" type="StaticBody3D" parent="Gameplay/WoodenBridge"]
+[node name="Span8" type="StaticBody3D" parent="Gameplay/WoodenBridge" groups=["wood"]]
 position = Vector3(8.9,0.01286,0)
 rotation = Vector3(0,0,0.25521)
 [node name="Collision" type="CollisionShape3D" parent="Gameplay/WoodenBridge/Span8"]
 shape = SubResource("shape19")
-[node name="Span9" type="StaticBody3D" parent="Gameplay/WoodenBridge"]
+[node name="Span9" type="StaticBody3D" parent="Gameplay/WoodenBridge" groups=["wood"]]
 position = Vector3(9.4,0.15488,0)
 rotation = Vector3(0,0,0.29801)
 [node name="Collision" type="CollisionShape3D" parent="Gameplay/WoodenBridge/Span9"]
 shape = SubResource("shape20")
-[node name="Span10" type="StaticBody3D" parent="Gameplay/WoodenBridge"]
+[node name="Span10" type="StaticBody3D" parent="Gameplay/WoodenBridge" groups=["wood"]]
 position = Vector3(9.9,0.31663,0)
 rotation = Vector3(0,0,0.32762)
 [node name="Collision" type="CollisionShape3D" parent="Gameplay/WoodenBridge/Span10"]
 shape = SubResource("shape21")
-[node name="Span11" type="StaticBody3D" parent="Gameplay/WoodenBridge"]
+[node name="Span11" type="StaticBody3D" parent="Gameplay/WoodenBridge" groups=["wood"]]
 position = Vector3(10.4,0.4908,0)
 rotation = Vector3(0,0,0.34272)
 [node name="Collision" type="CollisionShape3D" parent="Gameplay/WoodenBridge/Span11"]

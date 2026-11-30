@@ -22,7 +22,6 @@ var wind_feather_time := 0.0
 
 const IMPACT_STOP_SECONDS := 0.05
 const ROLL_BUFFER_WINDOW := .15
-const RollSound = preload("res://audio/sfx/roll.wav")
 const GROUND_DUST_POOL_SIZE := 8
 @export var run_speed := 4.55
 @export var crouch_speed := 2.2
@@ -134,9 +133,7 @@ func set_quality(value: int) -> void:
 	visual.set_quality(quality)
 
 func _ready() -> void:
-	roll_audio.stream = Audio.prepare_music_loop(RollSound)
-	if OS.has_feature("web"):
-		roll_audio.playback_type = AudioServer.PLAYBACK_TYPE_SAMPLE
+	Audio.setup_roll(roll_audio)
 	set_quality(int(Save.data.get_value("video", "perfil", 1)))
 	impact_ring = ImpactRing.instantiate() as Node3D
 	impact_ring.top_level = true
@@ -522,7 +519,7 @@ func update_footsteps(state: StringName, distance: float) -> void:
 	if step_distance < spacing:
 		return
 	step_distance = fposmod(step_distance, spacing)
-	Audio.play(&"step", -11.0 if state == &"Run" else -15.0)
+	Audio.play(Grounded.footstep(self), -11.0 if state == &"Run" else -15.0)
 	if state == &"Run" and quality > 0:
 		emit_ground_dust(Vector3(-facing, .32, 0.0).normalized(), 4)
 
