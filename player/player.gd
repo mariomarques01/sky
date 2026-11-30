@@ -46,6 +46,7 @@ var jumps := 0
 @export var roll_recharge := .35
 var roll_remaining := 0.0
 var roll_cooldown := 0.0
+@onready var roll_streaks: CPUParticles3D = $RollStreaks
 @onready var roll_audio: AudioStreamPlayer = $RollAudio
 var stun := 0.0
 var recovery := 0.0
@@ -153,6 +154,7 @@ func _ready() -> void:
 		add_child(dust)
 		ground_dust_pool.append(dust)
 	RenderWarmup.stage(ground_dust_pool[0], GroundDust)
+	RenderWarmup.stage(roll_streaks, roll_streaks.mesh)
 
 func capsule_fits(feet: Vector3) -> bool:
 	capsule_query.transform = Transform3D(global_basis, feet + Vector3.UP * (standing_capsule.height * .5 + .015))
@@ -331,6 +333,9 @@ func start_roll() -> void:
 	chain_time = 0.0
 	ground_jump_stage = 0
 	Grounded.update_stance(self, true)
+	roll_streaks.direction = Vector3(-facing, 0, 0)
+	roll_streaks.restart()
+	emit_ground_dust(Vector3(-facing, .44, 0).normalized(), 9)
 	roll_audio.play()
 	Audio.vibrate(16)
 
@@ -339,6 +344,7 @@ func stop_roll() -> void:
 		return
 	roll_remaining = 0.0
 	roll_cooldown = roll_recharge
+	roll_streaks.emitting = false
 	roll_audio.stop()
 
 func _physics_process(dt: float) -> void:
@@ -489,8 +495,8 @@ func _physics_process(dt: float) -> void:
 	if is_on_floor() and (is_rolling() or sliding or belly_slide or slope_slide or skid_direction != 0) and absf(velocity.x) > 2.0:
 		slide_dust_timer -= dt
 		if slide_dust_timer <= 0.0:
-			emit_ground_dust(Vector3(-signf(velocity.x), 0.38, 0.0).normalized(), 4)
-			slide_dust_timer = 0.10
+			emit_ground_dust(Vector3(-signf(velocity.x), 0.38, 0.0).normalized(), 7 if is_rolling() else 4)
+			slide_dust_timer = 0.08 if is_rolling() else 0.10
 	else:
 		slide_dust_timer = 0.0
 	var next := movement_pose()

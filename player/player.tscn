@@ -33,6 +33,18 @@ states/Hurt/node = SubResource("PoseHurt")
 states/Hurt/position = Vector2(590, 170)
 states/Death/node = SubResource("PoseDeath")
 states/Death/position = Vector2(300, 260)
+[sub_resource type="StandardMaterial3D" id="RollStreakMaterial"]
+shading_mode = 0
+albedo_color = Color(1, 0.81, 0.42, 1)
+
+[sub_resource type="BoxMesh" id="RollStreakMesh"]
+material = SubResource("RollStreakMaterial")
+size = Vector3(0.28, 0.023, 0.023)
+
+[sub_resource type="Curve" id="RollStreakScale"]
+_data = [Vector2(0, 0.9), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 2
+
 [sub_resource type="SphereShape3D" id="Magnet"]
 radius = 3.0
 
@@ -51,6 +63,21 @@ script = ExtResource("5")
 rotation = Vector3(0,1.5708,0)
 script = ExtResource("3")
 [node name="Explorer" parent="Visual" instance=ExtResource("2")]
+[node name="RollStreaks" type="CPUParticles3D" parent="."]
+position = Vector3(0, 0.42, 0.34)
+emitting = false
+amount = 12
+lifetime = 0.24
+cast_shadow = 0
+mesh = SubResource("RollStreakMesh")
+emission_shape = 3
+emission_box_extents = Vector3(0.18, 0.25, 0.09)
+spread = 9.0
+gravity = Vector3(0, 0, 0)
+initial_velocity_min = 1.5
+initial_velocity_max = 3.0
+scale_amount_curve = SubResource("RollStreakScale")
+
 [node name="RollAudio" type="AudioStreamPlayer" parent="."]
 bus = &"SFX"
 volume_db = -12.0
