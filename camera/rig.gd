@@ -9,6 +9,7 @@ var horizontal_lead := 0.0
 var vertical_reference := 0.0
 const SHAKE_DURATION := .18
 var shake := 0.0
+var reduced_shake := false
 var quality := 1
 var arena_locked := false
 var arena_position := Vector3.ZERO
@@ -31,6 +32,7 @@ func _find_player() -> CharacterBody3D:
 	return get_parent().get_node(path if not path.is_empty() else NodePath("Player")) as CharacterBody3D
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	reduced_shake = bool(Save.data.get_value("video", "tremor_reduzido", false))
 	quality = clampi(int(Save.data.get_value("video", "perfil", 1)), 0, 2)
 	player.connect("impact", func() -> void: shake = SHAKE_DURATION)
 	position = Vector3(player.position.x+1.6,2.45,10.7)
@@ -67,4 +69,4 @@ func _process(dt: float) -> void:
 	shake = maxf(0,shake-dt)
 	var strength: float = [.025, .065, .11][quality]
 	var elapsed := SHAKE_DURATION - shake
-	v_offset = strength * (shake / SHAKE_DURATION) * sin(elapsed * TAU * 18.0)
+	v_offset = strength * (.22 if reduced_shake else 1.0) * (shake / SHAKE_DURATION) * sin(elapsed * TAU * 18.0)

@@ -27,6 +27,7 @@ var modal := ColorRect.new()
 var title := Label.new()
 var resume := Button.new()
 var profile := Button.new()
+var shake_button := Button.new()
 const SIZES := [0.8, 1.0, 1.25]
 const OPACITIES := [0.4, 0.65, 0.85, 1.0]
 var size_button := Button.new()
@@ -167,6 +168,9 @@ func _ready() -> void:
 	button(resume,"Continuar",toggle_pause)
 	stack.add_child(profile)
 	button(profile,"",cycle_profile)
+	stack.add_child(shake_button)
+	button(shake_button, "", toggle_camera_shake)
+	update_shake_button()
 	stack.add_child(size_button)
 	button(size_button, "", change_size)
 	stack.add_child(opacity_button)
@@ -197,7 +201,7 @@ func _ready() -> void:
 	stack.add_child(next_level)
 	button(next_level, "Próxima fase", Scenes.advance)
 	next_level.hide()
-	menu_buttons = [resume, profile, size_button, opacity_button, side_button, restart, next_level, map_button]
+	menu_buttons = [resume, profile, shake_button, size_button, opacity_button, side_button, restart, next_level, map_button]
 	modal.hide()
 	safe.add_child(notice)
 	notice.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
@@ -405,6 +409,17 @@ func cycle_profile() -> void:
 	update_profile()
 func update_profile() -> void:
 	profile.text = "Gráficos · "+str(["Baixo","Médio","Alto"][int(get_parent().get("quality"))])
+func toggle_camera_shake() -> void:
+	var reduced := not bool(Save.data.get_value("video", "tremor_reduzido", false))
+	Save.write("video", "tremor_reduzido", reduced)
+	var camera := get_viewport().get_camera_3d()
+	if camera and "reduced_shake" in camera:
+		camera.reduced_shake = reduced
+	update_shake_button()
+
+func update_shake_button() -> void:
+	shake_button.text = "Tremor de câmera · %s" % ("Reduzido" if Save.data.get_value("video", "tremor_reduzido", false) else "Normal")
+
 func toggle_pause() -> void:
 	if Game.complete: return
 	Audio.play(&"ui")
@@ -418,7 +433,7 @@ func toggle_pause() -> void:
 	if modal.visible: resume.grab_focus()
 func finish() -> void:
 	title.text = Game.level.completion_title
-	for item in [resume, profile, size_button, opacity_button, side_button, power_menu]:
+	for item in [resume, profile, shake_button, size_button, opacity_button, side_button, power_menu]:
 		item.hide()
 	notice.hide()
 	reserve_button.hide()
