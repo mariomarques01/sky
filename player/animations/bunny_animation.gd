@@ -1,5 +1,6 @@
 extends Node3D
 
+const ROLL_SPIN_RATE := 21.0
 const ActionClips = preload("res://player/animations/action_clips.gd")
 const BLEND_TIME := .14
 const LEDGE_BLEND_TIME := .14
@@ -214,7 +215,7 @@ func update_pose(next: StringName, facing: float, speed: float, dt: float, shiel
 	var spin := Vector3.ZERO
 	match next:
 		&"Roll":
-			spin.x = fposmod(pose_time * 14.0, TAU)
+			spin.x = fposmod(pose_time * ROLL_SPIN_RATE, TAU)
 		&"TripleJump", &"SideFlip", &"Rollout":
 			spin.x = TAU * smoothstep(0.0, .54, pose_time)
 		&"Backflip":
