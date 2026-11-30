@@ -20,7 +20,8 @@ const WIND_FEATHER_DURATION := 6.0
 var wind_feather_time := 0.0
 
 const IMPACT_STOP_SECONDS := 0.05
-const DASH_BUFFER_WINDOW := .15
+const ROLL_BUFFER_WINDOW := .15
+const RollSound = preload("res://audio/sfx/roll.wav")
 const GROUND_DUST_POOL_SIZE := 8
 @export var run_speed := 5.2
 @export var crouch_speed := 2.2
@@ -40,15 +41,19 @@ var coyote := 0.0
 var buffered := 0.0
 var jump_during_hit_stop := false
 var jumps := 0
-@onready var dash := $Dash as Node
+@export_range(1.5, 2.5, .05) var roll_duration := 1.8
+@export var roll_speed := 5.6
+@export var roll_recharge := .35
+var roll_remaining := 0.0
+var roll_cooldown := 0.0
+@onready var roll_audio: AudioStreamPlayer = $RollAudio
 var stun := 0.0
 var recovery := 0.0
 var landing := 0.0
 var slide_dust_timer := 0.0
 var step_distance := 0.0
 var quality := 1
-var buffered_dash_time := 0.0
-var buffered_dash_hint := 0.0
+var buffered_roll_time := 0.0
 var crouched := false
 var sliding := false
 const CHAIN_WINDOW := .25
@@ -126,6 +131,9 @@ func set_quality(value: int) -> void:
 	visual.set_quality(quality)
 
 func _ready() -> void:
+	roll_audio.stream = Audio.prepare_music_loop(RollSound)
+	if OS.has_feature("web"):
+		roll_audio.playback_type = AudioServer.PLAYBACK_TYPE_SAMPLE
 	set_quality(int(Save.data.get_value("video", "perfil", 1)))
 	impact_ring = ImpactRing.instantiate() as Node3D
 	impact_ring.top_level = true
@@ -158,8 +166,8 @@ func surface_between(start: Vector3, end: Vector3) -> Dictionary:
 func try_grab_pole() -> void:
 	Traversal.try_grab_pole(self)
 
-func update_pole(axis: float, dt: float) -> void:
-	Traversal.update_pole(self, axis, dt)
+func update_pole(axis: float, dt: float, jump_pressed := false) -> void:
+	Traversal.update_pole(self, axis, dt, jump_pressed or Input.is_action_just_pressed("jump"))
 
 func wind_at_player() -> float:
 	var gust := 0.0
@@ -174,7 +182,6 @@ func enter_cannon(barrel: Node3D) -> void:
 	reset_moves()
 	cannon = barrel
 	velocity = Vector3.ZERO
-	dash.remaining = 0
 	sliding = false
 	buffered = 0
 	global_position = cannon.global_position
@@ -183,7 +190,8 @@ func enter_cannon(barrel: Node3D) -> void:
 
 func reset_moves() -> void:
 	jump_during_hit_stop = false
-	buffered_dash_time = 0.0
+	buffered_roll_time = 0.0
+	stop_roll()
 	cannon = null
 	strike_index = -1
 	combo_buffered = false
@@ -218,7 +226,6 @@ func hurt(source_x: float) -> void:
 		else:
 			reset_moves()
 			stun = .23
-			dash.remaining = 0
 			sliding = false
 			var away := signf(global_position.x - source_x)
 			velocity = Vector3(4 * (away if away != 0 else -facing), 4, 0)
@@ -241,7 +248,6 @@ func bounce(launch_speed := 0.0) -> void:
 	velocity.y = launch_speed if launch_speed > 0 else jump_speed * .82
 	air_move = &"Bounce"
 	jumps = 1
-	dash.refill_air()
 func stomp_enemy(held: bool) -> void:
 	bounce(jump_speed * 1.12 if held else 0.0)
 	Game.hit_stop(IMPACT_STOP_SECONDS)
@@ -306,32 +312,56 @@ func update_magnet(dt: float) -> void:
 
 func reset_powers() -> void:
 	magnet.set_deferred("monitoring", false)
-	dash.refill_air()
 
 func enable_magnet(power: StringName) -> void:
 	if power == &"ima_cristal":
 		magnet.set_deferred("monitoring", true)
 
-func _physics_process(dt: float) -> void:
-	var dash_pressed := Input.is_action_just_pressed("dash")
-	var dash_hint := 0.0
-	if dash_pressed:
-		dash_hint = Game.dash_hint
-		Game.dash_hint = 0.0
-		buffered_dash_time = 0.0
-	if Game.is_hit_stopped():
-		jump_during_hit_stop = jump_during_hit_stop or Input.is_action_just_pressed("jump")
-		if dash_pressed:
-			buffered_dash_time = DASH_BUFFER_WINDOW
-			buffered_dash_hint = dash_hint
+func is_rolling() -> bool:
+	return roll_remaining > 0.0
+
+func start_roll() -> void:
+	roll_remaining = roll_duration
+	slope_slide = false
+	strike_index = -1
+	combo_buffered = false
+	sliding = false
+	skid_direction = 0.0
+	wall_time = 0.0
+	chain_time = 0.0
+	ground_jump_stage = 0
+	Grounded.update_stance(self, true)
+	roll_audio.play()
+	Audio.vibrate(16)
+
+func stop_roll() -> void:
+	if not is_rolling():
 		return
+	roll_remaining = 0.0
+	roll_cooldown = roll_recharge
+	roll_audio.stop()
+
+func _physics_process(dt: float) -> void:
+	var roll_pressed := Input.is_action_just_pressed("roll")
+	var jump_pressed := Input.is_action_just_pressed("jump")
+	if Game.is_hit_stopped():
+		jump_during_hit_stop = jump_during_hit_stop or jump_pressed
+		if roll_pressed:
+			buffered_roll_time = ROLL_BUFFER_WINDOW
+		return
+	jump_pressed = jump_pressed or jump_during_hit_stop
+	jump_during_hit_stop = false
 	wind_feather_time = maxf(0.0, wind_feather_time - dt)
-	if buffered_dash_time > 0.0:
-		dash_pressed = true
-		dash_hint = buffered_dash_hint
-		buffered_dash_time = maxf(0.0, buffered_dash_time - dt)
+	roll_pressed = roll_pressed or buffered_roll_time > 0.0
+	buffered_roll_time = maxf(0.0, buffered_roll_time - dt)
+	roll_cooldown = maxf(0.0, roll_cooldown - dt)
+	if is_rolling():
+		if roll_remaining <= dt:
+			stop_roll()
+		else:
+			roll_remaining -= dt
 	if is_instance_valid(cannon):
-		Traversal.update_cannon(self)
+		Traversal.update_cannon(self, jump_pressed)
 		return
 	if recovery > 0:
 		recovery = maxf(0,recovery-dt)
@@ -342,7 +372,7 @@ func _physics_process(dt: float) -> void:
 			reset_physics_interpolation()
 			health.restore()
 			states.enter(&"Respawn")
-			dash.reset()
+			roll_cooldown = 0.0
 			$Visual.scale = Vector3.ONE
 			$Visual.reset_after_death()
 			stun = 0
@@ -350,29 +380,26 @@ func _physics_process(dt: float) -> void:
 		return
 	ledge_cooldown = maxf(0, ledge_cooldown - dt)
 	if is_instance_valid(ledge):
-		Traversal.update_ledge(self, Input.get_axis("left", "right"), dt)
+		Traversal.update_ledge(self, Input.get_axis("left", "right"), dt, jump_pressed)
 		return
 	pole_cooldown = maxf(0, pole_cooldown - dt)
-	if stun <= 0 and not is_instance_valid(pole):
+	if stun <= 0 and not is_rolling() and not is_instance_valid(pole):
 		try_grab_pole()
 	if is_instance_valid(pole):
-		update_pole(Input.get_axis("left", "right"), dt)
+		update_pole(Input.get_axis("left", "right"), dt, jump_pressed)
 		return
 	var floor_before := is_on_floor()
 	update_magnet(dt)
-	slope_slide = floor_before and get_floor_angle() > deg_to_rad(15.0 if slope_slide else 38.0)
+	slope_slide = not is_rolling() and floor_before and get_floor_angle() > deg_to_rad(15.0 if slope_slide else 38.0)
 	if floor_before and not (air_move == &"Bounce" and velocity.y > 0):
 		coyote = grace
 		jumps = 0
-		dash.refill_air()
 	else:
 		coyote = maxf(0,coyote-dt)
-	if jump_during_hit_stop or Input.is_action_just_pressed("jump"):
+	if jump_pressed:
 		buffered = buffer_window
 	else:
 		buffered = maxf(0.0, buffered - dt)
-	jump_during_hit_stop = false
-	dash.tick(dt,floor_before)
 	stun = maxf(0,stun-dt)
 	landing = maxf(0,landing-dt)
 	chain_time = maxf(0, chain_time - dt)
@@ -381,21 +408,22 @@ func _physics_process(dt: float) -> void:
 	var axis := raw_axis * absf(raw_axis)
 	var wants_crouch := Input.is_action_pressed("crouch")
 	var crouch_pressed := Input.is_action_just_pressed("crouch")
-	if floor_before and stun <= 0 and dash.remaining <= 0 and not belly_slide:
+	if floor_before and stun <= 0 and not is_rolling() and not belly_slide:
 		if crouch_pressed and absf(velocity.x) >= run_speed * .85:
 			sliding = true
 			velocity.x = signf(velocity.x) * slide_speed
 		elif not crouched and skid_direction == 0 and absf(velocity.x) >= run_speed * .5 and axis * velocity.x < -.1:
 			skid_direction = signf(velocity.x)
-	Grounded.update_stance(self, sliding or belly_slide or (wants_crouch and floor_before))
+	Grounded.update_stance(self, is_rolling() or sliding or belly_slide or (wants_crouch and floor_before))
 	if stun <= 0:
-		if floor_before and absf(axis) > .1 and dash.remaining <= 0 and not sliding and not belly_slide and skid_direction == 0:
+		var wants_roll := roll_pressed and floor_before and roll_cooldown <= 0.0 and not is_rolling() and not belly_slide
+		if floor_before and absf(raw_axis) > .1 and not wants_roll and not is_rolling() \
+			and not sliding and not belly_slide and skid_direction == 0:
 			facing = signf(axis)
 		if not floor_before and crouch_pressed and air_move not in [&"PoundWindup", &"GroundPound"]:
 			air_move = &"PoundWindup"
 			pound_time = 0
 			ground_jump_stage = 0
-			dash.remaining = 0
 			wall_time = 0
 		if air_move not in [&"PoundWindup", &"GroundPound"]:
 			if buffered > 0 and (coyote > 0 or jumps < jump_capacity() or wall_time > 0):
@@ -406,20 +434,12 @@ func _physics_process(dt: float) -> void:
 				Airborne.start_dive(self, floor_before and air_move == &"", true)
 			elif Input.is_action_just_pressed("dive"):
 				Airborne.start_dive(self, floor_before and air_move == &"")
-			if dash_pressed and not crouched and dash.launch(floor_before):
-				buffered_dash_time = 0.0
-				if absf(raw_axis) > .1:
-					facing = signf(raw_axis)
-				elif dash_hint != 0.0:
-					facing = dash_hint
-				skid_direction = 0
-				wall_time = 0.0
-				air_move = &""
-				ground_jump_stage = 0
-		if dash.remaining > 0:
-			strike_index = -1
-			combo_buffered = false
-			velocity.x = facing * dash.speed
+			if wants_roll and velocity.y <= 0.0 and air_move == &"":
+				start_roll()
+				buffered_roll_time = 0.0
+		if is_rolling():
+			var steering := facing * raw_axis * .12
+			velocity.x = move_toward(velocity.x, facing * roll_speed * (1.0 + steering), 34.0 * dt)
 		elif strike_index >= 0 and floor_before:
 			Grounded.update_strike(self, dt)
 		else:
@@ -433,8 +453,8 @@ func _physics_process(dt: float) -> void:
 		velocity.y = maxf(velocity.y, -1.15 if not is_zero_approx(wind) else -2.5)
 	velocity.x += wind
 	var pre_velocity := velocity
-	var rushing: bool = sliding or belly_slide or dash.remaining > 0 or air_move == &"Dive"
-	var stepped := floor_before and air_move == &"" and pre_velocity.y <= 0 and Grounded.try_step_up(self, dt)
+	var rushing: bool = sliding or belly_slide or is_rolling() or air_move == &"Dive"
+	var stepped := floor_before and not is_rolling() and air_move == &"" and pre_velocity.y <= 0 and Grounded.try_step_up(self, dt)
 	var feet_before := global_position
 	move_and_slide()
 	if stepped:
@@ -443,6 +463,9 @@ func _physics_process(dt: float) -> void:
 		velocity.x -= wind
 	Airborne.handle_wall(self, pre_velocity, floor_before, rushing)
 	if not is_on_floor():
+		if is_rolling():
+			stop_roll()
+			velocity.x = clampf(velocity.x, -run_speed, run_speed)
 		sliding = false
 		belly_slide = false
 		skid_direction = 0
@@ -463,7 +486,7 @@ func _physics_process(dt: float) -> void:
 		Grounded.handle_landing(self, pre_velocity)
 	elif is_on_floor() or (not floor_before and pre_velocity.y < 0.0):
 		Grounded.bounce_from_crate(self, not floor_before and pre_velocity.y < 0.0)
-	if is_on_floor() and (sliding or belly_slide or slope_slide or skid_direction != 0) and absf(velocity.x) > 2.0:
+	if is_on_floor() and (is_rolling() or sliding or belly_slide or slope_slide or skid_direction != 0) and absf(velocity.x) > 2.0:
 		slide_dust_timer -= dt
 		if slide_dust_timer <= 0.0:
 			emit_ground_dust(Vector3(-signf(velocity.x), 0.38, 0.0).normalized(), 4)
@@ -491,8 +514,8 @@ func update_footsteps(state: StringName, distance: float) -> void:
 func movement_pose() -> StringName:
 	if stun > 0:
 		return &"Hurt"
-	if dash.remaining > 0:
-		return &"Dash"
+	if is_rolling():
+		return &"Roll"
 	if wall_time > 0:
 		return &"WallSlide"
 	if not is_on_floor():

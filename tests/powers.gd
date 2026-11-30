@@ -60,29 +60,6 @@ func test_air_powers() -> void:
 	await press_jump()
 	check(player.jumps == 3 and player.velocity.y < player.jump_speed * .9, "quarto salto não dispara")
 
-	player.position = Vector3(0, 40, 0)
-	player.velocity = Vector3.ZERO
-	player.dash.reset()
-	await frames(2)
-	Input.action_press("dash")
-	await frames(2)
-	Input.action_release("dash")
-	check(player.dash.remaining > 0.0 and player.dash.air_available == 1, "Dash aéreo consome a primeira carga")
-	await frames(24)
-	Input.action_press("dash")
-	await frames(2)
-	Input.action_release("dash")
-	check(player.dash.remaining > 0.0 and player.dash.air_available == 0, "segundo Dash consome a outra carga")
-	await frames(24)
-	Input.action_press("dash")
-	await frames(2)
-	Input.action_release("dash")
-	check(player.dash.remaining <= 0.0, "terceiro Dash bloqueado antes do pouso")
-	player.position = Vector3(0, .03, 0)
-	player.velocity = Vector3.ZERO
-	await frames(8)
-	check(player.is_on_floor() and player.dash.air_available == 2, "pouso restaura duas cargas")
-
 func test_magnet() -> void:
 	player.position = Vector3.ZERO
 	player.velocity = Vector3.ZERO
@@ -136,8 +113,8 @@ func _ready() -> void:
 	Game.begin()
 	await frames(2)
 	check(Powers.unlocked.is_empty() and Powers.collected_carrots.is_empty()
-		and not player.magnet.monitoring and player.dash.air_available == 1,
-		"nova partida limpa poderes, coleta, ímã e cargas extras")
+		and not player.magnet.monitoring,
+		"nova partida limpa poderes, coleta, ímã")
 	var carrot := add_carrot(&"orelhas")
 	await frames(22)
 	check(not is_instance_valid(carrot) and Powers.has(&"orelhas"),

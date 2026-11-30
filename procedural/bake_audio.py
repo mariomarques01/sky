@@ -56,10 +56,14 @@ effect("checkpoint", .38, lambda t: (np.sin(2*np.pi*523*t) + .45*np.sin(2*np.pi*
        + .28*np.sin(2*np.pi*1046*t)) * np.exp(-7.5*t))
 effect("crate", .19, lambda t: (.58 * noise(t.size) + sweep(t, 350, 138)
        + .29 * sweep(t, 950, 326)) * np.exp(-23*t))
-effect("dash", .22, lambda t: (.51 * noise(t.size) + .65 * sweep(t, 180, 620))
-       * np.sin(np.pi*t/.22) * np.exp(-7*t))
 effect("ui", .10, lambda t: (.7 * sweep(t, 720, 509) + .26 * sweep(t, 980, 710))
        * np.exp(-30*t))
+
+# A repeating cloth-and-gravel texture with two soft contacts per loop.
+roll_time = time(.4)
+roll_pulse = np.sin(2 * np.pi * 2.5 * roll_time) ** 4
+roll_grit = np.sin(2 * np.pi * 85 * roll_time) + .4 * np.sin(2 * np.pi * 137.5 * roll_time)
+write("sfx/roll.wav", (.16 * roll_grit + .22 * noise(roll_time.size)) * roll_pulse)
 
 # Two bars of intro and an eight-bar loop at 100 BPM, with a soft plucked lead,
 # bass, chord voicings and brushed percussion.

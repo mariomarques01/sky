@@ -3,7 +3,6 @@ const Pad = preload("res://ui/touch_pad.gd")
 var safe := Control.new()
 const STATUS = preload("res://ui/hud_art/status.png")
 const HEART = preload("res://ui/hud_art/heart.png")
-const CHARGE = preload("res://ui/hud_art/charge.png")
 const PAUSE = preload("res://ui/hud_art/pause.png")
 
 var status := TextureRect.new()
@@ -18,12 +17,9 @@ var shell_icon := TextureRect.new()
 func _find_player() -> CharacterBody3D:
 	var path: NodePath = Game.level.player
 	return get_parent().get_node(path if not path.is_empty() else NodePath("Player")) as CharacterBody3D
-var charge := TextureProgressBar.new()
-var extra_charge := TextureProgressBar.new()
 var power_icons := HBoxContainer.new()
 var power_menu := Label.new()
 var pause_button := TextureButton.new()
-@onready var dash: Node = player.dash
 var pad := Pad.new()
 var touch_visibility_overridden := false
 var modal := ColorRect.new()
@@ -81,21 +77,6 @@ func _ready() -> void:
 		heart.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		heart.position = Vector2(192 + 60 * index, 16)
 		hearts.append(heart)
-	status.add_child(charge)
-	charge.position = Vector2(190, 73)
-	charge.texture_progress = CHARGE
-	charge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	charge.max_value = 1
-	charge.step = 0
-	charge.value = 1
-	status.add_child(extra_charge)
-	extra_charge.texture_progress = CHARGE
-	extra_charge.max_value = 1
-	extra_charge.step = 0
-	extra_charge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	extra_charge.position = charge.position + Vector2(CHARGE.get_width() * .52, 0)
-	extra_charge.scale.x = .48
-	extra_charge.hide()
 	status.add_child(power_icons)
 	power_icons.position = Vector2(470, 158)
 	power_icons.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -294,12 +275,6 @@ func _process(_delta: float) -> void:
 	active_items.visible = feather_icon.visible or shell_icon.visible
 	if feather_icon.visible:
 		feather_timer.text = "%d s" % feather_seconds
-	var dual: bool = dash.capacity() > 1
-	var fill := clampf(1.0 - float(dash.cooldown) / maxf(float(dash.recharge), .001), 0, 1)
-	charge.scale.x = .48 if dual else 1.0
-	charge.value = fill if dash.air_available > 0 else 0.0
-	extra_charge.visible = dual
-	extra_charge.value = 1.0 if dash.air_available > 1 else 0.0
 
 func update_treasure_label(_kind := 0) -> void:
 	treasure_label.text = "Tesouros · %s" % Game.treasure_progress()

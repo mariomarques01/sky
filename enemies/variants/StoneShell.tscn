@@ -17,6 +17,7 @@ rings = 1
 
 [node name="StoneShell" groups=["slam_target"] instance=ExtResource("base")]
 script = ExtResource("script")
+roll_vulnerable = false
 speed = 0.8
 spore_tint = Color(0.61, 0.77, 0.85, 1)
 

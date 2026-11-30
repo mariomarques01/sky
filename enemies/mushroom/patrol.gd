@@ -5,6 +5,7 @@ const ANTICIPATION := .15
 
 @export var limits := Vector2(11.0,15.2)
 @export var speed := 1.1
+@export var roll_vulnerable := false
 @export var spore_tint := Color("#ffca83")
 var direction := -1
 var clock := 0.0
@@ -17,6 +18,8 @@ var attack_target: CharacterBody3D
 @onready var visual_scale := visual.scale
 
 func _ready() -> void:
+	if roll_vulnerable:
+		add_to_group(&"crawler")
 	var spores := Spores.new()
 	spores.autoplay = false
 	spores.burst_amount = 8
@@ -35,7 +38,10 @@ func _physics_process(dt: float) -> void:
 	var previous_target := attack_target
 	for body: Node3D in get_overlapping_bodies():
 		if body.is_in_group("player"):
-			contact_player(body)
+			if body.is_rolling() and is_in_group(&"crawler"):
+				take_roll_hit(body)
+			else:
+				contact_player(body)
 			if defeated:
 				return
 	if is_instance_valid(attack_target):
@@ -87,6 +93,10 @@ func contact_player(body: CharacterBody3D) -> void:
 		defeat(body, stomp)
 	else:
 		prepare_attack(body)
+
+func take_roll_hit(body: CharacterBody3D) -> void:
+	if is_in_group(&"crawler"):
+		defeat(body, false)
 
 func defeat(body: CharacterBody3D, stomp: bool, award_coin := true) -> void:
 	if defeated:

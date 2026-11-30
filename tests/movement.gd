@@ -14,7 +14,7 @@ func frames(count: int) -> void:
 		await get_tree().physics_frame
 
 func reset_at(feet: Vector3) -> void:
-	for action in ["left", "right", "jump", "crouch", "dive", "climb", "dash"]:
+	for action in ["left", "right", "jump", "crouch", "dive", "climb", "roll"]:
 		Input.action_release(action)
 	player.reset_moves()
 	player.buffered = 0
@@ -22,7 +22,7 @@ func reset_at(feet: Vector3) -> void:
 	player.jumps = 0
 	player.stun = 0
 	player.landing = 0
-	player.dash.reset()
+	player.roll_cooldown = 0.0
 	player.position = feet
 	player.velocity = Vector3.ZERO
 	await frames(5)
@@ -49,71 +49,71 @@ func add_block(center: Vector3, size: Vector3) -> StaticBody3D:
 	body.position = center
 	return body
 
-func check_directional_dash() -> void:
-	await reset_at(Vector3.ZERO)
-	Input.action_press("right")
-	await frames(24)
-	Input.action_press("dash")
-	await frames(2)
-	check(player.facing == 1 and is_equal_approx(player.velocity.x, player.dash.speed), "Dash para frente no chão")
-	Input.action_release("right")
-	Input.action_release("dash")
-	for frame in 20:
-		if player.dash.remaining <= 0:
-			break
-		await frames(1)
-	check(player.velocity.x < player.dash.speed and player.velocity.x > player.run_speed,
-		"Dash termina desacelerando gradualmente")
-	await frames(30)
-	check(is_zero_approx(player.velocity.x), "Dash termina em repouso com direcional neutro")
-
-	await reset_at(Vector3.ZERO)
-	Input.action_press("right")
-	await frames(24)
-	Input.action_release("right")
-	Input.action_press("left", .2)
-	Input.action_press("dash")
-	await frames(2)
-	check(player.facing == -1 and is_equal_approx(player.velocity.x, -player.dash.speed),
-		"Dash para trás no chão vence a inércia com analógico acima de 0,1")
-
-	await reset_at(Vector3(0, 2.4, 0))
-	player.facing = 1
-	Input.action_press("left")
-	Input.action_press("dash")
-	await frames(2)
-	check(player.facing == -1 and is_equal_approx(player.velocity.x, -player.dash.speed), "Dash para trás no ar")
-
-	await reset_at(Vector3(38, 2.4, 0))
-	Input.action_press("right")
-	Input.action_press("dash")
-	for frame in 20:
-		await frames(1)
-		if player.air_move == &"Bonk":
-			break
-	check(player.air_move == &"Bonk" and player.dash.remaining == 0.0 and player.velocity.x < 0,
-		"parede interrompe Dash aéreo e repele o jogador")
-	Input.action_release("right")
-	Input.action_release("dash")
-	var contact_x := player.position.x
-	await frames(12)
-	check(player.position.x < contact_x and player.velocity.y < 0, "jogador se afasta da parede e volta a cair")
-
-func check_dash_after_hit_stop() -> void:
+func check_roll() -> void:
 	await reset_at(Vector3.ZERO)
 	player.facing = 1.0
-	Game.hit_stop(.12)
-	Game.dash_hint = -1.0
-	Input.action_press("dash")
+	Input.action_press("left", .6)
+	Input.action_press("roll")
+	await frames(18)
+	Input.action_release("roll")
+	check(player.is_rolling() and player.crouched and player.facing == 1.0
+		and is_equal_approx(player.velocity.x, player.roll_speed * .928), "rolo mantém sentido e abaixa a cápsula")
+	check(not player.is_striking() and player.roll_audio.playing, "rolo tem áudio e não é ataque genérico")
+	Input.action_release("left")
+	await jump()
+	check(not player.is_rolling() and not player.crouched and player.velocity.y > 0.0
+		and not player.roll_audio.playing, "pulo encerra o rolo e seu áudio")
+
+	await reset_at(Vector3(38.5, 0, 0))
+	player.facing = 1.0
+	Input.action_press("roll")
 	await frames(2)
-	Input.action_release("dash")
-	check(Game.is_hit_stopped() and player.dash.remaining == 0.0 and Game.dash_hint == 0.0,
-		"Dash por toque aguarda o fim da pausa de impacto")
+	Input.action_release("roll")
+	while player.is_rolling():
+		await frames(1)
+	check(player.stun > 0.0 and player.velocity.x < 0.0, "parede interrompe rolo com recuo")
+	Input.action_press("roll")
+	await frames(10)
+	check(not player.is_rolling() and player.roll_cooldown > 0.0, "recarga impede outro rolo imediato")
+
+	await reset_at(Vector3.ZERO)
+	player.facing = 1.0
+	Input.action_press("roll")
+	await frames(2)
+	Input.action_release("roll")
+	await frames(125)
+	check(not player.is_rolling() and not player.crouched, "rolo termina sozinho e restaura a cápsula")
+
+	await reset_at(Vector3(99.1, 0, 0))
+	player.facing = 1.0
+	Input.action_press("roll")
+	await frames(25)
+	check(not player.is_on_floor() and not player.is_rolling() and absf(player.velocity.x) <= player.run_speed,
+		"rolo termina na borda sem manter impulso extra no ar")
+
+func check_inputs_after_hit_stop() -> void:
+	await reset_at(Vector3.ZERO)
+	player.facing = -1.0
+	Game.hit_stop(.12)
+	Input.action_press("roll")
+	await frames(2)
+	Input.action_release("roll")
+	check(Game.is_hit_stopped() and not player.is_rolling(), "rolo aguarda o fim do hit-stop")
 	while Game.is_hit_stopped():
 		await frames(1)
 	await frames(2)
-	check(player.dash.remaining > 0.0 and player.facing == -1 and player.velocity.x < -10.0,
-		"Dash dispara após o hit-stop e conserva o sentido do deslize")
+	check(player.is_rolling() and player.velocity.x < 0.0, "toque de rolo é consumido após hit-stop")
+
+	await reset_at(Vector3.ZERO)
+	Game.hit_stop(.12)
+	Input.action_press("jump")
+	await frames(2)
+	Input.action_release("jump")
+	check(Game.is_hit_stopped() and player.is_on_floor(), "pulo aguarda o fim do hit-stop")
+	while Game.is_hit_stopped():
+		await frames(1)
+	await frames(2)
+	check(player.velocity.y > 0.0 and not player.is_on_floor(), "pulo solto durante hit-stop ainda dispara")
 
 func check_items() -> void:
 	await reset_at(Vector3.ZERO)
@@ -370,8 +370,8 @@ func _ready() -> void:
 	check(saw_auto_climb and smooth_auto_climb, "direcional mantido sobe suavemente pelo outro lado")
 
 	await check_items()
-	await check_directional_dash()
-	await check_dash_after_hit_stop()
+	await check_roll()
+	await check_inputs_after_hit_stop()
 	await check_single_jump_gap()
 	await check_crate_landings()
 	await check_grounded_poses()

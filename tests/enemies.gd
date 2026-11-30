@@ -15,6 +15,18 @@ func frames(count: int) -> void:
 		await get_tree().physics_frame
 
 func _ready() -> void:
+	var crawler := preload("res://enemies/mushroom/Mushroom.tscn").instantiate() as Area3D
+	crawler.position = Vector3(-30, 0, 0)
+	arena.add_child(crawler)
+	player.set_physics_process(false)
+	player.position = crawler.position
+	player.start_roll()
+	await frames(4)
+	check(crawler.defeated and player.is_rolling(), "contato com rolo derrota rastejante")
+	player.reset_moves()
+	player.position = Vector3.ZERO
+	player.set_physics_process(true)
+	Game.begin()
 	await frames(5)
 	var barrel := arena.get_node("RollingBarrel") as RigidBody3D
 	var top := barrel.position
@@ -47,10 +59,11 @@ func _ready() -> void:
 	await frames(12)
 	check(Game.health == 3 and spike.attack_target == null, "sair do alcance cancela o ataque")
 	player.position = spike.position + Vector3.UP * .55
+	player.start_roll()
 	await frames(3)
 	check(spike.attack_target == player, "novo contato inicia outra antecipação")
 	await frames(9)
-	check(Game.health == 2 and not spike.defeated, "espinhos causam dano após a antecipação")
+	check(Game.health == 2 and not spike.defeated and not player.is_rolling(), "espinhos causam dano após a antecipação")
 	player.air_move = &"GroundPound"
 	player.ground_pound.emit(spike.position)
 	check(spike.defeated, "impacto vertical derrota espinhos")
@@ -64,7 +77,6 @@ func _ready() -> void:
 	flyer.contact_player(player)
 	check(flyer.defeated and player.velocity.y > 0, "stomp no voador dá quique")
 	player.stun = 0
-	player.dash.air_available = 0
 	player.position = $Arena/Cannon.position
 	await frames(5)
 	check(player.cannon == $Arena/Cannon, "canhão captura por sobreposição")
@@ -79,7 +91,7 @@ func _ready() -> void:
 	await frames(2)
 	player.set_physics_process(false)
 	Input.action_release("jump")
-	check(player.cannon == null and player.velocity.y > 0 and player.dash.air_available > 0, "canhão lança e habilita dash")
+	check(player.cannon == null and player.velocity.y > 0, "canhão lança o jogador")
 	check(cannon.muzzle_flash.visible and cannon.carriage.position.x < cannon.rest_position.x, "disparo produz clarão e recuo")
 	await frames(20)
 	check(not cannon.muzzle_flash.visible and cannon.carriage.position.is_equal_approx(cannon.rest_position), "clarão termina e canhão volta à posição")

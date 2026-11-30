@@ -63,7 +63,6 @@ func _ready() -> void:
 
 func set_quality(value: int) -> void:
 	quality = value
-	$DashTrail.amount = [1, 6, 10][quality]
 
 func anticipate_jump() -> void:
 	takeoff_origin_y = (get_parent() as Node3D).global_position.y
@@ -116,9 +115,6 @@ func animate_power_celebration(dt: float) -> void:
 			pitch("LeftForeArm", -72.0 * weight)
 			pitch("RightForeArm", -72.0 * weight)
 			pitch("Head", 10.0 * weight)
-		&"dash_duplo":
-			pitch("LeftArm", -85.0 * weight)
-			pitch("Spine", 24.0 * weight)
 		&"escavar":
 			pitch("RightArm", -94.0 * weight)
 			pitch("RightForeArm", -48.0 * weight)
@@ -139,7 +135,7 @@ func update_pose(next: StringName, facing: float, speed: float, dt: float, shiel
 		climb_time = minf(climb_time + dt, LEDGE_CLIMB_DURATION)
 	var height := 1.0 + stretch_intensity * clampf(vertical_speed / 10.0, 0.0, 1.0)
 	height -= landing_squash * clampf(landing / 0.08, 0.0, 1.0)
-	if next in [&"Punch", &"Kick", &"AirKick", &"Dash", &"Dive", &"BellySlide"]:
+	if next in [&"Punch", &"Kick", &"AirKick", &"Roll", &"Dive", &"BellySlide"]:
 		height = 1.0
 	var takeoff_offset := 0.0
 	if vertical_speed > 0.0 and takeoff_time > 0.0 and next not in [&"Hurt", &"Death"]:
@@ -150,7 +146,6 @@ func update_pose(next: StringName, facing: float, speed: float, dt: float, shiel
 	takeoff_time = maxf(0.0, takeoff_time - dt)
 	var width := 1.0 / sqrt(height)
 	scale = Vector3(width, height, width)
-	$DashTrail.emitting = quality > 0 and next == &"Dash"
 	var pose_changed := next != pose_name
 	if pose_changed:
 		blend_from.clear()
@@ -202,7 +197,7 @@ func update_pose(next: StringName, facing: float, speed: float, dt: float, shiel
 		pitch("Spine", 12.0 * clampf(speed / 7.0, 0.0, 1.0))
 
 	var blend_duration := BLEND_TIME
-	if next in [&"Jump", &"Landing", &"Dash", &"Hurt"]:
+	if next in [&"Jump", &"Landing", &"Roll", &"Hurt"]:
 		blend_duration = .035
 	elif next in [&"Punch", &"Kick", &"AirKick"]:
 		blend_duration = .05
@@ -218,6 +213,8 @@ func update_pose(next: StringName, facing: float, speed: float, dt: float, shiel
 
 	var spin := Vector3.ZERO
 	match next:
+		&"Roll":
+			spin.x = fposmod(pose_time * 14.0, TAU)
 		&"TripleJump", &"SideFlip", &"Rollout":
 			spin.x = TAU * smoothstep(0.0, .54, pose_time)
 		&"Backflip":
@@ -225,7 +222,7 @@ func update_pose(next: StringName, facing: float, speed: float, dt: float, shiel
 		&"PoundWindup":
 			spin.x = TAU * smoothstep(0.0, .5, pose_time)
 	explorer.quaternion = spin_from.slerp(Quaternion.from_euler(spin), weight)
-	var pivot := Vector3.UP * .72
+	var pivot := Vector3.UP * (.43 if next == &"Roll" else .72)
 	explorer.position = pivot - explorer.basis * pivot
 	visible = shield <= 0 or fmod(shield, .14) < .1
 
@@ -376,9 +373,12 @@ func pose_action(next: StringName, speed: float, dt: float, vertical_speed: floa
 			arms = Vector2(-140.0 + 24.0 * climb, -140.0 - 24.0 * climb)
 			feet[0] = Vector3(0, .15 + .10 * climb, .11)
 			feet[1] = Vector3(0, .15 - .10 * climb, .11)
-		&"Dash":
-			lean = 25.0
-			arms = Vector2(-75.0, 27.0)
+		&"Roll":
+			sink = .30
+			lean = 39.0
+			arms = Vector2(-62.0, -62.0)
+			feet[0] = Vector3(0, .15, .28)
+			feet[1] = feet[0]
 	var hips := joint("Hips")
 	rig.set_bone_pose_position(hips, rig.get_bone_pose_position(hips) - Vector3.UP * sink)
 	pitch("Spine", lean)

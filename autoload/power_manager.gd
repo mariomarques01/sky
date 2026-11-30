@@ -9,13 +9,11 @@ const COLORS := {
 	&"orelhas": Color("#50ead8"),
 	&"salto_dourado": Color("#ffcc57"),
 	&"ima_cristal": Color("#bd7bff"),
-	&"dash_duplo": Color("#65aaff"),
 	&"escavar": Color("#ff8a67"),
 }
 const DETAILS := {
 	&"orelhas": ["Orelhas Planadoras", "Segure Pulo ao cair para planar.", "ears"],
 	&"salto_dourado": ["Salto Dourado", "Aperte Pulo mais uma vez no ar.", "jump"],
-	&"dash_duplo": ["Dash Duplo", "Use Dash duas vezes antes de pousar.", "dash"],
 	&"escavar": ["Escavar", "Use impacto vertical na terra macia.", "dig"],
 	&"ima_cristal": ["Ímã de Cristal", "Aproxime-se de cristais dourados e moedas.", "magnet"],
 }

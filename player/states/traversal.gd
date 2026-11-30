@@ -22,7 +22,7 @@ static func try_ledge(player: CharacterBody3D, normal: Vector3) -> bool:
 	player.air_move = &""
 	return true
 
-static func update_ledge(player: CharacterBody3D, axis: float, dt: float) -> void:
+static func update_ledge(player: CharacterBody3D, axis: float, dt: float, jump_pressed: bool) -> void:
 	player.ledge_elapsed += dt
 	var top: Vector3 = player.ledge.to_global(player.ledge_local_top)
 	player.global_position = player.ledge.to_global(player.ledge_local_hang)
@@ -30,7 +30,7 @@ static func update_ledge(player: CharacterBody3D, axis: float, dt: float) -> voi
 	if Input.is_action_just_pressed("crouch") or (player.ledge_elapsed >= .2 and axis * toward < -.2):
 		player.ledge = null
 		player.ledge_cooldown = .35
-	elif Input.is_action_just_pressed("jump") or (player.ledge_elapsed >= .33 and axis * toward > .2):
+	elif jump_pressed or (player.ledge_elapsed >= .33 and axis * toward > .2):
 		if player.capsule_fits(top):
 			var visual_start: Vector3 = player.visual.global_position
 			player.global_position = top
@@ -66,11 +66,11 @@ static func reset_pole_motion(player: CharacterBody3D) -> void:
 	player.chain_time = 0
 	player.ground_jump_stage = 0
 	player.wall_time = 0
-	player.dash.remaining = 0
+	player.stop_roll()
 
-static func update_pole(player: CharacterBody3D, axis: float, dt: float) -> void:
+static func update_pole(player: CharacterBody3D, axis: float, dt: float, jump_pressed: bool) -> void:
 	var anchor: Vector3 = player.pole.global_position
-	if Input.is_action_just_pressed("jump"):
+	if jump_pressed:
 		player.pole = null
 		player.pole_cooldown = .4
 		player.facing = signf(axis) if absf(axis) > .1 else player.facing
@@ -97,13 +97,12 @@ static func update_pole(player: CharacterBody3D, axis: float, dt: float) -> void
 	player.states.enter(&"Climb")
 	player.visual.update_pose(&"Climb", player.facing, absf(climb_speed), dt, player.health.shield)
 
-static func update_cannon(player: CharacterBody3D) -> void:
-	if not (Input.is_action_just_pressed("jump") or Input.is_action_just_pressed("dive") or Input.is_action_just_pressed("touch_attack")):
+static func update_cannon(player: CharacterBody3D, jump_pressed: bool) -> void:
+	if not (jump_pressed or Input.is_action_just_pressed("dive") or Input.is_action_just_pressed("touch_attack")):
 		return
 	player.velocity = player.cannon.fire()
 	player.cannon = null
 	player.facing = signf(player.velocity.x)
-	player.dash.refill_air()
 	player.air_move = &"Jump"
 	player.jumps = 1
 	player.coyote = 0

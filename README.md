@@ -14,12 +14,11 @@ Atravesse a primeira ponte, passe pelo cogumelo e suba os terraços. Depois do a
 | Agachar ou deslizar durante a corrida | S ou ↓ | Direcional para baixo | Para baixo no direcional |
 | Soco, chute aéreo ou mergulho | J | Botão superior | Toque em Ação para golpear. Para mergulhar em velocidade, deslize para cima na área livre da metade inferior |
 | Subir em poste | ↑ | Direcional para cima | Para cima no direcional |
-| Dash | X ou Shift | Botão esquerdo | — |
+| Rolo | X | Botão esquerdo | Ícone de rotação |
 | Pausa | Esc | Start | Ⅱ |
 | Exibir ou ocultar controles virtuais no computador | T | | |
 | Orelhas Planadoras | Segure Pulo durante a queda | Segure o botão inferior | Segure ↑ durante a queda |
 | Salto Dourado | Pressione Pulo pela terceira vez no ar | Terceiro toque no botão inferior | Terceiro toque em ↑ |
-| Dash Duplo | Use Dash até duas vezes antes de pousar | Botão de Dash até duas vezes no ar | — |
 | Escavar | Impacto vertical na terra macia | Para baixo no ar sobre terra macia | Para baixo no direcional virtual, no ar sobre terra macia |
 | Ímã de Cristal | Aproxime-se de cristais e moedas | Efeito automático | Efeito automático |
 
@@ -54,8 +53,7 @@ Dourada concede Salto Dourado, turquesa concede Orelhas Planadoras
 e violeta concede Ímã de Cristal.
 Explore a prateleira do Prado Florido, a prateleira alta das Cascatas e
 o fim da rota alta do Corredor de Espinhos. O HUD mostra os poderes
-conquistados, e o menu de pausa explica como usar cada um. Dash Duplo
-e Escavar estão preparados para fases futuras. Todos usam os controles
+conquistados, e o menu de pausa explica como usar cada um. Escavar está preparado para fases futuras. Todos usam os controles
 existentes.
 
 ## Projeto

@@ -86,7 +86,7 @@ func check_touch_attack() -> void:
 	touch.pressed = true
 	get_viewport().push_input(touch, true)
 	await frames(2)
-	check(player.strike_index == 0 and player.dash.remaining == 0 and player.is_on_floor()
+	check(player.strike_index == 0 and not player.is_rolling() and player.is_on_floor()
 		and player.get_node("Visual").scale.is_equal_approx(Vector3.ONE), "Ação em corrida inicia soco com proporções normais")
 	touch.pressed = false
 	get_viewport().push_input(touch, true)
@@ -177,8 +177,8 @@ func check_touch_movement(pad: Control) -> void:
 	for side in [1.0, -1.0, 1.0, -1.0]:
 		drag.position = touch.position + Vector2.RIGHT * side * 66 * unit
 		get_viewport().push_input(drag, true)
-		check(Input.get_axis("left", "right") * side > .9 and not Input.is_action_pressed("dash"),
-			"inverter o direcional move o jogador sem disparar Dash")
+		check(Input.get_axis("left", "right") * side > .9 and not Input.is_action_pressed("roll"),
+			"inverter o direcional move o jogador sem disparar Rolo")
 		await frames(1)
 	touch.pressed = false
 	get_viewport().push_input(touch, true)
@@ -189,11 +189,22 @@ func check_touch_movement(pad: Control) -> void:
 	for side in [1.0, -1.0]:
 		drag.position = touch.position + Vector2.RIGHT * side * 66 * unit
 		get_viewport().push_input(drag, true)
-		check(not Input.is_action_pressed("dash"), "deslize horizontal na área livre não dispara Dash")
+		check(not Input.is_action_pressed("roll"), "deslize horizontal na área livre não dispara Rolo")
 	touch.pressed = false
 	get_viewport().push_input(touch, true)
 	await frames(2)
-	check(player.dash.remaining == 0.0, "nenhum toque inicia o Dash")
+	check(not player.is_rolling(), "nenhum toque inicia o Rolo")
+
+	var gesture_origin := touch.position
+	touch.position = pad.global_position + Vector2(pad.get("roll_center"))
+	touch.pressed = true
+	get_viewport().push_input(touch, true)
+	check(Input.is_action_pressed("roll") and not Input.is_action_pressed("jump")
+		and not Input.is_action_pressed("touch_attack"), "ícone de rotação captura o próprio toque")
+	touch.pressed = false
+	get_viewport().push_input(touch, true)
+	check(not Input.is_action_pressed("roll"), "soltar ícone libera ação de rolo")
+	touch.position = gesture_origin
 
 	touch.pressed = true
 	get_viewport().push_input(touch, true)
@@ -212,11 +223,11 @@ func check_camera_jump() -> void:
 	var camera_y := camera.position.y
 	var visual: Node3D = player.visual
 	var clips := 0
-	for action in [&"Jump", &"Fall", &"Land", &"Hurt", &"Dash"]:
+	for action in [&"Jump", &"Fall", &"Land", &"Hurt"]:
 		var clip := visual.library.get_animation(StringName("actions/" + str(action))) as Animation
 		if clip and clip.track_get_key_count(0) >= 3:
 			clips += 1
-	check(clips == 5, "cinco clipes esqueléticos têm múltiplos quadros-chave")
+	check(clips == 4, "quatro clipes esqueléticos têm múltiplos quadros-chave")
 	var jump_played := false
 	var fall_played := false
 	var land_played := false
@@ -273,7 +284,7 @@ func _ready() -> void:
 	await check_touch_movement(pad)
 	player.position = Vector3(-3, .12, 0)
 	player.velocity = Vector3.ZERO
-	player.get_node("Dash").reset()
+	player.stop_roll()
 	await frames(10)
 	check(not Input.is_action_pressed("jump") and not Input.is_action_pressed("right"),"liberação dos dedos")
 	var toggle := InputEventAction.new()
@@ -296,10 +307,10 @@ func _ready() -> void:
 	await frames(3)
 	check(player.get_node("State").get("current")==&"DoubleJump","salto duplo")
 	Input.action_release("jump")
-	Input.action_press("dash")
+	Input.action_press("roll")
 	await frames(3)
-	check(player.velocity.x>10,"dash aéreo")
-	Input.action_release("dash")
+	check(not player.is_rolling(), "rolo bloqueado no ar")
+	Input.action_release("roll")
 	Input.action_release("right")
 	player.position=Vector3(4.1,.18,0)
 	player.velocity=Vector3.ZERO

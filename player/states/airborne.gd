@@ -23,7 +23,7 @@ static func try_jump(player: CharacterBody3D, axis: float, wants_crouch: bool) -
 		else:
 			player.velocity.y = player.jump_speed * player.double_jump_multiplier
 			player.air_move = &"DoubleJump"
-	elif player.belly_slide:
+	elif player.belly_slide or player.is_rolling():
 		player.velocity.y = player.jump_speed * .82
 		player.air_move = &"Rollout"
 	elif wants_crouch or player.sliding:
@@ -63,7 +63,7 @@ static func try_jump(player: CharacterBody3D, axis: float, wants_crouch: bool) -
 	player.buffered = 0
 	player.coyote = 0
 	player.chain_time = 0
-	player.dash.remaining = 0
+	player.stop_roll()
 	match player.air_move:
 		&"GoldenJump":
 			Audio.play(&"golden_jump")
@@ -77,7 +77,7 @@ static func try_jump(player: CharacterBody3D, axis: float, wants_crouch: bool) -
 			Audio.play(&"jump")
 
 static func start_dive(player: CharacterBody3D, grounded: bool, attack_only := false) -> void:
-	if player.dive_used or player.crouched or player.dash.remaining > 0:
+	if player.dive_used or player.crouched or player.is_rolling():
 		return
 	var speed := absf(player.velocity.x)
 	if grounded and (attack_only or speed < player.run_speed * .87):
@@ -117,7 +117,11 @@ static func handle_wall(player: CharacterBody3D, pre_velocity: Vector3, grounded
 		if incoming > 1.0 and player.is_striking() and is_instance_valid(target) and target.has_method("take_movement_hit"):
 			target.call("take_movement_hit")
 	if rushing or (not grounded_before and incoming >= 8.5):
-		player.dash.remaining = 0
+		var roll_bonk: bool = player.is_rolling()
+		player.stop_roll()
+		if roll_bonk and player.is_on_floor():
+			player.stun = .12
+			player.velocity.x = signf(normal.x) * 1.2
 		player.sliding = false
 		player.belly_slide = false
 		if not player.is_on_floor() and player.air_move != &"GroundPound":
@@ -143,9 +147,7 @@ static func handle_wall(player: CharacterBody3D, pre_velocity: Vector3, grounded
 			break
 
 static func update_vertical(player: CharacterBody3D, dt: float) -> void:
-	if player.dash.remaining > 0:
-		player.velocity.y = 0
-	elif player.air_move == &"PoundWindup":
+	if player.air_move == &"PoundWindup":
 		player.pound_time += dt
 		player.velocity.y = maxf(0, 4.5 * (1.0 - player.pound_time / .333))
 		if player.pound_time >= player.POUND_WINDUP:
@@ -159,7 +161,7 @@ static func update_vertical(player: CharacterBody3D, dt: float) -> void:
 
 static func update_glide(player: CharacterBody3D, dt: float, grounded: bool) -> void:
 	var can_glide: bool = not grounded and player.velocity.y < 0.0 and player.wall_time <= 0.0 and not player.is_on_wall() \
-		and player.stun <= 0.0 and player.glide_time > 0.0 and player.dash.remaining <= 0.0 \
+		and player.stun <= 0.0 and player.glide_time > 0.0 \
 		and player.air_move not in [&"GroundPound", &"PoundWindup", &"Dive"] \
 		and Input.is_action_pressed("jump") and Powers.has(&"orelhas")
 	if can_glide:

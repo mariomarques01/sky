@@ -23,7 +23,6 @@ var complete := false
 var run_time := 0.0
 var splits: Dictionary[StringName, float] = {}
 const RUN_LOG_PATH := "user://run_log.txt"
-var dash_hint := 0.0
 const MIN_IMPACT_TIME_SCALE := .001
 const TIMER_EPSILON := .000001
 var impact_timer: SceneTreeTimer
@@ -64,7 +63,6 @@ func begin(level_treasures: Array[String] = [], definition: LevelDefinition = nu
 	Powers.begin()
 	run_time = 0.0
 	splits.clear()
-	dash_hint = 0.0
 	checkpoint = level.spawn
 	changed.emit()
 func activate_checkpoint(point: Vector3, checkpoint_name: StringName = &"Checkpoint") -> void:

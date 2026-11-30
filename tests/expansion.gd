@@ -17,7 +17,7 @@ func check(condition: bool, label: String) -> bool:
 	return condition
 
 func stop_input() -> void:
-	for action in [&"left", &"right", &"jump", &"dash", &"climb", &"crouch"]:
+	for action in [&"left", &"right", &"jump", &"climb", &"crouch"]:
 		Input.action_release(action)
 
 func steer(target_x: float) -> void:
@@ -31,14 +31,10 @@ func steer(target_x: float) -> void:
 	if absf(remaining) > 0.12 and (still_approaching or absf(player.velocity.x) < 0.25):
 		Input.action_press("right" if side > 0 else "left")
 
-func jump_to(target: Node3D, double_jump := false, dash := false, delay := 0) -> bool:
+func jump_to(target: Node3D, double_jump := false, delay := 0) -> bool:
 	var left_floor := false
-	var used_dash := false
-	var second_jump_frame := 34 if dash else 19
+	var second_jump_frame := 19
 	var start_x := player.position.x
-	if dash:
-		steer(target.global_position.x)
-		await frames(2)
 	Input.action_press("jump")
 	for frame in 130:
 		var goal := target.global_position
@@ -48,15 +44,12 @@ func jump_to(target: Node3D, double_jump := false, dash := false, delay := 0) ->
 			Input.action_release("jump")
 		if double_jump and frame == second_jump_frame:
 			Input.action_press("jump")
-		if dash and frame == 6:
-			Input.action_press("dash")
 		await frames(1)
-		used_dash = used_dash or player.dash.remaining > 0.0
 		left_floor = left_floor or not player.is_on_floor()
 		if left_floor and player.is_on_floor() and absf(player.position.x - goal.x) < 0.55 and absf(player.position.y - goal.y) < 0.2:
 			stop_input()
 			await frames(9)
-			return check(not dash or used_dash, str(target.name))
+			return check(true, str(target.name))
 		if player.get("recovery") > 0:
 			break
 	stop_input()
@@ -130,7 +123,7 @@ func test_meadow() -> void:
 	shelf_entry.name = "Prateleira de flores"
 	meadow.add_child(shelf_entry)
 	shelf_entry.position = Vector3(88.85, 5.15, 0)
-	await jump_to(shelf_entry, true, false, 14)
+	await jump_to(shelf_entry, true, 14)
 	check(await stomp(meadow.get_node("ShelfCrate")), "caixa da saliência opcional pode ser quebrada")
 	check(await run_to(96.05, 185) and Game.checkpoint.x > 96.0, "checkpoint do prado após os terraços")
 	var hud := world.get_node("CanvasLayer")
@@ -227,7 +220,7 @@ func test_new_sections() -> void:
 	Game.health = 2
 	check(await run_to(144.55, 90) and Game.health == 3, "coração da cascata recupera vida")
 	await frames(12)
-	await jump_to(ruins.get_node("CascadeAlcove"), true, false, 15)
+	await jump_to(ruins.get_node("CascadeAlcove"), true, 15)
 	check(Save.data.get_value(Game.level.treasure_section, "cascade_alcove", false), "tesouro da cascata acessível")
 	await jump_toward(149.7, 7.45)
 	var reached_corridor := await run_to(157.25, 170)
@@ -239,7 +232,7 @@ func test_new_sections() -> void:
 	check(await ground_pound_enemy(corridor.get_node("PracticeShell")), "impacto vertical derrota o Casco de Pedra isolado")
 	check(await run_to(162.55, 100), "rota principal dá acesso à rota alta")
 	await frames(12)
-	await jump_to(corridor.get_node("HighStep"), true, false, 12)
+	await jump_to(corridor.get_node("HighStep"), true, 12)
 	await jump_to(corridor.get_node("HighRun"))
 	await jump_to(corridor.get_node("HighCache"))
 	check(Save.data.get_value(Game.level.treasure_section, "corridor_high", false), "rota alta rende o tesouro único")
@@ -369,7 +362,7 @@ func test_optional_feather() -> void:
 	player.position = Vector3(108.55, 3.16, 0)
 	player.velocity = Vector3.ZERO
 	await frames(10)
-	check(await jump_to(walk.get_node("FeatherShelf"), true, false, 42),
+	check(await jump_to(walk.get_node("FeatherShelf"), true, 42),
 		"rota opcional leva à prateleira da Pluma")
 	var crate := walk.get_node_or_null("FeatherCrate") as StaticBody3D
 	if is_instance_valid(crate):
@@ -404,7 +397,7 @@ func test_level_carrots() -> void:
 	player.position = Vector3(142.60, 8.9, 0)
 	player.velocity = Vector3.ZERO
 	await frames(10)
-	check(await jump_to(ruins.get_node("CarrotLedge"), true, false, 32),
+	check(await jump_to(ruins.get_node("CarrotLedge"), true, 32),
 		"salto duplo básico alcança a prateleira nova das Cascatas")
 	await run_to(141.1, 45)
 	await frames(18)
@@ -426,13 +419,12 @@ func test_level_carrots() -> void:
 	for section in ["FlowerMeadow", "CascadeRuins", "SpikeCorridor"]:
 		check(not expansion.get_node(section).has_node("GoldenCarrot"), "cenoura não reaparece no respawn em " + section)
 
-func check_powered_crossing(label: String, start: Vector3, exit_x: float, use_dash: bool) -> void:
+func check_powered_crossing(label: String, start: Vector3, exit_x: float) -> void:
 	stop_input()
 	player.reset_moves()
 	player.position = start
 	player.velocity = Vector3.ZERO
 	player.stun = 0.0
-	player.dash.reset()
 	await frames(8)
 	Input.action_press("right")
 	await frames(15)
@@ -440,7 +432,6 @@ func check_powered_crossing(label: String, start: Vector3, exit_x: float, use_da
 	await frames(3)
 	var peak_x := player.position.x
 	var extra_jumps := 0
-	var dash_used := false
 	var used_golden := false
 	var used_glide := false
 	for frame in 360:
@@ -455,11 +446,6 @@ func check_powered_crossing(label: String, start: Vector3, exit_x: float, use_da
 			Input.action_press("jump")
 			await frames(3)
 			extra_jumps += 1
-		elif use_dash and not dash_used and extra_jumps == 2 and player.velocity.y <= .35:
-			Input.action_press("dash")
-			await frames(2)
-			Input.action_release("dash")
-			dash_used = true
 		await frames(1)
 	stop_input()
 	check(used_golden and used_glide, "teste usa Salto Dourado e Orelhas em " + label)
@@ -570,7 +556,7 @@ func _ready() -> void:
 	landing.position = Vector3(38.25, 1.54, 0)
 	await jump_to(landing)
 	await jump_to(ruins.get_node("UpperWalk"), true)
-	await jump_to(ruins.get_node("HiddenShelf"), true, false, 17)
+	await jump_to(ruins.get_node("HiddenShelf"), true, 17)
 	check(Save.data.get_value(Game.level.treasure_section, "ruins_alcove", false), "coleta na passagem secreta")
 	landing.position = Vector3(47, 1.54, 0)
 	check(await run_to(47, 170), "saída da passagem secreta")
@@ -592,7 +578,7 @@ func _ready() -> void:
 		if i == 3:
 			Game.health = 3
 		var island := route.get_node("TreasureIsland" + str(i))
-		if not await jump_to(island, i != 7, i == 5):
+		if not await jump_to(island, i != 7):
 			get_tree().quit(1)
 			return
 		if i == 3:
@@ -647,10 +633,10 @@ func _ready() -> void:
 		"nova partida disponibiliza outra luta sem conceder a vitória")
 	await test_optional_feather()
 	await test_level_carrots()
-	await check_powered_crossing("Caminho dos Ventos", Vector3(102.95, 2.73, 0), 125.0, true)
-	await check_powered_crossing("Ruínas das Cascatas", Vector3(129.3, 5.65, 0), 155.2, true)
-	await check_powered_crossing("Cachoeira principal", Vector3(134.6, 8.10, 0), 155.2, true)
-	await check_powered_crossing("Corredor de Espinhos", Vector3(157.2, 5.2, 0), 187.0, true)
+	await check_powered_crossing("Caminho dos Ventos", Vector3(102.95, 2.73, 0), 125.0)
+	await check_powered_crossing("Ruínas das Cascatas", Vector3(129.3, 5.65, 0), 155.2)
+	await check_powered_crossing("Cachoeira principal", Vector3(134.6, 8.10, 0), 155.2)
+	await check_powered_crossing("Corredor de Espinhos", Vector3(157.2, 5.2, 0), 187.0)
 	world.queue_free()
 	await frames(3)
 	world = World.instantiate()

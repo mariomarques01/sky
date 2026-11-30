@@ -26,7 +26,6 @@ const EFFECTS := {
 	&"heal": preload("res://audio/sfx/heal.wav"),
 	&"checkpoint": preload("res://audio/sfx/checkpoint.wav"),
 	&"crate": preload("res://audio/sfx/crate.wav"),
-	&"dash": preload("res://audio/sfx/dash.wav"),
 	&"double_jump": preload("res://audio/sfx/double_jump.wav"),
 	&"triple_jump": preload("res://audio/sfx/triple_jump.wav"),
 	&"wall_kick": preload("res://audio/sfx/wall_kick.wav"),
