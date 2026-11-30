@@ -130,6 +130,7 @@ func untrack_movement_node(node: Node) -> void:
 
 func set_quality(value: int) -> void:
 	quality = clampi(value, 0, 2)
+	roll_streaks.amount = [5, 9, 14][quality]
 	visual.set_quality(quality)
 
 func _ready() -> void:

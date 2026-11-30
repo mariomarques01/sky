@@ -95,6 +95,7 @@ static func handle_landing(player: CharacterBody3D, incoming: Vector3) -> void:
 	elif incoming.y <= -2.8:
 		Audio.play(&"land", -4.0)
 		player.emit_ground_dust(Vector3.UP, 7)
+	player.visual.register_landing(absf(incoming.y))
 	player.landing = .08
 	player.wall_time = 0
 	player.last_kick_wall = RID()

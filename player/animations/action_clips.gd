@@ -16,12 +16,12 @@ const POSES := {
 	],
 	&"Land": [
 		[0.00, .04, 11.0, Vector2(-22, 12), Vector3.ZERO, Vector3.ZERO],
-		[0.033, .23, 32.0, Vector2(-45, -18), Vector3.ZERO, Vector3.ZERO],
+		[0.033, .28, 35.0, Vector2(-54, -24), Vector3.ZERO, Vector3.ZERO],
 		[0.08, .09, 13.0, Vector2(-18, -8), Vector3.ZERO, Vector3.ZERO],
 	],
 	&"Hurt": [
 		[0.00, .02, -9.0, Vector2(-19, 12), Vector3.ZERO, Vector3.ZERO],
-		[0.055, -.015, -33.0, Vector2(-70, 35), Vector3(0, .13, .23), Vector3(0, .09, -.17)],
+		[0.055, -.015, -39.0, Vector2(-78, 40), Vector3(0, .13, .23), Vector3(0, .09, -.17)],
 		[0.14, .06, -21.0, Vector2(-35, 25), Vector3(0, .12, .12), Vector3(0, .07, -.12)],
 		[0.23, .04, -6.0, Vector2(-22, 8), Vector3(0, .06, .06), Vector3(0, .03, -.06)],
 	],

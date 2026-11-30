@@ -21,6 +21,8 @@ const LEG_BONES := [["LeftUpLeg", "LeftLeg", "LeftFoot"], ["RightUpLeg", "RightL
 var rest: Array[Transform3D] = []
 var blend_from: Array[Transform3D] = []
 var spin_from := Quaternion.IDENTITY
+var spin_pivot := .72
+var landing_force := 0.0
 var pose_name: StringName
 var authored_pose := false
 var quality := 1
@@ -64,6 +66,9 @@ func _ready() -> void:
 
 func set_quality(value: int) -> void:
 	quality = value
+
+func register_landing(speed: float) -> void:
+	landing_force = clampf(inverse_lerp(2.0, 12.0, speed), .18, 1.0)
 
 func anticipate_jump() -> void:
 	takeoff_origin_y = (get_parent() as Node3D).global_position.y
@@ -134,8 +139,9 @@ func update_pose(next: StringName, facing: float, speed: float, dt: float, shiel
 		var pull := 1.0 - smoothstep(.09, LEDGE_CLIMB_DURATION, climb_time)
 		climb_displacement = climb_offset * Vector3(pull, rise, pull)
 		climb_time = minf(climb_time + dt, LEDGE_CLIMB_DURATION)
-	var height := 1.0 + stretch_intensity * clampf(vertical_speed / 10.0, 0.0, 1.0)
-	height -= landing_squash * clampf(landing / 0.08, 0.0, 1.0)
+	var deformation: float = [.60, .85, 1.0][quality]
+	var height := 1.0 + deformation * stretch_intensity * clampf(absf(vertical_speed) / 11.0, 0.0, 1.0)
+	height -= deformation * landing_squash * landing_force * smoothstep(0.0, .08, landing)
 	if next in [&"Punch", &"Kick", &"AirKick", &"Roll", &"Dive", &"BellySlide"]:
 		height = 1.0
 	var takeoff_offset := 0.0
@@ -148,6 +154,7 @@ func update_pose(next: StringName, facing: float, speed: float, dt: float, shiel
 	var width := 1.0 / sqrt(height)
 	scale = Vector3(width, height, width)
 	var pose_changed := next != pose_name
+	var was_rolling := pose_name == &"Roll" and pose_changed
 	if pose_changed:
 		blend_from.clear()
 		for index in rig.get_bone_count():
@@ -156,6 +163,12 @@ func update_pose(next: StringName, facing: float, speed: float, dt: float, shiel
 		pose_name = next
 		pose_time = 0
 	pose_time += dt
+	if next == &"DoubleJump":
+		var impulse := 1.0 - smoothstep(.015, .145, pose_time)
+		scale *= Vector3(1.0 - .09 * impulse * deformation, 1.0 + .20 * impulse * deformation, 1.0 - .09 * impulse * deformation)
+	elif next == &"Roll":
+		var tuck_in := 1.0 - smoothstep(0.0, .11, pose_time)
+		scale *= Vector3(1.0 + .12 * tuck_in * deformation, 1.0 - .19 * tuck_in * deformation, 1.0 + .10 * tuck_in * deformation)
 	rotation.y = lerp_angle(rotation.y, facing * PI / 2.0, 1.0 - exp(-18.0 * dt))
 	step_offset = move_toward(step_offset, 0.0, 2.8 * dt)
 	position = Vector3.UP * (step_offset + takeoff_offset) + climb_displacement
@@ -198,7 +211,7 @@ func update_pose(next: StringName, facing: float, speed: float, dt: float, shiel
 		pitch("Spine", 12.0 * clampf(speed / 7.0, 0.0, 1.0))
 
 	var blend_duration := BLEND_TIME
-	if next in [&"Jump", &"Landing", &"Roll", &"Hurt"]:
+	if next in [&"Jump", &"Landing", &"Hurt"] and not was_rolling:
 		blend_duration = .035
 	elif next in [&"Punch", &"Kick", &"AirKick"]:
 		blend_duration = .05
@@ -223,18 +236,22 @@ func update_pose(next: StringName, facing: float, speed: float, dt: float, shiel
 		&"PoundWindup":
 			spin.x = TAU * smoothstep(0.0, .5, pose_time)
 	explorer.quaternion = spin_from.slerp(Quaternion.from_euler(spin), weight)
-	var pivot := Vector3.UP * (.43 if next == &"Roll" else .72)
+	spin_pivot = lerpf(spin_pivot, .43 if next == &"Roll" else .72, 1.0 - exp(-25.0 * dt))
+	var pivot := Vector3.UP * spin_pivot
 	explorer.position = pivot - explorer.basis * pivot
 	visible = shield <= 0 or fmod(shield, .14) < .1
 
 func death_arc(progress: float) -> void:
-	position.y = 4.0 * progress * (1.0 - progress) - 0.65 * progress
+		position.y = 4.6 * progress * (1.0 - progress) - 1.05 * pow(progress, 2.0)
+	var shrink := lerpf(1.0, .56, smoothstep(.48, 1.0, progress))
+	scale = Vector3(shrink, shrink, shrink)
 	if not authored_pose:
-		explorer.rotation.x = TAU * progress
+		explorer.rotation.x = TAU * smoothstep(0.0, 1.0, progress)
 	var pivot := Vector3.UP * 0.72
 	explorer.position = pivot - explorer.basis * pivot
 
 func reset_after_death() -> void:
+	spin_pivot = .72
 	step_offset = 0.0
 	position.y = 0.0
 	explorer.rotation = Vector3.ZERO
@@ -340,13 +357,20 @@ func pose_action(next: StringName, speed: float, dt: float, vertical_speed: floa
 			sink = .14 * (1.0 - smoothstep(.02, .22, pose_time))
 			lean = 24.0 if next == &"Landing" else -21.0
 			arms = Vector2(-32.0, 16.0)
-		&"Jump", &"DoubleJump", &"GoldenJump", &"ChainJump", &"TripleJump", &"Backflip", &"SideFlip", &"Bounce", &"WallKick", &"PoleJump", &"Fall", &"Rollout":
+		&"Jump", &"GoldenJump", &"ChainJump", &"TripleJump", &"Backflip", &"SideFlip", &"Bounce", &"WallKick", &"PoleJump", &"Fall", &"Rollout":
 			var tuck := smoothstep(-8.0, 4.0, vertical_speed)
 			lean = lerpf(-8.0, 18.0, tuck)
 			arms = Vector2(-18.0 - 29.0 * tuck, 12.0 - 30.0 * tuck)
 			feet[0] = Vector3(0, .055 + .19 * tuck, .035 + .14 * tuck)
 			feet[1] = Vector3(0, .025 + .12 * tuck, -.085)
 			toe_angle = 13.0 * tuck
+		&"DoubleJump":
+			var tuck := 1.0 - smoothstep(.045, .22, pose_time)
+			sink = .13 * tuck
+			lean = lerpf(-5.0, 24.0, tuck)
+			arms = Vector2(-115.0, -98.0).lerp(Vector2(-32.0, 14.0), 1.0 - tuck)
+			feet[0] = Vector3(0, .30, .24) * tuck
+			feet[1] = Vector3(0, .22, .13) * tuck
 		&"Glide":
 			lean = 31.0
 			arms = Vector2(-49.0, -49.0)
