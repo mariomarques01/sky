@@ -26,7 +26,7 @@ shape = SubResource("Gate")
 [node name="Marks" type="Node3D" parent="." index="2"]
 
 [node name="Lower" type="MeshInstance3D" parent="Marks"]
-position = Vector3(0, .70, -0.22)
+position = Vector3(0, 0.70, -0.22)
 rotation = Vector3(1.5708, 0, 0)
 mesh = SubResource("Marker")
 cast_shadow = 0
