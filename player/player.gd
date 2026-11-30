@@ -38,6 +38,7 @@ const GROUND_DUST_POOL_SIZE := 8
 var facing := 1.0
 var coyote := 0.0
 var buffered := 0.0
+var jump_during_hit_stop := false
 var jumps := 0
 @onready var dash := $Dash as Node
 var stun := 0.0
@@ -180,6 +181,7 @@ func enter_cannon(barrel: Node3D) -> void:
 	states.enter(&"Cannon")
 
 func reset_moves() -> void:
+	jump_during_hit_stop = false
 	buffered_dash_time = 0.0
 	cannon = null
 	strike_index = -1
@@ -317,6 +319,7 @@ func _physics_process(dt: float) -> void:
 		Game.dash_hint = 0.0
 		buffered_dash_time = 0.0
 	if Game.is_hit_stopped():
+		jump_during_hit_stop = jump_during_hit_stop or Input.is_action_just_pressed("jump")
 		if dash_pressed:
 			buffered_dash_time = DASH_BUFFER_WINDOW
 			buffered_dash_hint = dash_hint
@@ -363,7 +366,11 @@ func _physics_process(dt: float) -> void:
 		dash.refill_air()
 	else:
 		coyote = maxf(0,coyote-dt)
-	buffered = buffer_window if Input.is_action_just_pressed("jump") else maxf(0,buffered-dt)
+	if jump_during_hit_stop or Input.is_action_just_pressed("jump"):
+		buffered = buffer_window
+	else:
+		buffered = maxf(0.0, buffered - dt)
+	jump_during_hit_stop = false
 	dash.tick(dt,floor_before)
 	stun = maxf(0,stun-dt)
 	landing = maxf(0,landing-dt)
