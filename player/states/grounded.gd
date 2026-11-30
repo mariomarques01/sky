@@ -130,7 +130,7 @@ static func pose(player: CharacterBody3D) -> StringName:
 		return &"Crouch"
 	if player.landing > 0:
 		return &"Landing"
-	if absf(player.velocity.x) > 4:
+	if absf(player.velocity.x) > player.run_speed * .85:
 		return &"Run"
 	if absf(player.velocity.x) > .1:
 		return &"Walk"
