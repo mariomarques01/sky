@@ -40,6 +40,8 @@ var notice := Label.new()
 var result := Label.new()
 var restart := Button.new()
 var next_level := Button.new()
+var map_button := Button.new()
+var island_map := Label.new()
 var counter_tweens: Dictionary = {}
 var notice_tween: Tween
 var stack := VBoxContainer.new()
@@ -185,10 +187,17 @@ func _ready() -> void:
 	result.hide()
 	stack.add_child(restart)
 	button(restart,"Reiniciar fase",Scenes.restart)
+	stack.add_child(map_button)
+	button(map_button, "Mapa das ilhas", show_island_map)
+	map_button.hide()
+	stack.add_child(island_map)
+	label_style(island_map, 34, Color("#d4f1ff"))
+	island_map.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	island_map.hide()
 	stack.add_child(next_level)
 	button(next_level, "Próxima fase", Scenes.advance)
 	next_level.hide()
-	menu_buttons = [resume, profile, size_button, opacity_button, side_button, restart, next_level]
+	menu_buttons = [resume, profile, size_button, opacity_button, side_button, restart, next_level, map_button]
 	modal.hide()
 	safe.add_child(notice)
 	notice.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
@@ -425,6 +434,17 @@ func finish() -> void:
 	pad.set_process_input(false)
 	update_profile()
 	get_tree().paused = true
+	map_button.show()
+	map_button.grab_focus()
+
+func show_island_map() -> void:
+	title.text = "Mapa das ilhas"
+	result.hide()
+	map_button.hide()
+	island_map.text = "◆  %s\n%s" % [Game.level.title, Game.treasure_rating()]
+	if Game.level.next_level:
+		island_map.text += "\n│\n◇  Próxima ilha"
+	island_map.show()
 	next_level.visible = Game.level.next_level != null
 	if next_level.visible:
 		next_level.grab_focus()
