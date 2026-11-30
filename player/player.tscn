@@ -4,6 +4,17 @@
 [ext_resource type="Script" path="res://player/animations/bunny_animation.gd" id="3"]
 [ext_resource type="Script" path="res://core/state_machine/motion_state.gd" id="4"]
 [ext_resource type="Script" path="res://core/components/health.gd" id="5"]
+[ext_resource type="Script" path="res://environment/effects/contact_shadow.gd" id="ShadowScript"]
+[ext_resource type="Shader" path="res://environment/effects/contact_shadow.gdshader" id="ShadowShader"]
+
+[sub_resource type="ShaderMaterial" id="ShadowMaterial"]
+resource_local_to_scene = true
+shader = ExtResource("ShadowShader")
+
+[sub_resource type="QuadMesh" id="ShadowMesh"]
+size = Vector2(1.05, 1.05)
+orientation = 1
+
 [sub_resource type="CapsuleShape3D" id="body"]
 resource_local_to_scene = true
 radius = 0.27
@@ -63,6 +74,13 @@ script = ExtResource("5")
 rotation = Vector3(0,1.5708,0)
 script = ExtResource("3")
 [node name="Explorer" parent="Visual" instance=ExtResource("2")]
+[node name="ContactShadow" type="MeshInstance3D" parent="."]
+visible = false
+cast_shadow = 0
+mesh = SubResource("ShadowMesh")
+material_override = SubResource("ShadowMaterial")
+script = ExtResource("ShadowScript")
+
 [node name="RollStreaks" type="CPUParticles3D" parent="."]
 position = Vector3(0, 0.42, 0.34)
 emitting = false

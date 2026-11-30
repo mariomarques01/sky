@@ -22,6 +22,7 @@ var rest: Array[Transform3D] = []
 var blend_from: Array[Transform3D] = []
 var spin_from := Quaternion.IDENTITY
 var spin_pivot := .72
+var roll_exit := false
 var landing_force := 0.0
 var pose_name: StringName
 var authored_pose := false
@@ -154,8 +155,8 @@ func update_pose(next: StringName, facing: float, speed: float, dt: float, shiel
 	var width := 1.0 / sqrt(height)
 	scale = Vector3(width, height, width)
 	var pose_changed := next != pose_name
-	var was_rolling := pose_name == &"Roll" and pose_changed
 	if pose_changed:
+		roll_exit = pose_name == &"Roll"
 		blend_from.clear()
 		for index in rig.get_bone_count():
 			blend_from.append(rig.get_bone_pose(index))
@@ -211,7 +212,7 @@ func update_pose(next: StringName, facing: float, speed: float, dt: float, shiel
 		pitch("Spine", 12.0 * clampf(speed / 7.0, 0.0, 1.0))
 
 	var blend_duration := BLEND_TIME
-	if next in [&"Jump", &"Landing", &"Hurt"] and not was_rolling:
+	if next in [&"Jump", &"Landing", &"Hurt"] and not roll_exit:
 		blend_duration = .035
 	elif next in [&"Punch", &"Kick", &"AirKick"]:
 		blend_duration = .05
