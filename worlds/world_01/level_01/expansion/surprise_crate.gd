@@ -34,7 +34,7 @@ func break_from_above(contact: KinematicCollision3D, descending_in_air: bool) ->
 		var box := $Collision.shape as BoxShape3D
 		var top: float = $Collision.position.y + box.size.y * .5
 		var hit_height := to_local(contact.get_position()).y
-		if not descending_in_air or up_normal <= .001 or absf(hit_height - top) > .01:
+		if not descending_in_air or up_normal < -.05 or absf(hit_height - top) > .14:
 			return false
 	take_movement_hit()
 	return true
