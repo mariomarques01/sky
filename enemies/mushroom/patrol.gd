@@ -27,8 +27,8 @@ func _ready() -> void:
 		add_child(visual)
 		var model := CRAWLER_MODEL.instantiate() as Node3D
 		# Fit the supplied mesh to the original footprint and put its base on the ground.
-		model.scale = Vector3.ONE * .52
-		model.position.y = .301
+		model.scale = Vector3.ONE * .624
+		model.position.y = .3612
 		visual.add_child(model)
 		for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 			mesh.lod_bias = .5
