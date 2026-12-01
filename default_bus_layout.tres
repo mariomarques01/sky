@@ -10,6 +10,13 @@ release_ms = 110.0
 ceiling_db = -1.0
 release = 0.08
 
+[sub_resource type="AudioEffectReverb" id="ShortReverb"]
+predelay_msec = 12.0
+predelay_feedback = 0.03
+room_size = 0.18
+damping = 0.70
+wet = 0.10
+
 [resource]
 bus/0/effect/0/effect = SubResource("MasterCompressor")
 bus/0/effect/0/enabled = true
@@ -21,9 +28,14 @@ bus/1/send = &"Master"
 bus/2/name = &"SFX"
 bus/2/volume_db = -5.0
 bus/2/send = &"Master"
+bus/2/effect/0/effect = SubResource("ShortReverb")
+bus/2/effect/0/enabled = true
 bus/3/name = &"UI"
 bus/3/volume_db = -8.0
 bus/3/send = &"Master"
 bus/4/name = &"Ambiente"
 bus/4/volume_db = -10.0
 bus/4/send = &"Master"
+bus/5/name = &"SFX Seco"
+bus/5/volume_db = -5.0
+bus/5/send = &"Master"

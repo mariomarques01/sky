@@ -468,10 +468,10 @@ func _ready() -> void:
 	Audio.play(&"coin")
 	var pitches: Array[float] = []
 	for voice in Audio.voices:
-		if voice.stream == Audio.EFFECTS[&"coin"] and voice.playing:
+		if voice.stream in Audio.effect_streams[&"coin"] and voice.playing:
 			pitches.append(voice.pitch_scale)
 	pitches.sort()
-	check(pitches.size() == 2 and is_equal_approx(pitches[0], 1.0) and pitches[1] > 1.0,
+	check(pitches.size() == 2 and is_equal_approx(pitches[0], 1.0) and is_equal_approx(pitches[1], pow(2.0, 2.0 / 12.0)),
 		"moedas próximas sobem de tom no pool de vozes")
 	Audio.stop_all()
 	await get_tree().create_timer(.3,true,false,true).timeout

@@ -44,7 +44,7 @@ sem impedir a coleta da cenoura nem a travessia padrão.
 Para repetir a suíte com saves isolados:
 
 ```sh
-for cena in route playthrough expansion enemies movement powers islands; do
+for cena in route playthrough expansion enemies movement powers islands audio; do
   XDG_DATA_HOME="$(mktemp -d)" godot --headless "tests/$cena.tscn" || exit 1
 done
 ```
@@ -191,7 +191,9 @@ aberto o efeito dessas mudanças no aparelho.
 
 ## Áudio e resposta ao impacto
 
-`tests/playthrough.tscn` verifica a expansão do pool sem cortes, os buses, o
+`tests/audio.tscn` verifica os WAVs e fallbacks, o sorteio sem repetição, as seis alturas da moeda, o teto da cadeia, o reinício após 650 ms e as rotas de áudio. Passe `-- --listen` ao abrir a cena sem `--headless` para ouvir a sequência.
+
+`tests/playthrough.tscn` verifica a prioridade das vozes do pool, os buses, o
 loop da fase, o jingle de vitória e o fim do hit-stop com impactos
 sobrepostos e o menu pausado. Dois stomps verificam o congelamento durante
 o impacto de 50 ms e comparam o ápice com o botão de pulo solto e segurado.

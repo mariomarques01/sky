@@ -3,6 +3,13 @@ extends Node
 const RollSound = preload("res://audio/sfx/roll.wav")
 const MUSIC_BUS := &"Música"
 const SFX_BUS := &"SFX"
+const DRY_SFX_BUS := &"SFX Seco"
+const SFX_DIRECTORY := "res://audio/sfx/"
+const COIN_STEPS := [0, 2, 4, 7, 9, 12]
+const REVERB_EFFECTS := [
+	&"jump", &"double_jump", &"triple_jump", &"wall_kick",
+	&"coin", &"crystal", &"crystal_shell",
+]
 const UI_BUS := &"UI"
 const IMPACT_DUCK_DB := {
 	&"land": 2.5, &"crate": 3.0, &"stomp": 5.0, &"pound": 8.0,
@@ -40,6 +47,8 @@ const EFFECTS := {
 	&"ui": preload("res://audio/sfx/ui.wav"),
 }
 var voices: Array[AudioStreamPlayer] = []
+var effect_streams: Dictionary[StringName, Array] = {}
+var last_variant: Dictionary[StringName, int] = {}
 var cursor := 0
 var coin_chain := 0
 var last_coin_msec := -1000
@@ -66,6 +75,7 @@ var looping_track: AudioStreamWAV
 var supports_haptics := false
 
 func _ready() -> void:
+	_load_effect_streams()
 	voices.assign($Effects.get_children())
 	voice_priorities.resize(voices.size())
 	music_bus = AudioServer.get_bus_index(MUSIC_BUS)
@@ -81,17 +91,48 @@ func _ready() -> void:
 			player.playback_type = AudioServer.PLAYBACK_TYPE_SAMPLE
 		for voice in voices:
 			voice.playback_type = AudioServer.PLAYBACK_TYPE_SAMPLE
-		for stream in EFFECTS.values():
-			_register_sample(stream)
+		for streams in effect_streams.values():
+			for stream: AudioStream in streams:
+				_register_sample(stream)
 		supports_haptics = JavaScriptBridge.eval("typeof navigator.vibrate === 'function'") == true
 	else:
 		var warmup := AudioStreamPlayer.new()
-		warmup.bus = SFX_BUS
+		warmup.bus = DRY_SFX_BUS
 		warmup.volume_linear = 0.0
 		warmup.stream = EFFECTS[&"checkpoint"]
 		add_child(warmup)
 		warmup.finished.connect(warmup.queue_free)
 		warmup.play()
+
+func _load_effect_streams() -> void:
+	var files := ResourceLoader.list_directory(SFX_DIRECTORY)
+	files.sort()
+	for effect: StringName in EFFECTS:
+		var streams: Array[AudioStream] = []
+		var prefix := String(effect) + "_"
+		for filename in files:
+			if not filename.begins_with(prefix) or not filename.ends_with(".wav"):
+				continue
+			var suffix := filename.get_basename().trim_prefix(prefix)
+			if not suffix.is_valid_int() or suffix.to_int() < 1 or suffix != str(suffix.to_int()):
+				continue
+			var stream := load(SFX_DIRECTORY + filename) as AudioStream
+			if stream:
+				streams.append(stream)
+		if streams.is_empty():
+			streams.append(EFFECTS[effect])
+		effect_streams[effect] = streams
+
+func _choose_effect_stream(effect: StringName) -> AudioStream:
+	var streams: Array = effect_streams[effect]
+	if streams.size() == 1:
+		return streams[0]
+	var previous := int(last_variant.get(effect, -1))
+	var index := randi_range(0, streams.size() - (1 if previous < 0 else 2))
+	if previous >= 0 and index >= previous:
+		index += 1
+	last_variant[effect] = index
+	return streams[index]
 
 func _register_sample(stream: AudioStream) -> void:
 	if OS.has_feature("web") and stream and not AudioServer.is_stream_registered_as_sample(stream):
@@ -107,8 +148,7 @@ func reset_coin_chain() -> void:
 	last_coin_msec = -1000
 
 func play(effect: StringName, volume_db := 0.0) -> void:
-	var stream := EFFECTS.get(effect) as AudioStream
-	if not stream:
+	if not effect_streams.has(effect):
 		return
 	var impact_db := float(IMPACT_DUCK_DB.get(effect, 0.0))
 	if impact_db > 0.0:
@@ -122,15 +162,16 @@ func play(effect: StringName, volume_db := 0.0) -> void:
 		return
 	var voice := voices[index]
 	voice.stop()
-	voice.bus = UI_BUS if effect == &"ui" else SFX_BUS
-	voice.pitch_scale = 1.0 if effect == &"victory" else randf_range(0.94, 1.06)
+	voice.bus = UI_BUS if effect == &"ui" else (
+		SFX_BUS if effect in REVERB_EFFECTS else DRY_SFX_BUS)
+	voice.pitch_scale = 1.0 if effect in [&"victory", &"crystal"] else randf_range(0.94, 1.06)
 	if effect == &"coin":
 		var now := Time.get_ticks_msec()
-		coin_chain = mini(coin_chain + 1, 5) if now - last_coin_msec <= 650 else 0
+		coin_chain = mini(coin_chain + 1, COIN_STEPS.size() - 1) if now - last_coin_msec <= 650 else 0
 		last_coin_msec = now
-		voice.pitch_scale = pow(2.0, coin_chain / 12.0)
+		voice.pitch_scale = pow(2.0, COIN_STEPS[coin_chain] / 12.0)
 	voice.volume_db = volume_db
-	voice.stream = stream
+	voice.stream = _choose_effect_stream(effect)
 	voice.play()
 
 func _next_voice(priority: int) -> int:

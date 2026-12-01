@@ -67,6 +67,14 @@ moedas. Os tesouros persistentes rendem uma estrela por terço encontrado.
 O menu de pausa permite reduzir o tremor da câmera. Os passos de grama, pedra
 e madeira usam sons procedurais temporários gerados por `procedural/bake_audio.py`.
 
+## Sons de pulo e coleta
+
+O pulo comum e os cristais têm três variações cada, e as moedas têm duas. O jogo sorteia as variações sem repetir a última. Moedas coletadas em até 650 ms sobem pelos semitons 0, 2, 4, 7, 9 e 12 e mantêm o último tom até a cadeia acabar.
+
+Para recriar os efeitos, instale NumPy e FFmpeg e rode `python3 procedural/bake_audio.py --effects-only`. Acrescente `--synthetic-only` para gerar só a versão sintética. Para substituir uma variação, coloque o WAV correspondente em `audio/source/`, por exemplo `jump_2.wav`. Registre sua licença e origem nos [créditos de áudio](docs/AUDIO_CREDITS.md) e rode `python3 procedural/import_samples.py`. O importador apara silêncio, aplica fades curtos e ajusta a intensidade antes de gravar PCM mono de 32 kHz e 16 bits em `audio/sfx/`. A pasta de fontes é ignorada pelo Godot. O jogo usa os WAVs numerados quando disponíveis e o WAV sem sufixo como fallback.
+
+Para ouvir cada variação e a sequência das moedas, rode `godot tests/audio.tscn -- --listen`. Para verificar automaticamente a seleção, os formatos e os buses, rode `godot --headless tests/audio.tscn`.
+
 ## Projeto
 
 A cena abre com a geometria do cenário já posicionada e editável. O GLB do personagem, os módulos de ambiente e o retrato estão incluídos. Python serve apenas para reconstruir as malhas procedurais quando necessário.
