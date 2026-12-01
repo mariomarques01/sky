@@ -12,16 +12,15 @@ Quatro autoloads concentram o estado da partida, persistência ConfigFile, repro
 
 ### Áudio e impacto
 
-`Audio` distribui efeitos por SFX e UI, com oito vozes prontas e expansão do
-pool quando todas estão ocupadas. A Web registra os samples na inicialização
-para tirar o custo da primeira reprodução dos frames de jogo. As caixas tocam
-o som quando recebem o golpe e liberam os estilhaços ao fim da compressão.
+`Audio` distribui efeitos entre SFX, SFX Seco e UI com oito vozes. Quando todas estão ocupadas, efeitos de prioridade maior podem substituir uma voz de prioridade menor. O gerenciador descobre WAVs numerados pelo prefixo e evita repetir a última variação do mesmo efeito. Na Web, registra as variações como samples na inicialização. O bus SFX aplica reverb curto aos novos sons de pulo e coleta em builds nativos. A reprodução como sample do Godot na Web toca os WAVs sem processamento de reverb. Os demais efeitos conservam o caminho seco. [Documentação do Godot](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_web.html#audio-playback)
+
+As caixas tocam o som quando recebem o golpe e liberam os estilhaços ao fim da compressão.
 O perfil Baixo usa nove fragmentos de madeira em vez de dezoito.
 
 A música usa dois players no bus Música. O Guardião troca o loop da fase
 pelo tema da luta e restaura o loop da fase na derrota, com fades cruzados
-de 0,5 s. A conclusão para a música e toca o jingle de vitória no bus SFX.
-Os WAVs são sintetizados por `procedural/bake_audio.py`.
+de 0,5 s. A conclusão para a música e toca o jingle de vitória no bus SFX Seco.
+`procedural/bake_audio.py` faz a síntese. `procedural/import_samples.py` sobrepõe as amostras creditadas quando disponíveis.
 
 `Game.hit_stop(0.05)` aplica a pausa de stomp, ground pound e acertos no Guardião.
 Um único temporizador ignora a escala do tempo e continua com o menu pausado.

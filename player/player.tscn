@@ -101,7 +101,7 @@ initial_velocity_max = 3.0
 scale_amount_curve = SubResource("RollStreakScale")
 
 [node name="RollAudio" type="AudioStreamPlayer" parent="."]
-bus = &"SFX"
+bus = &"SFX Seco"
 volume_db = -12.0
 [node name="AnimationTree" type="AnimationTree" parent="Visual"]
 active = false
