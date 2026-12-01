@@ -15,4 +15,4 @@ As capturas são da execução no Godot. A copa, as rochas e o acabamento das ru
 
 O perfil Médio preserva a camada distante de nuvens com densidade reduzida e usa sete partículas na cascata principal. O Alto mostra a nuvem adicional, a espuma na base e o musgo pendente e usa doze partículas. O Baixo mantém o contorno da cascata, a espuma no topo e o primeiro plano, com as nuvens distantes e as partículas de spray ocultas.
 
-As Ilhas do Ocaso usam fundo índigo, iluminação âmbar e plataformas frias. O turquesa dos rastejantes e a silhueta baixa permanecem visíveis nos dois cenários.
+As Ilhas do Ocaso usam fundo índigo, iluminação âmbar e plataformas frias. Os rastejantes usam o modelo Grumpy Gloop, com textura roxa e silhueta baixa nos dois cenários.
