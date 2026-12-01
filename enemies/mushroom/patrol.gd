@@ -2,6 +2,7 @@ extends Area3D
 const Spores = preload("res://environment/effects/sparkles.gd")
 const RenderWarmup = preload("res://environment/effects/render_warmup.gd")
 const ANTICIPATION := .15
+const CRAWLER_MODEL := preload("res://enemies/mushroom/GrumpyGloop.glb")
 
 @export var limits := Vector2(11.0,15.2)
 @export var speed := 1.1
@@ -20,14 +21,18 @@ var attack_target: CharacterBody3D
 func _ready() -> void:
 	if roll_vulnerable:
 		add_to_group(&"crawler")
-		visual_scale *= Vector3(1.22, .62, 1.12)
-		visual.scale = visual_scale
-		var tint := StandardMaterial3D.new()
-		tint.albedo_color = Color("#54ddae")
-		tint.emission_enabled = true
-		tint.emission = Color("#166b62")
-		for part: MeshInstance3D in visual.find_children("*", "MeshInstance3D", true, false):
-			part.material_override = tint
+		visual.free()
+		visual = Node3D.new()
+		visual.name = "Visual"
+		add_child(visual)
+		var model := CRAWLER_MODEL.instantiate() as Node3D
+		# Fit the supplied mesh to the original footprint and put its base on the ground.
+		model.scale = Vector3.ONE * .52
+		model.position.y = .301
+		visual.add_child(model)
+		for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+			mesh.lod_bias = .5
+		RenderWarmup.stage(model, CRAWLER_MODEL)
 	var spores := Spores.new()
 	spores.autoplay = false
 	spores.burst_amount = 8
