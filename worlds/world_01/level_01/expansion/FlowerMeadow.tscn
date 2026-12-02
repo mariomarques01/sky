@@ -237,9 +237,10 @@ position = Vector3(90.48, 5.15, 0)
 prize = ExtResource("Sunstone")
 
 [node name="TerraceSentry" parent="." instance=ExtResource("Mushroom")]
-position = Vector3(82.22, 2.77, 0)
-limits = Vector2(81.95, 82.55)
+position = Vector3(82.4, 2.77, 0)
+limits = Vector2(82.25, 82.55)
 speed = 0.8
+chase_margin = 0.0
 
 [node name="HeartGuardLeft" parent="." instance=ExtResource("Mushroom")]
 position = Vector3(85.39, 3.25, 0)

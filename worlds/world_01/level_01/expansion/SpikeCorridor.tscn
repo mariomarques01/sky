@@ -50,6 +50,7 @@ meadow = true
 [node name="PracticeSpiked" parent="." instance=ExtResource("Spiked")]
 position = Vector3(158.8, 5.2, 0)
 limits = Vector2(158.45, 159.72)
+chase_margin = 0.0
 
 [node name="CorridorSpiked" parent="." instance=ExtResource("Spiked")]
 position = Vector3(168, 4.1, 0)

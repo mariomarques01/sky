@@ -9,6 +9,7 @@ const BLINK_SHADER := preload("res://enemies/mushroom/slime_blink.gdshader")
 
 @export var limits := Vector2(11.0,15.2)
 @export var speed := 1.1
+@export var chase_margin := CHASE_MARGIN
 @export var roll_vulnerable := false
 @export var spore_tint := Color("#ffca83")
 @export var blink_eye := Vector4(0.24, 0.025, 0.16, 0.165)
@@ -135,7 +136,7 @@ func advance_patrol(dt: float) -> void:
 	var visible := speed > 0.0 and sees_player(3.2, 1.15)
 	if visible:
 		local_player = (get_parent() as Node3D).to_local(player.global_position)
-		visible = local_player.x >= limits.x - CHASE_MARGIN and local_player.x <= limits.y + CHASE_MARGIN
+		visible = local_player.x >= limits.x - chase_margin and local_player.x <= limits.y + chase_margin
 	var can_chase := update_pursuit(dt, visible)
 	if pursuing:
 		turn_remaining = 0.0
@@ -176,7 +177,7 @@ func prepare_attack(body: CharacterBody3D) -> void:
 		attack_remaining = ANTICIPATION
 
 func is_stomp(body: CharacterBody3D) -> bool:
-	return body.velocity.y < 0 and body.global_position.y > global_position.y + .576 * global_basis.y.length()
+	return body.velocity.y < 0 and body.global_position.y > global_position.y + .48
 
 func contact_player(body: CharacterBody3D) -> void:
 	var stomp := is_stomp(body)

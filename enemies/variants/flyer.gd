@@ -4,13 +4,13 @@ extends "res://enemies/mushroom/patrol.gd"
 @onready var origin := position
 
 func advance_patrol(dt: float) -> void:
-	var can_chase := update_pursuit(dt, speed > 0.0 and sees_player(3.6, 2.65))
+	var can_chase := update_pursuit(dt, speed > 0.0 and sees_player(3.6, 1.65))
 	if pursuing:
 		if can_chase:
 			var destination := (get_parent() as Node3D).to_local(player.global_position)
 			destination.x = clampf(destination.x, origin.x - absf(amplitude.x) - CHASE_MARGIN,
 				origin.x + absf(amplitude.x) + CHASE_MARGIN)
-			destination.y = clampf(destination.y + .24, origin.y - 2.0, origin.y + 1.0)
+			destination.y = clampf(destination.y + .24, origin.y - absf(amplitude.y), origin.y + 1.0)
 			destination.z = origin.z
 			var next := position.move_toward(destination, 2.5 * dt)
 			var lift := Vector3.UP * .18
