@@ -176,7 +176,8 @@ func contact_player(body: CharacterBody3D) -> void:
 	var punch: bool = body.strike_index < 2 and body.strike_is_active()
 	var pound: bool = body.air_move == &"GroundPound" and body.velocity.y < 0.0
 	if body.is_rolling() or not (stomp or punch or pound):
-		body.hurt(global_position.x)
+		if action == Action.ATTACK:
+			body.hurt(global_position.x)
 		return
 	if cooldown > 0.0:
 		return
