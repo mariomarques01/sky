@@ -38,8 +38,8 @@ dimensions = Vector3(3, 2.25, 3.5)
 meadow = true
 
 [node name="WindShelf" parent="." instance=ExtResource("Island")]
-position = Vector3(114, 3.45, 0)
-dimensions = Vector3(3, 2.25, 3.5)
+position = Vector3(114.4, 3.45, 0)
+dimensions = Vector3(3.8, 2.25, 3.5)
 meadow = true
 
 [node name="GustFerry" parent="." instance=ExtResource("Moving")]

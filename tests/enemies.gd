@@ -206,6 +206,13 @@ func check_boss(phase_loop: AudioStreamWAV) -> void:
 	player.health.shield = 0.0
 	Game.health = 1
 	boss.contact_player(player)
+	check(Game.health == 1, "contato durante a antecipação dá tempo para reagir")
+	for frame in 40:
+		if boss.action == boss.Action.ATTACK:
+			break
+		await frames(1)
+	player.position = boss.position
+	boss.contact_player(player)
 	check(Game.health == 0 and not boss.active and not camera.arena_locked
 		and boss.health == 3 and boss.position.is_equal_approx(boss.origin) and not bar.visible,
 		"dano via hurt aciona morte e reinicia o mesmo chefe")
