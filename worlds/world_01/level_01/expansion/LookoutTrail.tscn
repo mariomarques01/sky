@@ -7,7 +7,6 @@
 [ext_resource type="Script" path="res://enemies/barrels/spawner.gd" id="Spawner"]
 [ext_resource type="PackedScene" path="res://collectibles/cannon/Cannon.tscn" id="Cannon"]
 [ext_resource type="PackedScene" path="res://collectibles/vine/Vine.tscn" id="Vine"]
-[ext_resource type="PackedScene" path="res://enemies/variants/StoneShell.tscn" id="Shell"]
 [ext_resource type="PackedScene" path="res://enemies/boss/Guardian.tscn" id="Guardian"]
 [ext_resource type="PackedScene" path="res://collectibles/Sunstone.tscn" id="Crystal"]
 
@@ -51,10 +50,6 @@ limits = Vector2(190.4, 191.0)
 
 [node name="Flyer" parent="." instance=ExtResource("Flyer")]
 position = Vector3(194, 4.2, 0)
-
-[node name="StoneShell" parent="." instance=ExtResource("Shell")]
-position = Vector3(192.35, 2.73, 0)
-limits = Vector2(192.1, 192.65)
 
 [node name="BarrelSpawner" type="Marker3D" parent="." node_paths=PackedStringArray("cannon")]
 position = Vector3(203, 4.86, 0)

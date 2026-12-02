@@ -3,7 +3,6 @@
 [ext_resource type="PackedScene" path="res://collectibles/GoldenCarrot.tscn" id="GoldenCarrot"]
 [ext_resource type="PackedScene" path="res://worlds/world_01/level_01/expansion/FloatingPlatform.tscn" id="Island"]
 [ext_resource type="PackedScene" path="res://enemies/variants/spiked.tscn" id="Spiked"]
-[ext_resource type="PackedScene" path="res://enemies/variants/StoneShell.tscn" id="Shell"]
 [ext_resource type="PackedScene" path="res://collectibles/items/CrystalShell.tscn" id="CrystalShell"]
 [ext_resource type="PackedScene" path="res://worlds/world_01/level_01/expansion/SurpriseCrate.tscn" id="Crate"]
 [ext_resource type="PackedScene" path="res://worlds/world_01/level_01/expansion/Checkpoint.tscn" id="Checkpoint"]
@@ -52,17 +51,9 @@ meadow = true
 position = Vector3(158.8, 5.2, 0)
 limits = Vector2(158.45, 159.72)
 
-[node name="PracticeShell" parent="." instance=ExtResource("Shell")]
-position = Vector3(163.5, 4.85, 0)
-limits = Vector2(162.75, 164)
-
 [node name="CorridorSpiked" parent="." instance=ExtResource("Spiked")]
 position = Vector3(168, 4.1, 0)
 limits = Vector2(167.3, 168.6)
-
-[node name="CorridorShell" parent="." instance=ExtResource("Shell")]
-position = Vector3(171.4, 4.1, 0)
-limits = Vector2(170.6, 172.4)
 
 [node name="CorridorTreasure" parent="." instance=ExtResource("Rare")]
 position = Vector3(172.1, 8.58, 0)

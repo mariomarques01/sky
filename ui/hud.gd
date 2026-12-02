@@ -59,17 +59,10 @@ Rolar · Rolo / X
 Agachar · Direcional para baixo / S ou ↓
 Soco, chute aéreo e mergulho · Swipe ↑ / J
 Parede · Encoste no ar e aperte Pulo
+Cipó · Segure ↑ no ar para agarrar e aperte Pulo para soltar
 Impacto vertical · No ar, direcional para baixo / S ou ↓
 Reserva · Toque no item / R
 Agache ao pegar uma cenoura para guardá-la."""
-const TUTORIALS := {
-	&"crawler": ["rolo", "Role para derrotar"],
-	&"grip_wall": ["parede", "Encoste na parede no ar e aperte Pulo"],
-	&"swing_vine": ["cipo", "Segure para cima no ar para agarrar o cipó. Aperte Pulo para soltar."],
-	&"slam_target": ["impacto", "No ar, puxe para baixo para usar o impacto vertical"],
-}
-var tutorial_targets: Dictionary[StringName, Array] = {}
-var tutorial_timer := 0.0
 var counter_tweens: Dictionary = {}
 var notice_tween: Tween
 var stack := VBoxContainer.new()
@@ -247,8 +240,6 @@ func _ready() -> void:
 	next_level.hide()
 	menu_buttons = [resume, profile, shake_button, size_button, opacity_button, side_button, restart, next_level, map_button, help_button]
 	menu_buttons.append_array(island_buttons)
-	for group: StringName in TUTORIALS:
-		tutorial_targets[group] = get_tree().get_nodes_in_group(group).filter(get_parent().is_ancestor_of)
 	modal.hide()
 	safe.add_child(notice)
 	notice.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
@@ -356,9 +347,7 @@ func apply_touch_settings() -> void:
 	side_button.text = "Direcional · " + ("Direita (canhoto)" if pad.left_handed else "Esquerda")
 	pad.layout()
 
-func _process(delta: float) -> void:
-	if not modal.visible:
-		check_tutorials(delta)
+func _process(_delta: float) -> void:
 	var feather_seconds := ceili(player.wind_feather_time)
 	feather_icon.visible = feather_seconds > 0
 	feather_timer.visible = feather_icon.visible
@@ -554,34 +543,6 @@ func show_island_map() -> void:
 		island_buttons[index].text = "%s  ·  %s" % [island[0], progress]
 		island_buttons[index].disabled = not unlocked or Game.level.save_section == island[1]
 	map_button.grab_focus()
-
-func check_tutorials(delta: float) -> void:
-	tutorial_timer -= delta
-	if tutorial_timer > 0.0 or player.recovery > 0.0 or Game.complete:
-		return
-	tutorial_timer = .15
-	var notice_showing := notice.visible and notice.modulate.a > 0.0
-	var camera := get_viewport().get_camera_3d()
-	if not camera:
-		return
-	for group: StringName in TUTORIALS:
-		if notice_showing and group != &"crawler":
-			continue
-		var tip: Array = TUTORIALS[group]
-		if Save.data.get_value("dicas", tip[0], false):
-			continue
-		for target: Node3D in tutorial_targets[group]:
-			if not is_instance_valid(target) or not target.is_visible_in_tree():
-				continue
-			if group == &"crawler":
-				if target.defeated or not camera.is_position_in_frustum(target.global_position + Vector3.UP * .4):
-					continue
-			elif target.global_position.distance_to(player.global_position) > (5.0 if group == &"grip_wall" else 2.7):
-				continue
-			if Save.claim("dicas", tip[0]):
-				Save.schedule_flush()
-				show_notice(tip[1], 2.6)
-			return
 
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("reserve"):

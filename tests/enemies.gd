@@ -262,7 +262,10 @@ func check_boss(phase_loop: AudioStreamWAV) -> void:
 	check(Game.complete and victory_playing and not Audio.music.playing, "coletar o cristal conclui a fase antes do jingle")
 
 func check_stone_shell() -> void:
-	var shell := $Arena/StoneShell
+	var shell := preload("res://enemies/variants/StoneShell.tscn").instantiate() as Area3D
+	shell.position = Vector3(10.8, 0, 0)
+	shell.limits = Vector2(10.1, 11.4)
+	arena.add_child(shell)
 	player.position = shell.position + Vector3.UP * .55
 	player.velocity.y = -4
 	shell.contact_player(player)
@@ -306,3 +309,4 @@ func check_stone_shell() -> void:
 	check(not is_instance_valid(patrol) or patrol.defeated, "Pedra Rolante derrota uma patrulha no caminho")
 	if is_instance_valid(rock):
 		rock.queue_free()
+	shell.queue_free()

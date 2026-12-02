@@ -1,7 +1,14 @@
 [gd_scene format=3]
 [ext_resource type="PackedScene" path="res://enemies/mushroom/Mushroom.tscn" id="base"]
 [ext_resource type="Script" path="res://enemies/boss/guardian.gd" id="script"]
+[ext_resource type="PackedScene" path="res://enemies/boss/GuardianSlime.glb" id="Slime"]
 [node name="Guardian" groups=["arena_boss"] instance=ExtResource("base")]
 script = ExtResource("script")
 roll_vulnerable = false
 scale = Vector3(1.45,1.45,1.45)
+blink_eye = Vector4(0.133, 0.106, 0.091, 0.047)
+blink_color = Color(0.27, 0.065, 0.43, 1)
+
+[node name="Slime" parent="Visual" index="0" instance=ExtResource("Slime")]
+position = Vector3(0, 0.475, 0)
+scale = Vector3(0.79, 0.79, 0.79)

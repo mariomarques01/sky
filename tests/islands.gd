@@ -62,7 +62,7 @@ func run() -> void:
 	check(survivors.is_empty() and (not crate or crate.broken),
 		"rolo derrota três rastejantes e quebra a caixa sob o teto dos Jardins")
 	check(Game.checkpoint.x < -16.0, "travessia de rolo chega ao checkpoint")
-	check(Save.data.get_value("dicas", "rolo", false), "primeira dica de rolo é registrada")
+	check(not Save.data.get_value("dicas", "rolo", false), "rolar não ativa instrução automática")
 	Game.finish_level()
 	hud.next_level.pressed.emit()
 	await tree.scene_changed

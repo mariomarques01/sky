@@ -4,7 +4,7 @@
 [ext_resource type="PackedScene" path="res://environment/Arch.glb" id="Arch"]
 [ext_resource type="PackedScene" path="res://environment/Pillar.glb" id="Pillar"]
 [ext_resource type="PackedScene" path="res://environment/BreakablePennant.tscn" id="Pennant"]
-[ext_resource type="PackedScene" path="res://environment/Maple.glb" id="Maple"]
+[ext_resource type="PackedScene" path="res://environment/SkyTree.glb" id="Maple"]
 [ext_resource type="PackedScene" path="res://environment/Sign.glb" id="Sign"]
 [ext_resource type="PackedScene" path="res://environment/Rosette.glb" id="Rosette"]
 [ext_resource type="PackedScene" path="res://environment/Blossoms.glb" id="Blossoms"]
@@ -60,8 +60,8 @@ position = Vector3(65.29, 4.08, -0.93)
 scale = Vector3(1.1, 1.13, 1.1)
 
 [node name="TempleMaple" parent="." instance=ExtResource("Maple")]
-position = Vector3(67, 2.3, -1.15)
-scale = Vector3(0.77, 0.77, 0.77)
+position = Vector3(67, 4.10, -1.15)
+scale = Vector3(2, 2, 2)
 
 [node name="FuturePath" parent="." instance=ExtResource("Sign")]
 position = Vector3(67.15, 2.3, 0.62)
