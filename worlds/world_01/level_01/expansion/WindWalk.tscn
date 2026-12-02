@@ -57,15 +57,15 @@ meadow = true
 position = Vector3(123.8, 3.8, 0)
 
 [node name="CloudNook" parent="." instance=ExtResource("Island")]
-position = Vector3(121.7, 5.46, 0)
+position = Vector3(121.55, 6.85, 0)
 dimensions = Vector3(1.85, 0.88, 3.5)
 
 [node name="FeatherShelf" parent="." instance=ExtResource("Island")]
-position = Vector3(110, 6.45, 0)
+position = Vector3(110, 6.65, 0)
 dimensions = Vector3(2.1, 0.85, 2.6)
 
 [node name="FeatherCrate" parent="." instance=ExtResource("Crate")]
-position = Vector3(110.55, 6.45, 0)
+position = Vector3(110.55, 6.65, 0)
 prize = ExtResource("WindFeather")
 
 [node name="IntroGust" type="Area3D" parent="." groups=["movement_wind"]]
@@ -93,7 +93,7 @@ position = Vector3(118.15, 5.08, 0)
 amplitude = Vector2(0.9, 0.31)
 
 [node name="WindTreasure" parent="." instance=ExtResource("Rare")]
-position = Vector3(121.7, 6.12, 0)
+position = Vector3(121.55, 7.51, 0)
 reward = ExtResource("TreasureProfile")
 persistent_id = "windwalk_cloud"
 
