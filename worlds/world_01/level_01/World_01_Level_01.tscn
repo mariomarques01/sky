@@ -10,7 +10,7 @@
 [ext_resource type="PackedScene" path="res://environment/Meadow.glb" id="e7"]
 [ext_resource type="PackedScene" path="res://environment/Bridge.glb" id="e8"]
 [ext_resource type="PackedScene" path="res://environment/Pillar.glb" id="e9"]
-[ext_resource type="PackedScene" path="res://environment/Maple.glb" id="e10"]
+[ext_resource type="PackedScene" path="res://environment/SkyTree.glb" id="e10"]
 [ext_resource type="PackedScene" path="res://environment/Crate.glb" id="e11"]
 [ext_resource type="PackedScene" path="res://environment/Barrel.glb" id="e12"]
 [ext_resource type="PackedScene" path="res://environment/Sign.glb" id="e13"]
@@ -67,6 +67,8 @@ fog_light_color = Color(0.69,0.83,0.99,1)
 size = Vector2(1,1)
 [sub_resource type="BoxShape3D" id="shape9"]
 size = Vector3(11.5,0.44,2.8)
+[sub_resource type="BoxShape3D" id="StartingTreeBoundary"]
+size = Vector3(0.4, 128, 4)
 [sub_resource type="BoxShape3D" id="shape10"]
 size = Vector3(11.5,0.44,2.8)
 [sub_resource type="BoxShape3D" id="shape11"]
@@ -905,6 +907,10 @@ position = Vector3(-1,-0.22,0)
 rotation = Vector3(0,0,0)
 [node name="Collision" type="CollisionShape3D" parent="Gameplay/StartIsland/Ground"]
 shape = SubResource("shape9")
+[node name="TreeBoundary" type="StaticBody3D" parent="Gameplay/StartIsland"]
+position = Vector3(-5.65, 0, 0)
+[node name="Collision" type="CollisionShape3D" parent="Gameplay/StartIsland/TreeBoundary"]
+shape = SubResource("StartingTreeBoundary")
 [node name="Cliffs"  parent="Gameplay/SecondIsland" instance=ExtResource("e7")]
 position = Vector3(16,0.65,0)
 scale = Vector3(1,1,1)
@@ -1024,8 +1030,8 @@ position = Vector3(18.4,0.65,-1.4)
 scale = Vector3(1,1.05,1)
 rotation = Vector3(0,0,0)
 [node name="OldMaple"  parent="Environment/Trees" instance=ExtResource("e10")]
-position = Vector3(-5.2,0,-0.85)
-scale = Vector3(1.25,1.25,1.25)
+position = Vector3(-5.2,3.70,-0.85)
+scale = Vector3(4.197,4.197,4.197)
 rotation = Vector3(0,0,0)
 [node name="Crate0"  parent="Environment/DecorativeProps" instance=ExtResource("e11")]
 position = Vector3(-4.4,0,1)

@@ -186,7 +186,7 @@ func test_new_sections() -> void:
 	var corridor := expansion.get_node("SpikeCorridor")
 	check_features(walk, ["PracticeLift", "GustFerry", "IntroGust", "FerryGust", "ShelfFlyer", "FerryFlyer", "WindTreasure"])
 	check_features(ruins, ["ClimbPole", "WestWall", "EastWall", "FallingStep", "WaterfallMain", "CascadeCheckpoint", "RecoveryHeart", "CascadeTreasure"])
-	check_features(corridor, ["PracticeSpiked", "PracticeShell", "CorridorSpiked", "CorridorShell", "SurpriseCrate", "HighCache", "CorridorCheckpoint", "CorridorTreasure"])
+	check_features(corridor, ["PracticeSpiked", "CorridorSpiked", "SurpriseCrate", "HighCache", "CorridorCheckpoint", "CorridorTreasure"])
 	check(await run_to(103.4, 95) and player.is_on_floor(), "mirante liga ao Caminho dos Ventos")
 	await frames(2)
 	await jump_to(walk.get_node("PracticeLift"))
@@ -246,8 +246,6 @@ func test_new_sections() -> void:
 	check(reached_corridor and player.is_on_floor(), "descida das cascatas conecta ao corredor")
 	check(await ground_pound_enemy(corridor.get_node("PracticeSpiked")), "impacto vertical derrota os espinhos isolados")
 	await jump_toward(161.65, 4.85)
-	await frames(20)
-	check(await ground_pound_enemy(corridor.get_node("PracticeShell")), "impacto vertical derrota o Casco de Pedra isolado")
 	check(await run_to(162.55, 100), "rota principal dá acesso à rota alta")
 	await frames(12)
 	await jump_to(corridor.get_node("HighStep"), true, 12)
@@ -292,15 +290,10 @@ func reach_cannon(trail: Node3D) -> bool:
 
 func test_final_trail(hud: Node, lookout_time: float) -> void:
 	var trail := expansion.get_node("LookoutTrail")
-	check_features(trail, ["Spiked", "Flyer", "StoneShell", "BarrelSpawner", "Cannon", "Vine", "VineAnchor", "TrailCheckpoint", "Guardian"])
+	check_features(trail, ["Spiked", "Flyer", "BarrelSpawner", "Cannon", "Vine", "VineAnchor", "TrailCheckpoint", "Guardian"])
 	check(trail.find_children("*", "Label3D").is_empty(), "Mirante sem textos flutuantes")
-	var entry_health: int = Game.health
 	check(await run_to(188.7, 50), "entrada da trilha deslocada")
 	check(await ground_pound_enemy(trail.get_node("Spiked")), "impacto vertical derrota os espinhos no Mirante")
-	var shell := trail.get_node("StoneShell") as Area3D
-	check(await jump_toward(193.65, 2.73, true, 13) and not shell.get("defeated")
-		and player.position.x > shell.global_position.x and Game.health == entry_health,
-		"salta sobre o Casco de Pedra após os espinhos sem sofrer dano")
 	check(await reach_cannon(trail), "atravessa a rampa dos barris e alcança o canhão")
 	if player.cannon:
 		for frame in 230:

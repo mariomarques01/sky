@@ -3,11 +3,14 @@ const Spores = preload("res://environment/effects/sparkles.gd")
 const RenderWarmup = preload("res://environment/effects/render_warmup.gd")
 const ANTICIPATION := .15
 const CRAWLER_MODEL := preload("res://enemies/mushroom/GrumpyGloop.glb")
+const BLINK_SHADER := preload("res://enemies/mushroom/slime_blink.gdshader")
 
 @export var limits := Vector2(11.0,15.2)
 @export var speed := 1.1
 @export var roll_vulnerable := false
 @export var spore_tint := Color("#ffca83")
+@export var blink_eye := Vector4(0.24, 0.025, 0.16, 0.165)
+@export var blink_color := Color("#920dcc")
 var direction := -1
 var clock := 0.0
 var defeated := false
@@ -15,16 +18,14 @@ var turn_remaining := 0.0
 var attack_remaining := 0.0
 var defeat_particles: CPUParticles3D
 var attack_target: CharacterBody3D
+var blink_material: ShaderMaterial
+var blink_time := 0.0
 @onready var visual := $Visual as Node3D
 @onready var visual_scale := visual.scale
 
 func _ready() -> void:
 	if roll_vulnerable:
 		add_to_group(&"crawler")
-		visual.free()
-		visual = Node3D.new()
-		visual.name = "Visual"
-		add_child(visual)
 		var model := CRAWLER_MODEL.instantiate() as Node3D
 		# Fit the supplied mesh to the original footprint and put its base on the ground.
 		model.scale = Vector3.ONE * .624
@@ -33,6 +34,14 @@ func _ready() -> void:
 		for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 			mesh.lod_bias = .5
 		RenderWarmup.stage(model, CRAWLER_MODEL)
+	if blink_eye.z > 0.0:
+		blink_material = ShaderMaterial.new()
+		blink_material.shader = BLINK_SHADER
+		blink_material.set_shader_parameter("eye", blink_eye)
+		blink_material.set_shader_parameter("lid_color", blink_color)
+		blink_time = fposmod(global_position.x * 0.73, 3.2)
+		for mesh: MeshInstance3D in visual.find_children("*", "MeshInstance3D", true, false):
+			mesh.material_overlay = blink_material
 	var spores := Spores.new()
 	spores.autoplay = false
 	spores.burst_amount = 8
@@ -46,6 +55,12 @@ func _ready() -> void:
 func _physics_process(dt: float) -> void:
 	if defeated or Game.is_hit_stopped():
 		return
+	if blink_material:
+		var was_blinking := blink_time > 3.2
+		blink_time = fposmod(blink_time + dt, 3.44)
+		if was_blinking or blink_time > 3.2:
+			var closure := clampf(1.0 - absf(blink_time - 3.32) / 0.105, 0.0, 1.0)
+			blink_material.set_shader_parameter("closure", minf(1.0, closure * 1.35))
 	clock += dt
 	advance_patrol(dt)
 	var previous_target := attack_target
