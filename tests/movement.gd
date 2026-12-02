@@ -331,6 +331,23 @@ func _ready() -> void:
 		await frames(1)
 	check(is_equal_approx(Engine.time_scale, 1.0), "impacto vertical restaura o tempo")
 
+	var floating_platform := add_block(Vector3(-17, 1.2, 0), Vector3(2, .25, 2))
+	for direction in [1.0, -1.0]:
+		await reset_at(Vector3(floating_platform.position.x - 1.65 * direction, .85, 0))
+		player.velocity = Vector3(9.6 * direction, 6.5, 0)
+		player.air_move = &"Jump"
+		var action := "right" if direction > 0.0 else "left"
+		Input.action_press(action)
+		var hit_side := false
+		var maintained_direction := true
+		for frame in 40:
+			await frames(1)
+			hit_side = hit_side or player.is_on_wall()
+			maintained_direction = maintained_direction and player.velocity.x * direction >= -.01 and player.air_move != &"Bonk"
+		check(hit_side and maintained_direction and (player.position.x - floating_platform.position.x) * direction > 0,
+			"salto rápido bate na quina e segue para %s ao passar acima dela" % action)
+	floating_platform.queue_free()
+
 	var ledge := add_block(Vector3(22, .66, 0), Vector3(2, 1.32, 2))
 	await reset_at(Vector3(20.46, .75, 0))
 	Input.action_press("right")

@@ -130,7 +130,7 @@ static func handle_wall(player: CharacterBody3D, pre_velocity: Vector3, grounded
 	if broke_crate and not solid_wall:
 		player.velocity.x = pre_velocity.x
 		return
-	if rushing or (not grounded_before and incoming >= 8.5):
+	if rushing:
 		var roll_bonk: bool = player.is_rolling()
 		player.stop_roll()
 		if roll_bonk and player.is_on_floor():
@@ -146,6 +146,8 @@ static func handle_wall(player: CharacterBody3D, pre_velocity: Vector3, grounded
 		player.impact.emit()
 	elif not player.is_on_floor() and player.air_move not in [&"GroundPound", &"PoundWindup"]:
 		var holding_wall := Input.get_axis("left", "right") * normal.x < -.1
+		if not grounded_before and holding_wall and incoming > 0.0 and player.velocity.x * normal.x > 0.0:
+			player.velocity.x = 0.0
 		if incoming < 3.3 and not (grip_wall and holding_wall):
 			return
 		if holding_wall and Traversal.try_ledge(player, normal):
