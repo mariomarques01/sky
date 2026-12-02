@@ -85,7 +85,7 @@ metadata/horizontal_speed = 1.45
 shape = SubResource("FerryWind")
 
 [node name="ShelfFlyer" parent="." instance=ExtResource("Flyer")]
-position = Vector3(114.45, 4.7, 0)
+position = Vector3(114.45, 5.50, 0)
 amplitude = Vector2(0.74, 0.34)
 
 [node name="FerryFlyer" parent="." instance=ExtResource("Flyer")]
