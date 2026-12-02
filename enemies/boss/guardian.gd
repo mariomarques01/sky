@@ -79,11 +79,9 @@ func _ready() -> void:
 
 func advance_patrol(dt: float) -> void:
 	if not active:
-		clock = 0.0
 		if not is_instance_valid(target) or target.recovery > 0.0:
 			return
-		var distance := (target.global_position - global_position).abs()
-		if distance.x >= activation_distance or distance.y >= 3.0:
+		if not sees_player(activation_distance, 3.0):
 			return
 		active = true
 		stage_loop = Audio.current_track
@@ -95,6 +93,29 @@ func advance_patrol(dt: float) -> void:
 		_start_windup()
 	cooldown = maxf(0.0, cooldown - dt)
 	_advance_attack(dt)
+
+func animate_motion(dt: float) -> void:
+	var squash := .035 * sin(clock * 4.0)
+	var tilt := 0.0
+	if active:
+		match action:
+			Action.WINDUP:
+				squash = .24 * clampf(action_time / WINDUP_TIME, 0.0, 1.0)
+				tilt = .13 * signf(target.global_position.x - global_position.x)
+			Action.ATTACK:
+				if health == 1:
+					squash = .23 * exp(-action_time * 9.0)
+				elif _jump_phase():
+					squash = -.18 * sin(PI * clampf(action_time / JUMP_TIME, 0.0, 1.0))
+				else:
+					squash = -.11
+					tilt = -.23 * signf(attack_end_x - attack_start_x)
+			Action.RECOVER:
+				squash = .22 * exp(-action_time * 11.0) * cos(action_time * 15.0)
+	var pose := visual_scale * Vector3(1.0 + .65 * squash, 1.0 - squash, 1.0 + .65 * squash)
+	var blend := minf(dt * 16.0, 1.0)
+	visual.scale = visual.scale.lerp(pose, blend)
+	visual.rotation.z = lerpf(visual.rotation.z, tilt, blend)
 
 func _advance_attack(dt: float) -> void:
 	action_time += dt

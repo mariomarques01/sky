@@ -1204,6 +1204,7 @@ persistent_id = "original_arch"
 reward = ExtResource("rare_reward")
 [node name="Sporeling"  parent="Gameplay/Enemies" instance=ExtResource("e17")]
 position = Vector3(14,0.65,0)
+limits = Vector2(12.9, 15.2)
 [node name="Beacon" type="Area3D" parent="Gameplay/Checkpoints"]
 position = Vector3(11,0.95,0)
 rotation = Vector3(0,0,0)

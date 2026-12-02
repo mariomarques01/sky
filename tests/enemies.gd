@@ -15,6 +15,7 @@ func frames(count: int) -> void:
 		await get_tree().physics_frame
 
 func _ready() -> void:
+	await check_patrol_sight()
 	var crawler := preload("res://enemies/mushroom/Mushroom.tscn").instantiate() as Area3D
 	crawler.position = Vector3(-30, 0, 0)
 	arena.add_child(crawler)
@@ -129,6 +130,31 @@ func _ready() -> void:
 	Audio.stop_all()
 	await get_tree().create_timer(.5).timeout
 	get_tree().quit(failures)
+
+func check_patrol_sight() -> void:
+	var patrol := preload("res://enemies/mushroom/Mushroom.tscn").instantiate() as Area3D
+	patrol.position = Vector3(-5.5, 0, 0)
+	patrol.limits = Vector2(-5.5, -3.8)
+	arena.add_child(patrol)
+	player.set_physics_process(false)
+	player.position = Vector3(-3, 0, 0)
+	var wall := StaticBody3D.new()
+	var collider := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(.2, 2.0, 2.0)
+	collider.shape = box
+	wall.position = Vector3(-4.4, 1.0, 0)
+	wall.add_child(collider)
+	arena.add_child(wall)
+	await frames(3)
+	check(not patrol.pursuing, "parede bloqueia a visão da patrulha")
+	wall.queue_free()
+	await frames(3)
+	check(patrol.pursuing and patrol.alert_remaining > 0.0, "patrulha reage ao avistar o jogador")
+	var start_x := patrol.position.x
+	await frames(24)
+	check(patrol.position.x > start_x + .2, "patrulha avança após a reação de alerta")
+	patrol.queue_free()
 
 func check_barrel_graze() -> void:
 	var barrel := preload("res://enemies/barrels/Rolling.tscn").instantiate() as RigidBody3D

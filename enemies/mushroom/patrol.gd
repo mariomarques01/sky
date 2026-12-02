@@ -2,6 +2,8 @@ extends Area3D
 const Spores = preload("res://environment/effects/sparkles.gd")
 const RenderWarmup = preload("res://environment/effects/render_warmup.gd")
 const ANTICIPATION := .15
+const ALERT_TIME := .24
+const CHASE_MARGIN := .95
 const CRAWLER_MODEL := preload("res://enemies/mushroom/GrumpyGloop.glb")
 const BLINK_SHADER := preload("res://enemies/mushroom/slime_blink.gdshader")
 
@@ -20,8 +22,12 @@ var defeat_particles: CPUParticles3D
 var attack_target: CharacterBody3D
 var blink_material: ShaderMaterial
 var blink_time := 0.0
+var alert_remaining := 0.0
+var pursuing := false
+var motion := 0.0
 @onready var visual := $Visual as Node3D
 @onready var visual_scale := visual.scale
+@onready var player := get_tree().get_first_node_in_group("player") as CharacterBody3D
 
 func _ready() -> void:
 	if roll_vulnerable:
@@ -62,7 +68,9 @@ func _physics_process(dt: float) -> void:
 			var closure := clampf(1.0 - absf(blink_time - 3.32) / 0.105, 0.0, 1.0)
 			blink_material.set_shader_parameter("closure", minf(1.0, closure * 1.35))
 	clock += dt
+	var previous_position := position
 	advance_patrol(dt)
+	motion = clampf((position.x - previous_position.x) / (dt * maxf(speed, .1)), -1.0, 1.0)
 	var previous_target := attack_target
 	for body: Node3D in get_overlapping_bodies():
 		if body.is_in_group("player"):
@@ -84,18 +92,72 @@ func _physics_process(dt: float) -> void:
 				attack_target.hurt(global_position.x)
 				attack_target = null
 
+	animate_motion(dt)
+
+func sees_player(distance: float, height: float) -> bool:
+	if not is_instance_valid(player):
+		return false
+	var offset := player.global_position - global_position
+	if absf(offset.x) > distance or absf(offset.y) > height or absf(offset.z) > 1.0:
+		return false
+	return clear_path(global_position + Vector3.UP * .65, player.global_position + Vector3.UP * .65)
+
+func clear_path(from: Vector3, to: Vector3) -> bool:
+	var query := PhysicsRayQueryParameters3D.create(from, to)
+	if is_instance_valid(player):
+		query.exclude = [player.get_rid()]
+	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+func update_pursuit(dt: float, visible: bool) -> bool:
+	if visible and not pursuing:
+		alert_remaining = ALERT_TIME
+	elif not visible:
+		alert_remaining = 0.0
+	pursuing = visible
+	alert_remaining = maxf(0.0, alert_remaining - dt)
+	return pursuing and alert_remaining == 0.0
+
+func animate_motion(dt: float) -> void:
 	var attack_cue := 1.0 - attack_remaining / ANTICIPATION if is_instance_valid(attack_target) else 0.0
-	var cue := maxf(turn_cue(), attack_cue)
-	visual.scale = visual_scale * Vector3(1.0 + .10 * cue, 1.0 - .20 * cue, 1.0 + .10 * cue)
+	var alert := sin(PI * alert_remaining / ALERT_TIME)
+	var stride := sin(clock * (11.0 if pursuing else 6.0)) * absf(motion)
+	var squash := .18 * maxf(turn_cue(), attack_cue) - .13 * alert + .065 * stride
+	var lean := -.17 * motion - .12 * direction * attack_cue
+	var blend := minf(dt * 16.0, 1.0)
+	var pose := visual_scale * Vector3(1.0 + squash * .55, 1.0 - squash, 1.0 + squash * .55)
+	visual.scale = visual.scale.lerp(pose, blend)
+	visual.position.y = lerpf(visual.position.y, .045 * absf(stride) + .10 * alert, blend)
+	visual.rotation.z = lerpf(visual.rotation.z, lean + .06 * stride, blend)
 
 func advance_patrol(dt: float) -> void:
 	var edge := $Edge as RayCast3D
+	var local_player := position
+	var visible := speed > 0.0 and sees_player(3.2, 1.15)
+	if visible:
+		local_player = (get_parent() as Node3D).to_local(player.global_position)
+		visible = local_player.x >= limits.x - CHASE_MARGIN and local_player.x <= limits.y + CHASE_MARGIN
+	var can_chase := update_pursuit(dt, visible)
+	if pursuing:
+		turn_remaining = 0.0
+		if absf(local_player.x - position.x) > .05:
+			direction = 1 if local_player.x > position.x else -1
+			edge.position.x = direction * .48
+			edge.force_raycast_update()
+			var chest := global_position + Vector3.UP * .43
+			if can_chase and edge.is_colliding() and clear_path(chest, chest + Vector3.RIGHT * direction * .62):
+				position.x = move_toward(position.x, local_player.x, maxf(speed * 1.5, 1.6) * dt)
+		return
+	if position.x < limits.x or position.x > limits.y:
+		direction = 1 if position.x < limits.x else -1
+		turn_remaining = 0.0
+		edge.position.x = direction * .48
+		edge.force_raycast_update()
 	if turn_remaining > 0.0:
 		turn_remaining = maxf(0.0, turn_remaining - dt)
 		if turn_remaining <= .0001:
 			turn_remaining = 0.0
 			direction = -direction
-			edge.position.x = direction * .42
+			edge.position.x = direction * .48
 	else:
 		var limit := limits.x if direction < 0 else limits.y
 		if not edge.is_colliding() or (limit - position.x) * direction <= 0:
@@ -104,8 +166,6 @@ func advance_patrol(dt: float) -> void:
 			position.x = move_toward(position.x, limit, speed * dt)
 			if position.x == limit:
 				turn_remaining = ANTICIPATION
-	visual.position.y = absf(sin(clock * 6)) * .07
-	visual.rotation.z = sin(clock * 6) * .065
 
 func turn_cue() -> float:
 	return 1.0 - turn_remaining / ANTICIPATION if turn_remaining > 0.0 else 0.0
@@ -116,7 +176,7 @@ func prepare_attack(body: CharacterBody3D) -> void:
 		attack_remaining = ANTICIPATION
 
 func is_stomp(body: CharacterBody3D) -> bool:
-	return body.velocity.y < 0 and body.global_position.y > global_position.y + .48
+	return body.velocity.y < 0 and body.global_position.y > global_position.y + .576 * global_basis.y.length()
 
 func contact_player(body: CharacterBody3D) -> void:
 	var stomp := is_stomp(body)

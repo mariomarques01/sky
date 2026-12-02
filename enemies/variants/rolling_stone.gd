@@ -35,7 +35,7 @@ func _physics_process(dt: float) -> void:
 	if is_zero_approx(roll_direction):
 		return
 
-	$Visual.rotate_z(-roll_direction * ROLL_SPEED * dt / .36)
+	$Visual.rotate_z(-roll_direction * ROLL_SPEED * dt / .432)
 	for index in get_slide_collision_count():
 		var collision := get_slide_collision(index)
 		if absf(collision.get_normal().x) <= .7:

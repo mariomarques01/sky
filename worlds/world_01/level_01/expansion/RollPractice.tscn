@@ -55,18 +55,18 @@ shape = SubResource("LowRoofShape")
 mesh = SubResource("LowRoofMesh")
 
 [node name="Crawler1" instance=ExtResource("Crawler") parent="."]
-position = Vector3(-9.6, 0, 0)
-limits = Vector2(-9.92, -9.28)
+position = Vector3(-8.3, 0, 0)
+limits = Vector2(-8.62, -7.98)
 speed = 0.55
 
 [node name="Crawler2" instance=ExtResource("Crawler") parent="."]
-position = Vector3(-11.6, 0, 0)
-limits = Vector2(-11.92, -11.28)
+position = Vector3(-11, 0, 0)
+limits = Vector2(-11.32, -10.68)
 speed = 0.55
 
 [node name="Crawler3" instance=ExtResource("Crawler") parent="."]
-position = Vector3(-13.6, 0, 0)
-limits = Vector2(-13.92, -13.28)
+position = Vector3(-13.7, 0, 0)
+limits = Vector2(-14.02, -13.38)
 speed = 0.55
 
 [node name="RollCrate" type="StaticBody3D" parent="." groups=["roll_crate"]]
