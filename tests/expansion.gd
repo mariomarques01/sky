@@ -197,7 +197,12 @@ func test_new_sections() -> void:
 	await frames(2)
 	var ferry := walk.get_node("GustFerry")
 	var ferry_crystal := ferry.get_node("GuideCrystal4") as Area3D
-	await jump_to(ferry, true, 0, 12)
+	for frame in 400:
+		steer(114.5)
+		if ferry.position.x < 117.8 and absf(player.position.x - 114.5) < .3:
+			break
+		await frames(1)
+	await jump_to(ferry, true, 0, 10)
 	for frame in 30:
 		if not is_instance_valid(ferry_crystal) or ferry_crystal.taken:
 			break
@@ -212,7 +217,7 @@ func test_new_sections() -> void:
 	await frames(42)
 	check(player.is_on_floor() and player.global_position.distance_to(Game.checkpoint) < .12,
 		"queda devolve o jogador ao checkpoint do Caminho dos Ventos")
-	await jump_to(walk.get_node("CloudNook"), true)
+	await jump_to(walk.get_node("CloudNook"), true, 34)
 	check(Save.data.get_value(Game.level.treasure_section, "windwalk_cloud", false), "tesouro dos ventos acessível")
 	await jump_to(walk.get_node("WindRest"))
 
@@ -573,11 +578,17 @@ func _ready() -> void:
 	ruins.add_child(landing)
 	landing.position = Vector3(38.25, 1.54, 0)
 	await jump_to(landing)
-	await jump_to(ruins.get_node("UpperWalk"), true)
-	await jump_to(ruins.get_node("HiddenShelf"), true, 17)
+	Input.action_press("right")
+	Input.action_press("roll")
+	await frames(2)
+	Input.action_release("roll")
+	check(await run_to(43, 130) and player.is_on_floor() and absf(player.position.y - 1.54) < .05,
+		"travessia a pé pelo piso contínuo das ruínas")
+	await run_to(42.2, 160)
+	await jump_to(ruins.get_node("HiddenShelf"), true, 24)
 	check(Save.data.get_value(Game.level.treasure_section, "ruins_alcove", false), "coleta na passagem secreta")
 	landing.position = Vector3(47, 1.54, 0)
-	check(await run_to(44.2, 100), "saída da prateleira chega à rampa")
+	check(await run_to(44.2, 100), "saída da prateleira chega ao caminho da ponte")
 	Input.action_press("roll")
 	await frames(2)
 	Input.action_release("roll")
@@ -589,7 +600,8 @@ func _ready() -> void:
 	await frames(38)
 	check(absf(player.position.x - Game.checkpoint.x) < .12 and player.is_on_floor(), "queda e respawn antes da ponte")
 	check(await run_to(55.2, 170) and player.is_on_floor(), "travessia a pé da ponte")
-	check(await run_to(62, 145) and player.position.y > 3.0, "escadas e chegada ao templo")
+	check(await run_to(62, 145) and player.is_on_floor() and absf(player.position.y - 2.3) < .05,
+		"travessia a pé pelo piso contínuo do templo")
 	check(Save.data.get_value(Game.level.treasure_section, "temple_crystal", false), "cristal lendário")
 	stop_input()
 	player.position = Vector3(20.8, 1.85, 0)

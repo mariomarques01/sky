@@ -9,6 +9,45 @@ func check(condition: bool, label: String) -> void:
 	if not condition: failed += 1
 func frames(count: int) -> void:
 	for i in count: await get_tree().physics_frame
+
+func check_gate_walk(action: StringName, destination: float, direction: float) -> void:
+	var uninterrupted := true
+	var previous_y := player.position.y
+	Input.action_press(action)
+	for frame in 120:
+		await frames(1)
+		uninterrupted = uninterrupted and player.is_on_floor() and not player.is_on_wall() \
+			and absf(player.position.y - previous_y) < .10
+		previous_y = player.position.y
+		if (player.position.x - destination) * direction >= 0:
+			break
+	Input.action_release(action)
+	check(uninterrupted and (player.position.x - destination) * direction >= 0,
+		"escadaria do arco mantém caminhada contínua no sentido %s" % action)
+
+func check_gate_clearance() -> void:
+	player.reset_moves()
+	player.position = Vector3(15.8, .92, 0)
+	player.velocity = Vector3.ZERO
+	await frames(10)
+	await check_gate_walk(&"right", 20.7, 1.0)
+	await frames(15)
+	await check_gate_walk(&"left", 15.9, -1.0)
+	player.position = Vector3(23.55, 1.14, 0)
+	player.velocity = Vector3.ZERO
+	await frames(12)
+	var grounded := player.is_on_floor()
+	var start_y := player.position.y
+	var apex := start_y
+	var hit_ceiling := false
+	Input.action_press("jump")
+	for frame in 28:
+		await frames(1)
+		hit_ceiling = hit_ceiling or player.is_on_ceiling()
+		apex = maxf(apex, player.position.y)
+	Input.action_release("jump")
+	check(grounded and not hit_ceiling and apex - start_y > 1.4,
+		"salto normal passa sob a primeira ilha da rota elevada")
 func check_stance() -> void:
 	var collision := player.get_node("Collision") as CollisionShape3D
 	var capsule := collision.shape as CapsuleShape3D
@@ -473,6 +512,8 @@ func _ready() -> void:
 	pitches.sort()
 	check(pitches.size() == 2 and is_equal_approx(pitches[0], 1.0) and is_equal_approx(pitches[1], pow(2.0, 2.0 / 12.0)),
 		"moedas próximas sobem de tom no pool de vozes")
+	get_tree().paused = false
+	await check_gate_clearance()
 	Audio.stop_all()
 	await get_tree().create_timer(.3,true,false,true).timeout
 	get_tree().quit(failed)

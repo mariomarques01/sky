@@ -65,6 +65,7 @@ Agache ao pegar uma cenoura para guardá-la."""
 const TUTORIALS := {
 	&"crawler": ["rolo", "Role para derrotar"],
 	&"grip_wall": ["parede", "Encoste na parede no ar e aperte Pulo"],
+	&"swing_vine": ["cipo", "Segure para cima no ar para agarrar o cipó. Aperte Pulo para soltar."],
 	&"slam_target": ["impacto", "No ar, puxe para baixo para usar o impacto vertical"],
 }
 var tutorial_targets: Dictionary[StringName, Array] = {}
