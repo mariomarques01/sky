@@ -20,9 +20,8 @@ func restart() -> void:
 	get_tree().reload_current_scene.call_deferred()
 
 func advance() -> void:
-	if not Game.complete or not Game.level.next_level:
-		return
-	open_level(Game.level.next_level)
+	if Game.complete:
+		travel(Game.level.next_island)
 
 func open_level(next_level: PackedScene) -> void:
 	Save.flush()

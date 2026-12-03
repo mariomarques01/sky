@@ -31,6 +31,8 @@ var checkpoint := Vector3.ZERO
 var complete := false
 var goal_bonus := 0
 var run_time := 0.0
+var split_reference: Dictionary = {}
+var checkpoint_delta := NAN
 var splits: Dictionary[StringName, float] = {}
 const RUN_LOG_PATH := "user://run_log.txt"
 const MIN_IMPACT_TIME_SCALE := .001
@@ -76,12 +78,18 @@ func begin(level_treasures: Array[String] = [], definition: LevelDefinition = nu
 	Powers.begin()
 	run_time = 0.0
 	splits.clear()
+	var record: Dictionary = Save.data.get_value(level.save_section, "melhor_partida_com_parciais", {})
+	split_reference = record.get("parciais", {})
+	checkpoint_delta = NAN
 	checkpoint = level.spawn
 	changed.emit()
 func activate_checkpoint(point: Vector3, checkpoint_name: StringName = &"Checkpoint") -> void:
 	checkpoint = point
-	if not complete:
+	checkpoint_delta = NAN
+	if not complete and not splits.has(checkpoint_name):
 		splits[checkpoint_name] = run_time
+		if split_reference.has(checkpoint_name):
+			checkpoint_delta = run_time - float(split_reference[checkpoint_name])
 	checkpoint_activated.emit()
 	Save.schedule_flush()
 
@@ -117,6 +125,11 @@ func finish_level() -> void:
 			var best_time := float(Save.data.get_value(level.save_section, "melhor_tempo", INF))
 			if run_time < best_time:
 				Save.write(level.save_section, "melhor_tempo", run_time)
+			var record: Dictionary = Save.data.get_value(level.save_section, "melhor_partida_com_parciais", {})
+			if run_time < float(record.get("total", INF)):
+				Save.write(level.save_section, "melhor_partida_com_parciais", {
+					"total": run_time, "parciais": splits.duplicate(),
+				})
 			if OS.is_debug_build():
 				append_run_log()
 		Save.flush()

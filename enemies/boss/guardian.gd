@@ -20,6 +20,7 @@ const WAVE_SPEED := 8.0
 
 @export var finish_beacon: PackedScene = REWARD
 @export var reverse_opening := false
+@export var stomp_after_charge := false
 @export var activation_distance := 7.0
 
 var stage_loop: AudioStreamWAV
@@ -40,6 +41,7 @@ var waves := Node3D.new()
 var right_wave := MeshInstance3D.new()
 var left_wave := MeshInstance3D.new()
 var wave_hit := false
+var charge_recovery := false
 
 @onready var origin := position
 @onready var target := get_tree().get_first_node_in_group("player") as CharacterBody3D
@@ -138,11 +140,17 @@ func _advance_attack(dt: float) -> void:
 				waves.hide()
 				action = Action.RECOVER
 				action_time = 0.0
+				charge_recovery = stomp_after_charge and health > 1 and not _jump_phase()
+				if charge_recovery:
+					flash_material.albedo_color = Color("#50ead8")
+					_set_flash(true)
 		Action.RECOVER:
-			if action_time >= RECOVERY_TIME:
+			if action_time >= (1.25 if charge_recovery else RECOVERY_TIME):
 				_start_windup()
 
 func _start_windup() -> void:
+	charge_recovery = false
+	_set_flash(false)
 	action = Action.WINDUP
 	action_time = 0.0
 	waves.hide()
@@ -194,6 +202,8 @@ func contact_player(body: CharacterBody3D) -> void:
 	if not active or defeated or body.recovery > 0.0:
 		return
 	var stomp: bool = not body.is_rolling() and is_stomp(body)
+	if stomp_after_charge and not charge_recovery:
+		stomp = false
 	var punch: bool = body.strike_index < 2 and body.strike_is_active()
 	var pound: bool = body.air_move == &"GroundPound" and body.velocity.y < 0.0
 	if body.is_rolling() or not (stomp or punch or pound):
@@ -225,6 +235,7 @@ func _on_player_state(state: StringName) -> void:
 	if state != &"Death" or not active or defeated:
 		return
 	active = false
+	charge_recovery = false
 	health = MAX_HEALTH
 	cooldown = 0.0
 	clock = 0.0

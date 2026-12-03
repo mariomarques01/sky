@@ -7,11 +7,9 @@
 [ext_resource type="AudioStream" path="res://audio/sfx/garden_wind.wav" id="Wind"]
 [ext_resource type="AudioStream" path="res://audio/sfx/cascade.wav" id="Water"]
 
-[ext_resource type="PackedScene" path="res://worlds/world_01/level_02/World_01_Level_02.tscn" id="Next"]
-
 [resource]
 script = ExtResource("Definition")
-next_level = ExtResource("Next")
+next_island = 1
 music_intro = ExtResource("Intro")
 music_loop = ExtResource("Loop")
 music_intensity = ExtResource("Intensity")

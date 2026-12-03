@@ -174,10 +174,10 @@ func try_grab_pole() -> void:
 func update_pole(axis: float, dt: float, jump_pressed := false) -> void:
 	Traversal.update_pole(self, axis, dt, jump_pressed or Input.is_action_just_pressed("jump"))
 
-func wind_at_player() -> float:
+func wind_at_player(ear_glide := false) -> float:
 	var gust := 0.0
 	for zone in wind_zones:
-		if zone.overlaps_body(self):
+		if zone.overlaps_body(self) and (ear_glide or not zone.get_meta("requires_glide", false)):
 			gust += float(zone.get_meta("horizontal_speed", 2.0))
 	return gust
 
@@ -460,7 +460,7 @@ func _physics_process(dt: float) -> void:
 	Airborne.update_vertical(self, dt)
 	velocity.z = 0
 	Airborne.update_glide(self, dt, floor_before)
-	var wind := wind_at_player() * (.5 if floor_before else 1.0)
+	var wind := wind_at_player(gliding) * (.5 if floor_before else 1.0)
 	if wind_feather_time > 0.0 and not floor_before and Input.is_action_pressed("jump") \
 		and air_move not in [&"GroundPound", &"PoundWindup", &"Dive"]:
 		velocity.y = maxf(velocity.y, -1.15 if not is_zero_approx(wind) else -2.5)

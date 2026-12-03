@@ -16,6 +16,8 @@
 [ext_resource type="PackedScene" path="res://environment/Horizon.glb" id="Rock"]
 [ext_resource type="PackedScene" path="res://environment/Blossoms.glb" id="Moss"]
 
+[ext_resource type="Script" path="res://environment/effects/sparkles.gd" id="WindSparkles"]
+
 [sub_resource type="StandardMaterial3D" id="Wood"]
 albedo_color = Color(0.45, 0.27, 0.16, 1)
 
@@ -75,6 +77,9 @@ size = Vector3(1.8, 0.32, 1.5)
 
 [sub_resource type="BoxShape3D" id="UpperOutcrop"]
 size = Vector3(1.0, 3.2, 2.25)
+
+[sub_resource type="BoxShape3D" id="GlideGust"]
+size = Vector3(4.35, 3.1, 2)
 
 [node name="CascadeRuins" type="Node3D"]
 
@@ -313,7 +318,7 @@ persistent_id = "cascade_carrot"
 
 
 [node name="UpperOutcrop" type="StaticBody3D" parent="."]
-position = Vector3(143.55, 14.05, 0)
+position = Vector3(143.55, 14.05, -2.65)
 
 [node name="Collision" type="CollisionShape3D" parent="UpperOutcrop"]
 shape = SubResource("UpperOutcrop")
@@ -333,3 +338,47 @@ visibility_range_end = 26.0
 position = Vector3(134.4, 8.33, -0.72)
 rotation_degrees = Vector3(0, 20, 148)
 scale = Vector3(0.6, 0.83, 0.55)
+
+[node name="GlideGust" type="Area3D" parent="." groups=["movement_wind"]]
+position = Vector3(144, 12.2, 0)
+collision_layer = 0
+metadata/horizontal_speed = 2.0
+metadata/requires_glide = true
+
+[node name="Collision" type="CollisionShape3D" parent="GlideGust"]
+shape = SubResource("GlideGust")
+
+[node name="GlideTrail0" type="CPUParticles3D" parent="."]
+position = Vector3(142.25, 12.55, -0.38)
+script = ExtResource("WindSparkles")
+tint = Color(0.31, 0.92, 0.84, 1)
+continuous = true
+continuous_amount = 10
+
+[node name="GlideTrail1" type="CPUParticles3D" parent="."]
+position = Vector3(143.22, 12.48, -0.38)
+script = ExtResource("WindSparkles")
+tint = Color(0.31, 0.92, 0.84, 1)
+continuous = true
+continuous_amount = 10
+
+[node name="GlideTrail2" type="CPUParticles3D" parent="."]
+position = Vector3(144.32, 12.35, -0.38)
+script = ExtResource("WindSparkles")
+tint = Color(0.31, 0.92, 0.84, 1)
+continuous = true
+continuous_amount = 10
+
+[node name="GlideTrail3" type="CPUParticles3D" parent="."]
+position = Vector3(145.45, 12.03, -0.38)
+script = ExtResource("WindSparkles")
+tint = Color(0.31, 0.92, 0.84, 1)
+continuous = true
+continuous_amount = 10
+
+[node name="GlideTrail4" type="CPUParticles3D" parent="."]
+position = Vector3(146.48, 11.67, -0.38)
+script = ExtResource("WindSparkles")
+tint = Color(0.31, 0.92, 0.84, 1)
+continuous = true
+continuous_amount = 10

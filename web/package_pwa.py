@@ -1,6 +1,7 @@
 """Package a Godot Web export with an installable, versioned browser shell."""
 
 import argparse
+import gzip
 import json
 import re
 import shutil
@@ -26,7 +27,13 @@ def package(output: Path, version: str) -> None:
     release = output / "releases" / version
     release.mkdir(parents=True, exist_ok=True)
     for artifact in sorted(output.glob("index.*")):
-        if artifact != shell_path and artifact.is_file():
+        if artifact.name == "index.pck":
+            # Pages can serve the compressed pack without content-encoding configuration.
+            with artifact.open("rb") as raw, (release / "index.pck.gz").open("wb") as output_file:
+                with gzip.GzipFile(filename="", mode="wb", fileobj=output_file, compresslevel=5, mtime=0) as packed:
+                    shutil.copyfileobj(raw, packed)
+            artifact.unlink()
+        elif artifact != shell_path and artifact.is_file():
             shutil.move(artifact, release / artifact.name)
 
     extra_head = f"""
@@ -59,9 +66,17 @@ def package(output: Path, version: str) -> None:
         raise ValueError("Cabeçalho do HTML do Godot ausente.")
     shell = shell.replace("<head>", "<head>" + extra_head, 1)
     shell = shell.replace("<body>", '<body><div id="skybound-safe-area" aria-hidden="true"></div>', 1)
+    start = "engine.startGame({"
+    if shell.count(start) != 1:
+        raise ValueError("Inicialização do Godot não encontrada no HTML.")
+    shell = shell.replace(start, "startSkybound(engine, GODOT_CONFIG, {", 1)
+    shell = shell.replace('<script src="index.js"></script>',
+                          '<script src="index.js"></script><script src="pack-loader.js"></script>', 1)
     shell_path.write_text(shell, encoding="utf-8")
     (release / "index.html").write_text(shell, encoding="utf-8")
     shutil.copyfile(SOURCE / "pwa-client.js", release / "pwa-client.js")
+
+    shutil.copyfile(SOURCE / "pack-loader.js", release / "pack-loader.js")
 
     manifest = {
         "id": "./",

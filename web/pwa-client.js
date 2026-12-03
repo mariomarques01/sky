@@ -19,19 +19,21 @@
     serviceWorker.addEventListener("controllerchange", requestVersion);
 
     const workerUrl = new URL("../../service-worker.js", document.baseURI);
-    serviceWorker.register(workerUrl, { updateViaCache: "none" }).then((registration) => {
-        requestVersion();
+    window.addEventListener("skybound-started", () => {
+        serviceWorker.register(workerUrl, { updateViaCache: "none" }).then((registration) => {
+            requestVersion();
 
-        function checkForUpdate() {
-            if (navigator.onLine) registration.update().catch(() => {});
-        }
+            function checkForUpdate() {
+                if (navigator.onLine) registration.update().catch(() => {});
+            }
 
-        window.addEventListener("online", checkForUpdate);
-        document.addEventListener("visibilitychange", () => {
-            if (!document.hidden) checkForUpdate();
+            window.addEventListener("online", checkForUpdate);
+            document.addEventListener("visibilitychange", () => {
+                if (!document.hidden) checkForUpdate();
+            });
+            window.setInterval(checkForUpdate, 60000);
+        }).catch((error) => {
+            console.warn("Skybound: não foi possível preparar o modo offline.", error);
         });
-        window.setInterval(checkForUpdate, 60000);
-    }).catch((error) => {
-        console.warn("Skybound: não foi possível preparar o modo offline.", error);
-    });
+    }, { once: true });
 })();

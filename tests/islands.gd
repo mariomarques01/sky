@@ -44,6 +44,7 @@ func run() -> void:
 	check(hud.island_buttons[1].disabled, "mapa bloqueia o Ocaso antes dos Jardins")
 	hud.show_island_map()
 	hud.toggle_pause()
+	hud.notice.hide()
 	var player := world.get_node("Player") as CharacterBody3D
 	player.position = Vector3(-8.57, .03, 0)
 	player.velocity = Vector3.ZERO
@@ -62,7 +63,7 @@ func run() -> void:
 	check(survivors.is_empty() and (not crate or crate.broken),
 		"rolo derrota três rastejantes e quebra a caixa sob o teto dos Jardins")
 	check(Game.checkpoint.x < -16.0, "travessia de rolo chega ao checkpoint")
-	check(not Save.data.get_value("dicas", "rolo", false), "rolar não ativa instrução automática")
+	check(Save.data.get_value("DicasJardins", "roll", false), "dica de rolo aparece junto ao teto")
 	Game.finish_level()
 	hud.next_level.pressed.emit()
 	await tree.scene_changed
@@ -80,6 +81,7 @@ func run() -> void:
 	check(Powers.has(&"salto_dourado") and Save.data.get_value("Ocaso", "cenoura_ocaso_salto", false)
 		and not Save.data.has_section_key("Jardins", "cenoura_ocaso_salto"),
 		"cenoura grava o progresso na ilha e concede o poder")
+	Powers.begin()
 	var wall_checkpoint := world.get_node("WallCheckpoint") as Area3D
 	player.position = Vector3(17.8, .65, 0)
 	player.velocity = Vector3(4.0, 1.0, 0)
@@ -101,6 +103,30 @@ func run() -> void:
 	Input.action_release("right")
 	check(wall_checkpoint.activated or player.global_position.x > 24.0,
 		"parede permite subir até a segunda ilha de pouso")
+	var flyer := world.get_node("BalconyFlyer") as Area3D
+	player.reset_moves()
+	player.position = flyer.position + Vector3(0, 1.48, 0)
+	player.velocity = Vector3.ZERO
+	await frames(3)
+	player.jumps = player.jump_capacity()
+	player.coyote = 0.0
+	Input.action_press("jump")
+	for frame in 35:
+		if not is_instance_valid(flyer) or flyer.defeated:
+			break
+		await frames(1)
+	var bounced: bool = not is_instance_valid(flyer) or flyer.defeated
+	check(bounced and player.velocity.y > 0.0, "slime da sacada oferece ressalto")
+	Input.action_press("left")
+	for frame in 55:
+		await frames(1)
+		if player.position.x < 20.55:
+			break
+	Input.action_release("left")
+	await frames(55)
+	Input.action_release("jump")
+	check(Save.data.get_value("OcasoTesouros", "ocaso_muralha", false),
+		"ressalto opcional alcança o tesouro na sacada")
 	for path in ["RollCheckpoint", "WallCheckpoint", "WindWalk/WindCheckpoint", "ArenaCheckpoint"]:
 		var checkpoint := world.get_node(path) as Area3D
 		player.position = checkpoint.global_position
@@ -121,13 +147,31 @@ func run() -> void:
 	player.set_physics_process(false)
 	await frames(2)
 	check(boss.active and not boss._jump_phase(), "Guardião do Ocaso começa pela investida")
-	for expected in [2, 1, 0]:
+	player.velocity.y = -5.0
+	player.position = boss.position + Vector3(0, 1.0, 0)
+	boss.contact_player(player)
+	check(boss.health == 3, "pisão fora da abertura não acerta o Guardião do Ocaso")
+	player.position.x -= 4.0
+	for frame in 100:
+		if boss.charge_recovery:
+			break
+		await frames(1)
+	check(boss.charge_recovery and boss.flashing, "investida termina em uma abertura sinalizada")
+	player.position = boss.position + Vector3(0, 1.0, 0)
+	player.velocity.y = -5.0
+	boss.contact_player(player)
+	check(boss.health == 2 and player.velocity.y > 0.0, "pisão na recuperação causa dano e ressalto")
+	for frame in 90:
+		if boss.cooldown <= 0.0 or boss.defeated:
+			break
+		await frames(1)
+	for expected in [1, 0]:
 		player.strike_index = 0
 		player.strike_time = .10
 		boss.contact_player(player)
 		player.reset_moves()
 		check(boss.health == expected, "golpe reduz a vida do Guardião do Ocaso")
-		await frames(65)
+		await frames(90)
 	var finish_beacon := world.get_node_or_null("GuardianCrystal") as Area3D
 	check(finish_beacon != null, "Guardião do Ocaso entrega a meta")
 	if finish_beacon:
@@ -138,4 +182,47 @@ func run() -> void:
 	check(Game.complete and Save.data.get_value("Ocaso", "concluido", false)
 		and Save.data.get_value("Ocaso", "recorde", 0) >= 1,
 		"conclusão e recorde do Ocaso são gravados pela meta")
+	await test_splits()
 	tree.quit(failures)
+
+func test_splits() -> void:
+	var level := Game.LevelDefinition.new()
+	level.save_section = "ParciaisTeste"
+	Save.write(level.save_section, "concluido", true)
+	Save.write(level.save_section, "melhor_tempo", 25.0)
+	Game.begin([], level)
+	Game.run_time = 9.0
+	Game.activate_checkpoint(Vector3.ZERO, &"Primeiro")
+	check(is_nan(Game.checkpoint_delta), "save antigo aguarda uma chegada com parciais")
+	Game.run_time = 30.0
+	Game.finish_level()
+	var reloaded := ConfigFile.new()
+	check(reloaded.load(Save.PATH) == OK and reloaded.get_value(level.save_section, "melhor_tempo") == 25.0,
+		"save mantém o recorde antigo ao gravar o primeiro percurso com parciais")
+	var record: Dictionary = reloaded.get_value(level.save_section, "melhor_partida_com_parciais")
+	check(record["total"] == 30.0 and record["parciais"][&"Primeiro"] == 9.0,
+		"parciais e total do mesmo percurso sobrevivem à gravação")
+	Game.begin([], level)
+	Game.run_time = 8.0
+	Game.activate_checkpoint(Vector3.ZERO, &"Primeiro")
+	check(Game.checkpoint_delta == -1.0, "checkpoint mais rápido mostra a diferença")
+	Game.run_time = 11.0
+	Game.activate_checkpoint(Vector3.ZERO, &"Primeiro")
+	check(is_nan(Game.checkpoint_delta) and Game.splits[&"Primeiro"] == 8.0,
+		"revisitar o checkpoint conserva a primeira passagem")
+	Game.begin([], level)
+	Game.run_time = 10.0
+	Game.activate_checkpoint(Vector3.ZERO, &"Primeiro")
+	check(Game.checkpoint_delta == 1.0, "reinício descarta parcial abandonado")
+	Game.run_time = 29.0
+	Game.finish_level()
+	Game.begin([], level)
+	check(Game.split_reference[&"Primeiro"] == 10.0, "melhor tempo total substitui todos os parciais juntos")
+	var elapsed := Game.run_time
+	get_tree().paused = true
+	await frames(12)
+	check(Game.run_time == elapsed, "o cronômetro não avança em pausa")
+	get_tree().paused = false
+	Game.begin()
+	check(Game.split_reference.size() != 1 or not Game.split_reference.has(&"Primeiro"),
+		"outra ilha não usa a referência da partida anterior")
