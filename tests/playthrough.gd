@@ -25,6 +25,20 @@ func check_gate_walk(action: StringName, destination: float, direction: float) -
 	check(uninterrupted and (player.position.x - destination) * direction >= 0,
 		"escadaria do arco mantém caminhada contínua no sentido %s" % action)
 
+func check_bridge_framing() -> void:
+	var previous_size := get_window().size
+	get_window().size = Vector2i(390, 844)
+	var camera := world.get_node("CameraRig") as Camera3D
+	var viewport := get_viewport().get_visible_rect()
+	player.reset_moves()
+	player.position = Vector3(7.4, .18, 0)
+	player.velocity = Vector3.ZERO
+	player.reset_physics_interpolation()
+	await frames(42)
+	check(viewport.has_point(camera.unproject_position(Vector3(11, .95, 0))),
+		"câmera em retrato mostra a chegada da ponte antes do salto")
+	get_window().size = previous_size
+
 func check_gate_clearance() -> void:
 	player.reset_moves()
 	player.position = Vector3(15.8, .92, 0)
@@ -397,6 +411,12 @@ func _ready() -> void:
 	world.get_node("Gameplay/Enemies").add_child(second_enemy)
 	var held_height := await measure_stomp(second_enemy, true)
 	check(Game.counts[1] >= 2 and held_height > normal_height + 0.55, "segurar pulo no stomp aumenta a altura do quique")
+	var coins_after_stomp: int = Game.counts[1]
+	Input.action_press("right")
+	await frames(63)
+	Input.action_release("right")
+	check(Game.counts[1] >= coins_after_stomp + 3,
+		"sequência de moedas recebe a descida após o pisão")
 	hud.toggle_pause()
 	check(get_tree().paused,"menu pausa")
 	var paused_time := Game.run_time
@@ -514,6 +534,7 @@ func _ready() -> void:
 		"moedas próximas sobem de tom no pool de vozes")
 	get_tree().paused = false
 	await check_gate_clearance()
+	await check_bridge_framing()
 	Audio.stop_all()
 	await get_tree().create_timer(.3,true,false,true).timeout
 	get_tree().quit(failed)

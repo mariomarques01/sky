@@ -397,6 +397,30 @@ func test_optional_feather() -> void:
 	check(hud.feather_icon.is_visible_in_tree() and hud.feather_timer.text.ends_with(" s"),
 		"HUD exibe o ícone e o tempo restante da Pluma")
 
+func test_cascade_glide_route() -> void:
+	var ruins := expansion.get_node("CascadeRuins")
+	var treasure := ruins.get_node("CascadeTreasure") as Area3D
+	player.reset_moves()
+	player.position = Vector3(142.05, 12.55, 0)
+	player.velocity = Vector3.ZERO
+	await frames(12)
+	check(is_zero_approx(player.wind_at_player()) and player.wind_at_player(true) > 0,
+		"corrente da rota não interfere com a cenoura na reserva")
+	Powers.grant(&"orelhas")
+	Input.action_press("right")
+	await frames(13)
+	Input.action_press("jump")
+	var rode_gust := false
+	for frame in 110:
+		steer(146.65)
+		await frames(1)
+		rode_gust = rode_gust or (player.gliding and player.wind_at_player(true) > 0.0)
+		if not is_instance_valid(treasure) or treasure.taken:
+			break
+	stop_input()
+	check(rode_gust and Save.data.get_value("JardinsTesouros", "cascade_alcove", false),
+		"planar pela corrente turquesa alcança o tesouro existente")
+
 func test_level_carrots() -> void:
 	player.wind_feather_time = 0.0
 	stop_input()
@@ -671,6 +695,7 @@ func _ready() -> void:
 	await check_powered_crossing("Corredor de Espinhos", Vector3(157.2, 5.2, 0), 187.0)
 	world.queue_free()
 	await frames(3)
+	Save.data.erase_section_key("JardinsTesouros", "cascade_alcove")
 	world = World.instantiate()
 	add_child(world)
 	await frames(4)
@@ -684,6 +709,9 @@ func _ready() -> void:
 		check(aura_material.albedo_color.is_equal_approx(Powers.COLORS[carrot.power]),
 			"aura usa a cor própria de " + String(carrot.power))
 	await check_touch_grips()
+	Powers.store(&"orelhas")
+	await test_cascade_glide_route()
+	Powers.begin()
 	await test_level_carrots()
 	get_tree().paused = false
 	Audio.stop_all()

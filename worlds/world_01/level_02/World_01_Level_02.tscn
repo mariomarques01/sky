@@ -14,6 +14,8 @@
 [ext_resource type="PackedScene" path="res://collectibles/FinishBeacon.tscn" id="Goal"]
 [ext_resource type="PackedScene" path="res://worlds/world_01/level_01/expansion/TreasureChest.tscn" id="Chest"]
 
+[ext_resource type="PackedScene" path="res://enemies/variants/flyer.tscn" id="Flyer"]
+
 [sub_resource type="Environment" id="Dusk"]
 background_mode = 1
 background_color = Color(0.095, 0.082, 0.24, 1)
@@ -91,6 +93,20 @@ material = SubResource("LastIslandColor")
 [sub_resource type="BoxShape3D" id="LastIslandShape"]
 size = Vector3(14, 2, 4)
 
+[sub_resource type="BoxMesh" id="WallStepMesh"]
+size = Vector3(1.35, 0.45, 2.5)
+material = SubResource("GripWallColor")
+
+[sub_resource type="BoxShape3D" id="WallStepShape"]
+size = Vector3(1.35, 0.45, 2.5)
+
+[sub_resource type="BoxMesh" id="BalconyMesh"]
+size = Vector3(2.1, 0.45, 2.8)
+material = SubResource("GripWallColor")
+
+[sub_resource type="BoxShape3D" id="BalconyShape"]
+size = Vector3(2.1, 0.45, 2.8)
+
 [node name="IlhasDoOcaso" type="Node3D"]
 script = ExtResource("World")
 level = ExtResource("Level")
@@ -159,6 +175,15 @@ shape = SubResource("WallApproachShape")
 [node name="Mesh" type="MeshInstance3D" parent="WallApproach"]
 mesh = SubResource("WallApproachMesh")
 
+[node name="WallStep" type="StaticBody3D" parent="."]
+position = Vector3(16.45, 0.46, 0)
+
+[node name="Collision" type="CollisionShape3D" parent="WallStep"]
+shape = SubResource("WallStepShape")
+
+[node name="Mesh" type="MeshInstance3D" parent="WallStep"]
+mesh = SubResource("WallStepMesh")
+
 [node name="GripWall" type="StaticBody3D" parent="." groups=["grip_wall"]]
 position = Vector3(18.95, 0.35, 0)
 
@@ -190,8 +215,22 @@ position = Vector3(25.4, 2.8, 0)
 power = &"orelhas"
 persistent_id = "ocaso_planar"
 
+[node name="Balcony" type="StaticBody3D" parent="."]
+position = Vector3(20.2, 6.15, 0)
+
+[node name="Collision" type="CollisionShape3D" parent="Balcony"]
+shape = SubResource("BalconyShape")
+
+[node name="Mesh" type="MeshInstance3D" parent="Balcony"]
+mesh = SubResource("BalconyMesh")
+
+[node name="BalconyFlyer" parent="." instance=ExtResource("Flyer")]
+position = Vector3(22.35, 4.4, 0)
+speed = 0.0
+amplitude = Vector2(0, 0)
+
 [node name="WallTreasure" instance=ExtResource("Chest") parent="."]
-position = Vector3(22.2, 2.2, 0)
+position = Vector3(20.2, 6.375, 0)
 persistent_id = "ocaso_muralha"
 
 [node name="WindWalk" instance=ExtResource("WindWalk") parent="."]
@@ -216,6 +255,7 @@ persistent_id = "ocaso_arena"
 [node name="Guardian" instance=ExtResource("Guardian") parent="."]
 position = Vector3(57.5, 2.82, 0)
 reverse_opening = true
+stomp_after_charge = true
 activation_distance = 5.5
 finish_beacon = ExtResource("Goal")
 

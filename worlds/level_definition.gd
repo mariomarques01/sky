@@ -7,7 +7,7 @@ extends Resource
 @export var treasure_section := "JardinsTesouros"
 @export var spawn := Vector3(-3, .12, 0)
 @export var fall_limit := -7.0
-@export var next_level: PackedScene
+@export var next_island := -1
 
 @export_group("Áudio")
 @export var music_intro: AudioStreamWAV
