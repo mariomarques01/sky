@@ -124,7 +124,7 @@ func _ready() -> void:
 		heart.position = Vector2(192 + 60 * index, 16)
 		hearts.append(heart)
 	status.add_child(power_icons)
-	power_icons.position = Vector2(470, 158)
+	power_icons.position = Vector2(470, 184)
 	power_icons.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	Powers.granted.connect(refresh_powers)
 	Powers.reset.connect(refresh_powers)
@@ -137,13 +137,13 @@ func _ready() -> void:
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		totals.append(label)
 	status.add_child(treasure_label)
-	treasure_label.position = Vector2(164, 159)
+	treasure_label.position = Vector2(164, 184)
 	treasure_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label_style(treasure_label, 32, Color("#ecddff"))
 	Game.collected.connect(update_treasure_label)
 	status.add_child(active_items)
 	active_items.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	active_items.position = Vector2(164, 206)
+	active_items.position = Vector2(164, 222)
 	active_items.add_theme_constant_override("separation", 8)
 	feather_icon.texture = preload("res://collectibles/items/wind_feather.svg")
 	shell_icon.texture = preload("res://collectibles/items/crystal_shell.svg")
@@ -323,7 +323,7 @@ func layout() -> void:
 	var notice_width := minf(safe.size.x - 32.0 * unit, maxf(760.0, 260.0 * pixel))
 	notice.offset_left = -notice_width * .5
 	notice.offset_right = notice_width * .5
-	notice.offset_top = status.position.y + 260.0 * status_scale + 38.0 * pixel if portrait else 24.0 * unit
+	notice.offset_top = status.position.y + 270.0 * status_scale + 38.0 * pixel if portrait else 24.0 * unit
 	notice.add_theme_font_size_override("font_size", ceili(maxf(38.0, 14.0 * pixel)))
 	stack.custom_minimum_size.x = minf(maxf(520.0, 255.0 * pixel), maxf(safe.size.x - 32.0, 0.0))
 	title.add_theme_font_size_override("font_size", ceili(maxf(52.0, 17.0 * pixel)))
@@ -335,7 +335,7 @@ func layout() -> void:
 	pad.minimum_target = ceilf(touch_pixels * pixel)
 	reserve_button.add_theme_font_size_override("font_size", ceili(maxf(30.0, 12.0 * pixel)))
 	reserve_button.custom_minimum_size = Vector2(pad.minimum_target, maxf(74.0 * unit, pad.minimum_target))
-	reserve_button.position = status.position + Vector2.DOWN * 258.0 * status_scale
+	reserve_button.position = status.position + Vector2.DOWN * 270.0 * status_scale
 	reserve_button.reset_size()
 	for item in menu_buttons:
 		item.add_theme_font_size_override("font_size", ceili(maxf(32.0, 13.0 * pixel)))
