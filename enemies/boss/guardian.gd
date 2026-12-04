@@ -204,9 +204,8 @@ func contact_player(body: CharacterBody3D) -> void:
 	var stomp: bool = not body.is_rolling() and is_stomp(body)
 	if stomp_after_charge and not charge_recovery:
 		stomp = false
-	var punch: bool = body.strike_index < 2 and body.strike_is_active()
 	var pound: bool = body.air_move == &"GroundPound" and body.velocity.y < 0.0
-	if body.is_rolling() or not (stomp or punch or pound):
+	if body.is_rolling() or not (stomp or pound):
 		if action == Action.ATTACK:
 			body.hurt(global_position.x)
 		return

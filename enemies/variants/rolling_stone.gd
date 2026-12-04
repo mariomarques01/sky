@@ -55,9 +55,7 @@ func _physics_process(dt: float) -> void:
 
 func handle_player(body: CharacterBody3D) -> void:
 	var toward_stone := (global_position.x - body.global_position.x) * float(body.facing) >= 0.0
-	var punch: bool = toward_stone and body.strike_index in [0, 1] and body.strike_is_active()
-	var attack: bool = punch or body.air_move == &"Dive"
-	if attack:
+	if toward_stone and body.is_rolling():
 		if active_attacker != body:
 			active_attacker = body
 			roll_direction = signf(body.facing)

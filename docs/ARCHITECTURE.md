@@ -59,7 +59,7 @@ O clipe `Death` anima o esqueleto durante a cambalhota e o arco de morte.
 
 ### HUD e toque
 
-O direcional, Pulo e Rolo capturam dedos independentes. O gesto para cima na área livre usa dive para o golpe ou mergulho, conforme a velocidade.
+O direcional, Pulo e Rolo capturam dedos independentes.
 O HUD guarda tamanho, opacidade e lado na seção `toque` de Save. A área segura
 contém o menu e o controle virtual. O mínimo físico usa o DPI informado pelo sistema.
 Game emite `collected(kind)` e `checkpoint_activated` para os avisos do HUD.
@@ -79,9 +79,9 @@ O impacto vertical também atinge espinhos próximos pelo sinal `ground_pound`.
 O Casco de Pedra pertence a `slam_target` e recebe `take_ground_pound(player)`
 só quando o jogador aterrissa com impacto vertical no raio de 1,45. Outros
 alvos do grupo preservam a chamada `take_movement_hit`. O barril usa um
-RigidBody3D restrito ao plano e uma Area3D para distinguir soco de dano.
+RigidBody3D restrito ao plano e uma Area3D para distinguir o rolo do contato que causa dano.
 
-O Guardião alterna saltos, investidas e ondas de chão conforme perde seus três pontos de vida. No Ocaso, as duas primeiras fases se invertem. Cada ataque começa com 0,5 s de clarão e som. Pisão, soco e impacto vertical causam dano. Após um acerto, o Guardião fica invulnerável por 0,85 s. O HUD recebe `health_changed` e exibe a barra durante a luta. A câmera enquadra a arena e aproxima o Guardião na derrota.
+O Guardião alterna saltos, investidas e ondas de chão conforme perde seus três pontos de vida. No Ocaso, as duas primeiras fases se invertem. Cada ataque começa com 0,5 s de clarão e som. Pisão e impacto vertical causam dano. O contato durante o ataque machuca o jogador mesmo durante o rolo. Após um acerto, o Guardião fica invulnerável por 0,85 s. O HUD recebe `health_changed` e exibe a barra durante a luta. A câmera enquadra a arena e aproxima o Guardião na derrota.
 
 A morte do jogador restaura vida, posição, ataque e materiais do Guardião
 no mesmo nó. Ela também libera câmera, HUD e música para o retorno ao
@@ -90,7 +90,7 @@ alcance da luta. Na vitória, a animação e as partículas antecedem a criaçã
 de `GuardianCrystal`. A câmera volta a seguir o jogador. Coletar o cristal
 conclui a fase e dispara o jingle.
 
-O canhão captura na entrada e lança com Pulo ou com a ação de mergulho. O cipó fornece uma
+O canhão captura na entrada e lança com Pulo. O cipó fornece uma
 âncora móvel ao grupo `climb_pole`: segure cima para agarrar e Pulo para soltar.
 
 ### Percurso após o mirante

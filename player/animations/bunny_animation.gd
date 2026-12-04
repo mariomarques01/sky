@@ -133,7 +133,7 @@ func animate_power_celebration(dt: float) -> void:
 		celebrating_power = &""
 		power_aura.hide()
 
-func update_pose(next: StringName, facing: float, speed: float, dt: float, shield: float, vertical_speed := 0.0, landing := 0.0, strike_index := -1, strike_time := 0.0) -> void:
+func update_pose(next: StringName, facing: float, speed: float, dt: float, shield: float, vertical_speed := 0.0, landing := 0.0) -> void:
 	if next in [&"Death", &"Hurt"]:
 		climb_time = LEDGE_CLIMB_DURATION
 	var climb_displacement := Vector3.ZERO
@@ -146,7 +146,7 @@ func update_pose(next: StringName, facing: float, speed: float, dt: float, shiel
 	var deformation: float = [.60, .85, 1.0][quality]
 	var height := 1.0 + deformation * stretch_intensity * clampf(absf(vertical_speed) / 11.0, 0.0, 1.0)
 	height -= deformation * landing_squash * landing_force * smoothstep(0.0, .08, landing)
-	if next in [&"Punch", &"Kick", &"AirKick", &"Roll", &"Dive", &"BellySlide"]:
+	if next == &"Roll":
 		height = 1.0
 	var takeoff_offset := 0.0
 	if vertical_speed > 0.0 and takeoff_time > 0.0 and next not in [&"Hurt", &"Death"]:
@@ -206,10 +206,7 @@ func update_pose(next: StringName, facing: float, speed: float, dt: float, shiel
 				rig.set_bone_pose_rotation(index, neutral.slerp(animated, .63))
 	else:
 		rig.reset_bone_poses()
-		if next in [&"Punch", &"Kick", &"AirKick"]:
-			pose_strike(next, strike_index, pose_time if next == &"AirKick" else strike_time)
-		else:
-			pose_action(next, speed, dt, vertical_speed)
+		pose_action(next, speed, dt, vertical_speed)
 
 	if next == &"Run":
 		pitch("Spine", 12.0 * clampf(speed / 7.0, 0.0, 1.0))
@@ -217,8 +214,6 @@ func update_pose(next: StringName, facing: float, speed: float, dt: float, shiel
 	var blend_duration := BLEND_TIME
 	if next in [&"Jump", &"Landing", &"Hurt"] and not roll_exit:
 		blend_duration = .035
-	elif next in [&"Punch", &"Kick", &"AirKick"]:
-		blend_duration = .05
 	var weight := smoothstep(0.0, blend_duration, pose_time)
 	if weight < 1.0:
 		for index in rig.get_bone_count():
@@ -295,29 +290,6 @@ func plant_leg(side: int, offset: Vector3, foot_pitch: float) -> void:
 	ankle.basis = Basis(Vector3.RIGHT, deg_to_rad(foot_pitch)) * rest[foot].basis
 	rig.set_bone_global_pose(foot, ankle)
 
-# Rotate around the character's lateral axis in the parent's frame. Only
-# the joint rotation changes, so bind offsets and limb lengths stay intact.
-func rotate_strike_joint(label: String, degrees: float) -> void:
-	var index := joint(label)
-	var parent := rig.get_bone_parent(index)
-	var parent_rotation := rig.get_bone_global_pose(parent).basis.get_rotation_quaternion()
-	var axis := parent_rotation.inverse() * Vector3.RIGHT
-	var rotation_delta := Quaternion(axis.normalized(), deg_to_rad(degrees))
-	rig.set_bone_pose_rotation(index, rotation_delta * rig.get_bone_pose_rotation(index))
-
-func pose_strike(next: StringName, stage: int, elapsed: float) -> void:
-	if next == &"Punch":
-		var side := "Right" if stage == 1 else "Left"
-		var peak := .09 if stage == 1 else .12
-		var reach := smoothstep(0, peak, elapsed) * (1.0 - smoothstep(peak, .30, elapsed))
-		rotate_strike_joint(side + "Arm", -65.0 * reach)
-		rotate_strike_joint(side + "ForeArm", -15.0 * reach)
-		return
-	var lift := smoothstep(0, .09, elapsed) * (1.0 - smoothstep(.18, .38, elapsed))
-	var extend := smoothstep(.06, .14, elapsed) * (1.0 - smoothstep(.20, .34, elapsed))
-	rotate_strike_joint("RightUpLeg", -54.0 * lift)
-	rotate_strike_joint("RightLeg", 38.0 * (lift - extend))
-
 func pose_action(next: StringName, speed: float, dt: float, vertical_speed: float) -> void:
 	var sink := .008 * sin(3.8 * pose_time)
 	var lean := sink * 100.0
@@ -350,12 +322,6 @@ func pose_action(next: StringName, speed: float, dt: float, vertical_speed: floa
 			arms = Vector2(-36.0, -43.0)
 			feet[0].z = .23
 			feet[1].z = .09
-		&"Dive", &"BellySlide":
-			sink = .26 if next == &"BellySlide" else .10
-			lean = 28.0
-			arms = Vector2(-65.0, -65.0)
-			feet[0] = Vector3(0, .18, -.22)
-			feet[1] = Vector3(0, .14, -.16)
 		&"Landing", &"Hurt", &"Bonk":
 			sink = .14 * (1.0 - smoothstep(.02, .22, pose_time))
 			lean = 24.0 if next == &"Landing" else -21.0

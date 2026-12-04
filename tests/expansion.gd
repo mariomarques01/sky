@@ -326,8 +326,8 @@ func test_final_trail(hud: Node, lookout_time: float) -> void:
 	check(await run_to(215.0, 100) and boss.active, "arena reativa após respawn")
 	player.set_physics_process(false)
 	for expected in [2, 1, 0]:
-		player.strike_index = 0
-		player.strike_time = .10
+		player.air_move = &"GroundPound"
+		player.velocity.y = -6.0
 		boss.contact_player(player)
 		player.reset_moves()
 		check(boss.health == expected, "Guardião da trilha perde um ponto de vida")
@@ -382,13 +382,16 @@ func test_optional_feather() -> void:
 		"rota opcional leva à prateleira da Pluma")
 	var crate := walk.get_node_or_null("FeatherCrate") as StaticBody3D
 	if is_instance_valid(crate):
-		check(await run_to(109.78, 65), "alcança a caixa opcional de lado")
+		check(await run_to(109.45, 65), "alcança a lateral da caixa com espaço para rolar")
+		await frames(8)
+		player.facing = 1.0
 		Input.action_press("right")
-		Input.action_press("dive")
+		Input.action_press("roll")
 		await frames(2)
-		Input.action_release("dive")
+		Input.action_release("roll")
 		Input.action_release("right")
 		await frames(20)
+		check(not is_instance_valid(crate), "rolo quebra a caixa da Pluma")
 		if not is_instance_valid(crate):
 			await run_to(110.55, 60)
 		await frames(12)

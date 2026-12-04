@@ -78,7 +78,7 @@ font_size = 40
 pixel_size = 0.003
 [node name="Sign2" type="Label3D" parent="."]
 position = Vector3(16,4.9,-0.6)
-text = "Barris · pule ou dê um soco"
+text = "Barris · pule ou role"
 font_size = 40
 pixel_size = 0.003
 [node name="Sign3" type="Label3D" parent="."]

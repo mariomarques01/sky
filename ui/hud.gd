@@ -67,9 +67,9 @@ const CONTROLS := """Mover · Direcional / A, D ou ← →
 Pular · Pulo / Espaço ou W
 Repita Pulo no ar. O Salto Dourado dá o terceiro.
 Rolar · Rolo / X
-Agachar · Direcional para baixo / S ou ↓
-Soco, chute aéreo e mergulho · Swipe ↑ / J
+Agachar ou deslizar ao correr · Direcional para baixo / S ou ↓
 Parede · Encoste no ar e aperte Pulo
+Canhão · Aperte Pulo para disparar
 Cipó · Segure ↑ no ar para agarrar e aperte Pulo para soltar
 Impacto vertical · No ar, direcional para baixo / S ou ↓
 Reserva · Toque no item / R

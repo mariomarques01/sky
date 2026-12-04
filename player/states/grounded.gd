@@ -22,27 +22,6 @@ static func update_stance(player: CharacterBody3D, wants_crouch: bool) -> void:
 	player.capsule.height = player.crouch_height if player.crouched else player.standing_capsule.height
 	player.collision.position.y = player.capsule.height * .5
 
-static func update_strike(player: CharacterBody3D, dt: float) -> void:
-	var was_active: bool = player.strike_is_active()
-	player.strike_time += dt
-	if player.combo_buffered and player.strike_time >= player.STRIKE_ACTIVE_TO[player.strike_index]:
-		player.strike_index += 1
-		player.strike_time = 0
-		player.combo_buffered = false
-		was_active = false
-	if player.strike_time >= player.STRIKE_DURATIONS[player.strike_index]:
-		player.strike_index = -1
-		return
-	player.velocity.x = move_toward(player.velocity.x, player.facing * 1.8 if player.strike_is_active() else 0.0, 26.0 * dt)
-	if not player.strike_is_active():
-		return
-	if not was_active:
-		Audio.play(&"punch")
-	var contact: Dictionary = player.surface_between(player.global_position + Vector3.UP * .34,
-		player.global_position + Vector3.UP * .34 + Vector3.RIGHT * player.facing * .78)
-	if not contact.is_empty() and contact.collider.has_method("take_movement_hit"):
-		contact.collider.call("take_movement_hit")
-
 static func try_step_up(player: CharacterBody3D, dt: float) -> bool:
 	var motion: Vector3 = Vector3(player.velocity.x * dt, 0, 0)
 	if motion.length() < .001:
@@ -99,13 +78,10 @@ static func handle_landing(player: CharacterBody3D, incoming: Vector3) -> void:
 	player.landing = .08
 	player.wall_time = 0
 	player.last_kick_wall = RID()
-	player.dive_used = false
 	player.chain_stage = player.ground_jump_stage
 	player.chain_time = player.CHAIN_WINDOW if player.chain_stage > 0 else 0.0
 	player.ground_jump_stage = 0
-	if player.air_move == &"Dive":
-		player.belly_slide = absf(player.velocity.x) > player.crouch_speed
-	elif player.air_move == &"GroundPound":
+	if player.air_move == &"GroundPound":
 		player.ground_pound.emit(player.global_position)
 		for target in player.get_tree().get_nodes_in_group("slam_target"):
 			if target is Node3D and target.global_position.distance_to(player.global_position) <= 1.45:
@@ -129,10 +105,6 @@ static func handle_landing(player: CharacterBody3D, incoming: Vector3) -> void:
 			break
 
 static func pose(player: CharacterBody3D) -> StringName:
-	if player.strike_index >= 0:
-		return &"Kick" if player.strike_index == 2 else &"Punch"
-	if player.belly_slide:
-		return &"BellySlide"
 	if player.slope_slide:
 		return &"SlopeSlide"
 	if player.skid_direction != 0:

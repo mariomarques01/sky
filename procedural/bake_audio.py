@@ -113,8 +113,7 @@ if __name__ == "__main__":
 
 
 effect("land", .14, lambda t: (.8 * sweep(t, 115, 43) + .23 * noise(t.size)) * np.exp(-28*t))
-effect("punch", .15, lambda t: (.75 * noise(t.size) * np.sin(np.pi*t/.15)**2
-                              + .6 * sweep(t, 190, 68)) * np.exp(-17*t))
+noise(round(.15 * RATE))  # Preserve the shared RNG sequence for later sounds.
 effect("pound", .28, lambda t: (sweep(t, 112, 38) + .32 * sweep(t, 310, 76)
                               + .35 * noise(t.size) * np.exp(-22*t)) * np.exp(-11*t))
 effect("stomp", .20, lambda t: (.72 * sweep(t, 280, 88) + .24 * noise(t.size)) * np.exp(-18*t)
@@ -229,7 +228,7 @@ def phrase(t, pitches, spacing):
 
 # Keep the original shared RNG sequence for the unrelated effects and score.
 noise(round(.18 * RATE))  # The former wall-kick noise draw.
-effect("dive", .27, lambda t: (.53 * noise(t.size) + .68 * sweep(t, 620, 130)) * np.sin(np.pi*t/.27), .43)
+noise(round(.27 * RATE))
 effect("boss_hit", .26, lambda t: (sweep(t, 185, 48) + .38 * noise(t.size)) * np.exp(-13*t), .55)
 effect("boss_defeat", .68, lambda t: phrase(t, (55, 59, 62, 67), .115) + .5 * sweep(t, 135, 39) * np.exp(-10*t), .58)
 effect("victory", 1.55, lambda t: phrase(t, (69, 74, 78, 81, 86), .17)
