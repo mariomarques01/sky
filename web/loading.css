@@ -1,0 +1,89 @@
+#status {
+    background: #21132a;
+    visibility: visible;
+}
+
+.skybound-loading {
+    position: relative;
+    width: min(100vw, 177.68dvh);
+    aspect-ratio: 1672 / 941;
+    flex: none;
+    pointer-events: none;
+}
+
+@media (orientation: portrait) {
+    .skybound-mobile .skybound-loading {
+        width: min(100dvh, 177.68vw);
+        transform: rotate(90deg);
+    }
+}
+
+#status .skybound-loading #status-splash {
+    width: 100%;
+    height: 100%;
+}
+
+.skybound-loading-track {
+    position: absolute;
+    left: 31.2%;
+    top: 85.9%;
+    width: 37.7%;
+    height: 5.8%;
+    display: grid;
+    place-items: center;
+    border-radius: 999px;
+    background: #3d203a;
+}
+
+.skybound-loading #status-progress {
+    position: relative;
+    inset: auto;
+    display: block;
+    box-sizing: border-box;
+    appearance: none;
+    width: 98%;
+    height: 57%;
+    overflow: hidden;
+    border: 2px solid #f5ad5a;
+    border-radius: 999px;
+    background: #351a30;
+}
+
+#status-progress::-webkit-progress-bar {
+    background: transparent;
+}
+
+#status-progress::-webkit-progress-value {
+    border-radius: inherit;
+    background: linear-gradient(180deg, #fff6be, #ffc43f 48%, #ef8c19);
+    transition: width .2s ease-out;
+}
+
+#status-progress::-moz-progress-bar {
+    border-radius: inherit;
+    background: linear-gradient(180deg, #fff6be, #ffc43f 48%, #ef8c19);
+}
+
+#status-progress:indeterminate {
+    background: linear-gradient(90deg, #351a30 14%, #f4a737 25%, #351a30 36%) 0 / 260% 100% #351a30;
+    animation: skybound-loading-sweep 1.1s linear infinite;
+}
+
+@keyframes skybound-loading-sweep {
+    from { background-position: 100% 0; }
+    to { background-position: -50% 0; }
+}
+
+#status:has(#status-notice[style*="block"]) .skybound-loading-track {
+    visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #status-progress:indeterminate {
+        animation: none;
+    }
+
+    #status-progress::-webkit-progress-value {
+        transition: none;
+    }
+}
