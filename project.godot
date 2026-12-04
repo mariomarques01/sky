@@ -1,7 +1,7 @@
 config_version=5
 [application]
 config/name="Skybound — Ilhas Perdidas"
-run/main_scene="res://worlds/world_01/level_01/World_01_Level_01.tscn"
+run/main_scene="res://ui/title/title_screen.tscn"
 config/features=PackedStringArray("4.7","Mobile")
 [autoload]
 Game="*res://autoload/game_manager.gd"
