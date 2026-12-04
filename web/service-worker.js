@@ -40,8 +40,17 @@ self.addEventListener("fetch", (event) => {
     if (request.mode === "navigate" &&
         (url.pathname === scope.pathname || url.pathname === scope.pathname + "index.html")) {
         event.respondWith((async () => {
-            const cache = await caches.open(cacheName);
-            return (await cache.match(shell)) || fetch(request);
+            try {
+                const response = await fetch(request, { cache: "no-cache" });
+                if (response.ok) return response;
+                const cache = await caches.open(cacheName);
+                return (await cache.match(shell)) || response;
+            } catch (error) {
+                const cache = await caches.open(cacheName);
+                const offlineShell = await cache.match(shell);
+                if (offlineShell) return offlineShell;
+                throw error;
+            }
         })());
     } else if (url.pathname.startsWith(scope.pathname + "releases/") ||
                url.pathname.startsWith(scope.pathname + "icons/") ||
