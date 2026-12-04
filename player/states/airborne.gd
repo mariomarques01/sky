@@ -113,7 +113,7 @@ static func handle_wall(player: CharacterBody3D, pre_velocity: Vector3, grounded
 		player.impact.emit()
 	elif not player.is_on_floor() and player.air_move not in [&"GroundPound", &"PoundWindup"]:
 		var holding_wall := Input.get_axis("left", "right") * normal.x < -.1
-		if not grounded_before and holding_wall and incoming > 0.0 and player.velocity.x * normal.x > 0.0:
+		if not grounded_before and pre_velocity.x * normal.x < 0.0 and player.velocity.x * normal.x > 0.0:
 			player.velocity.x = 0.0
 		if incoming < 3.3 and not (grip_wall and holding_wall):
 			return
@@ -121,9 +121,17 @@ static func handle_wall(player: CharacterBody3D, pre_velocity: Vector3, grounded
 			return
 		for index in player.get_slide_collision_count():
 			var contact := player.get_slide_collision(index)
-			if contact.get_normal().dot(normal) < .9 or contact.get_collider_rid() == player.last_kick_wall:
+			var wall_rid := contact.get_collider_rid()
+			if contact.get_normal().dot(normal) < .9 or wall_rid == player.last_kick_wall:
 				continue
-			player.last_kick_wall = contact.get_collider_rid()
+			if not grip_wall:
+				# A short platform edge should leave the second jump available.
+				var above := contact.get_position() + Vector3.UP * .45
+				var outward := Vector3.RIGHT * signf(normal.x)
+				var wall: Dictionary = player.surface_between(above + outward * .2, above - outward * .25)
+				if wall.is_empty() or wall.rid != wall_rid or wall.normal.dot(outward) < .7:
+					continue
+			player.last_kick_wall = wall_rid
 			player.wall_direction = signf(normal.x)
 			player.wall_time = player.WALL_WINDOW
 			player.ground_jump_stage = 0

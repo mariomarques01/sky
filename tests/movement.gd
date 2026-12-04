@@ -321,13 +321,18 @@ func _ready() -> void:
 		await reset_at(Vector3(floating_platform.position.x - 1.65 * direction, .85, 0))
 		player.velocity = Vector3(9.6 * direction, 6.5, 0)
 		player.air_move = &"Jump"
+		player.jumps = 1
 		var action := "right" if direction > 0.0 else "left"
 		Input.action_press(action)
 		var hit_side := false
 		var maintained_direction := true
 		for frame in 40:
 			await frames(1)
-			hit_side = hit_side or player.is_on_wall()
+			if not hit_side and player.is_on_wall():
+				hit_side = true
+				await jump()
+				check(player.air_move == &"DoubleJump" and player.velocity.x * direction >= 0.0,
+					"segundo pulo na quina segue para %s" % action)
 			maintained_direction = maintained_direction and player.velocity.x * direction >= -.01 and player.air_move != &"Bonk"
 		check(hit_side and maintained_direction and (player.position.x - floating_platform.position.x) * direction > 0,
 			"salto rápido bate na quina e segue para %s ao passar acima dela" % action)
