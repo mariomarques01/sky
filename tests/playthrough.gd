@@ -169,7 +169,7 @@ func check_audio() -> void:
 	var coin_voice := Audio.voices[1]
 	var ui_voice := Audio.voices[2]
 	check(jump_voice.playing and coin_voice.playing and ui_voice.playing
-		and jump_voice.stream != coin_voice.stream and jump_voice.bus == &"SFX" and ui_voice.bus == &"UI",
+		and jump_voice.stream != coin_voice.stream and jump_voice.bus == &"SFX Seco" and coin_voice.bus == &"SFX Seco" and ui_voice.bus == &"UI",
 		"pulo, moeda, UI e música podem tocar juntos")
 	check(jump_voice.pitch_scale >= .94 and jump_voice.pitch_scale <= 1.06, "pitch dos efeitos varia dentro do intervalo")
 	for effect in [&"double_jump", &"triple_jump", &"wall_kick", &"boss_hit", &"boss_defeat", &"checkpoint", &"crate"]:
@@ -512,7 +512,7 @@ func _ready() -> void:
 	check(Game.counts[1] == 9, "meta concluída bloqueia pagamento duplicado")
 	for voice in Audio.voices:
 		voice.stop()
-	Audio.reset_coin_chain()
+	Audio.reset_pickup_chains()
 	Audio.play(&"coin")
 	Audio.play(&"coin")
 	var pitches: Array[float] = []

@@ -68,11 +68,11 @@ e madeira usam sons procedurais temporários gerados por `procedural/bake_audio.
 
 ## Sons de pulo e coleta
 
-O pulo comum e os cristais têm três variações cada, e as moedas têm duas. O jogo sorteia as variações sem repetir a última. Moedas coletadas em até 650 ms sobem pelos semitons 0, 2, 4, 7, 9 e 12 e mantêm o último tom até a cadeia acabar.
+O pulo comum e os cristais têm três variações cada, e as moedas têm duas. O jogo sorteia as variações sem repetir a última. Moedas e cristais têm sequências independentes. Coletas do mesmo tipo em até 650 ms sobem pelos semitons 0, 2, 4, 7, 9 e 12 e mantêm o último tom até a sequência acabar. Os três efeitos usam o canal seco, e o pulo comum toca a −8 dB.
 
-Para recriar os efeitos, instale NumPy e FFmpeg e rode `python3 procedural/bake_audio.py --effects-only`. Acrescente `--synthetic-only` para gerar só a versão sintética. Para substituir uma variação, coloque o WAV correspondente em `audio/source/`, por exemplo `jump_2.wav`. Registre sua licença e origem nos [créditos de áudio](docs/AUDIO_CREDITS.md) e rode `python3 procedural/import_samples.py`. O importador apara silêncio, aplica fades curtos e ajusta a intensidade antes de gravar PCM mono de 32 kHz e 16 bits em `audio/sfx/`. A pasta de fontes é ignorada pelo Godot. O jogo usa os WAVs numerados quando disponíveis e o WAV sem sufixo como fallback.
+Para recriar apenas os três efeitos, rode `python3 audio/source/bake_short_effects.py`. Para substituir uma variação, coloque o WAV correspondente em `audio/source/`, por exemplo `jump_2.wav`. Registre sua licença e origem nos [créditos de áudio](docs/AUDIO_CREDITS.md) e rode `python3 procedural/import_samples.py`. O importador apara silêncio, aplica fades curtos e ajusta a intensidade antes de gravar PCM mono de 32 kHz e 16 bits em `audio/sfx/`. A pasta de fontes é ignorada pelo Godot. O jogo usa os WAVs numerados quando disponíveis e o WAV sem sufixo como fallback.
 
-Para ouvir cada variação e a sequência das moedas, rode `godot tests/audio.tscn -- --listen`. Para verificar automaticamente a seleção, os formatos e os buses, rode `godot --headless tests/audio.tscn`.
+Para ouvir cada variação e as sequências das moedas e dos cristais, rode `godot tests/audio.tscn -- --listen`. Para verificar automaticamente a seleção, os formatos e os buses, rode `godot --headless tests/audio.tscn`.
 
 ## Projeto
 

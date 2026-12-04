@@ -1,5 +1,6 @@
 """Bake Skybound's original score and effects. Requires NumPy."""
 import argparse
+import runpy
 from pathlib import Path
 import wave
 
@@ -58,27 +59,17 @@ def bake_pickups_and_jumps():
                     + fabric * cloth * np.exp(-105 * t))
         return signal, gain
 
+    # Keep the random sequence of the existing special jumps and shell.
+    for duration in (.136, .144, .130):
+        for _ in range(2):
+            rng.uniform(-1, 1, round(duration * RATE))
     jumps = (
-        ("jump_1", .136, 196, 2050, .36, .26),
-        ("jump_2", .144, 183, 1920, .39, .26),
-        ("jump_3", .130, 208, 2260, .33, .25),
         ("double_jump", .143, 245, 2340, .33, .26),
         ("triple_jump", .152, 294, 2620, .30, .26),
         ("wall_kick", .128, 224, 2150, .54, .27),
     )
     for name, duration, pitch, air, fabric, gain in jumps:
         effect(name, duration, *jump(duration, pitch, air, fabric, gain))
-
-    def metal(brightness):
-        def signal(t):
-            partials = ((1, .80, 10), (2.76, .42 * brightness, 51), (5.4, .22 * brightness, 92))
-            return sum(weight * np.sin(2 * np.pi * 936 * ratio * t) * np.exp(-decay * t)
-                       for ratio, weight, decay in partials)
-        return signal
-
-    # Match both short hits at about 4 dB below the old clip's RMS.
-    for index, (duration, brightness, peak) in enumerate(((.142, 1.0, .57), (.156, .72, .53)), 1):
-        effect(f"coin_{index}", duration, metal(brightness), peak)
 
     def glass(pitch, opaque=False):
         def signal(t):
@@ -90,12 +81,10 @@ def bake_pickups_and_jumps():
             return tone + .65 * click * np.exp(-260 * t)
         return signal
 
-    # C6, E6, G6. The shell uses a separate, darker resonance.
-    for index, pitch in enumerate((1046.50, 1318.51, 1567.98), 1):
-        effect(f"crystal_{index}", .185, glass(pitch), .53)
+    for _ in range(3):
+        rng.uniform(-1, 1, round(.185 * RATE))
     effect("crystal_shell", .161, glass(575, opaque=True), .43)
-    for name in ("jump", "coin", "crystal"):
-        (ROOT / f"sfx/{name}.wav").write_bytes((ROOT / f"sfx/{name}_1.wav").read_bytes())
+    runpy.run_path(str(ROOT / "source/bake_short_effects.py"), run_name="__main__")
 
 
 if __name__ == "__main__":

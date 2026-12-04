@@ -70,7 +70,7 @@ func begin(level_treasures: Array[String] = [], definition: LevelDefinition = nu
 	cancel_hit_stop()
 	health = 3
 	counts = [0,0,0]
-	Audio.reset_coin_chain()
+	Audio.reset_pickup_chains()
 	treasure_ids.assign(level_treasures)
 	sync_treasure_rating()
 	complete = false

@@ -5,11 +5,10 @@ const MUSIC_BUS := &"Música"
 const SFX_BUS := &"SFX"
 const DRY_SFX_BUS := &"SFX Seco"
 const SFX_DIRECTORY := "res://audio/sfx/"
-const COIN_STEPS := [0, 2, 4, 7, 9, 12]
-const REVERB_EFFECTS := [
-	&"jump", &"double_jump", &"triple_jump", &"wall_kick",
-	&"coin", &"crystal", &"crystal_shell",
-]
+const PICKUP_STEPS := [0, 2, 4, 7, 9, 12]
+const PICKUP_CHAIN_WINDOW_MS := 650
+const JUMP_GAIN_DB := -8.0
+const REVERB_EFFECTS := [&"double_jump", &"triple_jump", &"wall_kick", &"crystal_shell"]
 const UI_BUS := &"UI"
 const IMPACT_DUCK_DB := {
 	&"land": 2.5, &"crate": 3.0, &"stomp": 5.0, &"pound": 8.0,
@@ -48,8 +47,8 @@ var voices: Array[AudioStreamPlayer] = []
 var effect_streams: Dictionary[StringName, Array] = {}
 var last_variant: Dictionary[StringName, int] = {}
 var cursor := 0
-var coin_chain := 0
-var last_coin_msec := -1000
+var pickup_chains: Dictionary[StringName, int] = {}
+var last_pickup_msec: Dictionary[StringName, int] = {}
 var voice_priorities: PackedInt32Array
 var music_bus := -1
 var music_bus_db := 0.0
@@ -141,9 +140,9 @@ func setup_roll(player: AudioStreamPlayer) -> void:
 	if OS.has_feature("web"):
 		player.playback_type = AudioServer.PLAYBACK_TYPE_SAMPLE
 
-func reset_coin_chain() -> void:
-	coin_chain = 0
-	last_coin_msec = -1000
+func reset_pickup_chains() -> void:
+	pickup_chains.clear()
+	last_pickup_msec.clear()
 
 func play(effect: StringName, volume_db := 0.0) -> void:
 	if not effect_streams.has(effect):
@@ -162,13 +161,17 @@ func play(effect: StringName, volume_db := 0.0) -> void:
 	voice.stop()
 	voice.bus = UI_BUS if effect == &"ui" else (
 		SFX_BUS if effect in REVERB_EFFECTS else DRY_SFX_BUS)
-	voice.pitch_scale = 1.0 if effect in [&"victory", &"crystal"] else randf_range(0.94, 1.06)
-	if effect == &"coin":
+	if effect in [&"coin", &"crystal"]:
 		var now := Time.get_ticks_msec()
-		coin_chain = mini(coin_chain + 1, COIN_STEPS.size() - 1) if now - last_coin_msec <= 650 else 0
-		last_coin_msec = now
-		voice.pitch_scale = pow(2.0, COIN_STEPS[coin_chain] / 12.0)
-	voice.volume_db = volume_db
+		var step := 0
+		if last_pickup_msec.has(effect) and now - last_pickup_msec[effect] <= PICKUP_CHAIN_WINDOW_MS:
+			step = mini(pickup_chains[effect] + 1, PICKUP_STEPS.size() - 1)
+		last_pickup_msec[effect] = now
+		pickup_chains[effect] = step
+		voice.pitch_scale = pow(2.0, PICKUP_STEPS[step] / 12.0)
+	else:
+		voice.pitch_scale = 1.0 if effect == &"victory" else randf_range(0.94, 1.06)
+	voice.volume_db = volume_db + (JUMP_GAIN_DB if effect == &"jump" else 0.0)
 	voice.stream = _choose_effect_stream(effect)
 	voice.play()
 
