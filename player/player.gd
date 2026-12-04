@@ -71,14 +71,6 @@ var wall_direction := 0.0
 var last_kick_wall: RID
 var skid_direction := 0.0
 var pound_time := 0.0
-var dive_used := false
-var belly_slide := false
-const STRIKE_DURATIONS := [.467, .533, .867]
-const STRIKE_ACTIVE_FROM := [.067, .033, 0.0]
-const STRIKE_ACTIVE_TO := [.167, .133, .267]
-var strike_index := -1
-var strike_time := 0.0
-var combo_buffered := false
 var slope_slide := false
 var cannon: Node3D
 var pole_height := 0.0
@@ -198,8 +190,6 @@ func reset_moves() -> void:
 	buffered_roll_time = 0.0
 	stop_roll()
 	cannon = null
-	strike_index = -1
-	combo_buffered = false
 	pole = null
 	pole_cooldown = 0
 	ledge = null
@@ -213,14 +203,9 @@ func reset_moves() -> void:
 	last_kick_wall = RID()
 	skid_direction = 0
 	pound_time = 0
-	dive_used = false
-	belly_slide = false
-
-func strike_is_active() -> bool:
-	return strike_index >= 0 and strike_time >= STRIKE_ACTIVE_FROM[strike_index] and strike_time <= STRIKE_ACTIVE_TO[strike_index]
 
 func is_striking() -> bool:
-	return strike_is_active() or sliding or belly_slide or slope_slide or air_move in [&"Dive", &"AirKick", &"GroundPound"]
+	return is_rolling() or air_move == &"GroundPound"
 
 func hurt(source_x: float) -> void:
 	if recovery == 0 and not Game.is_hit_stopped() and health.hit():
@@ -270,17 +255,13 @@ func jump_capacity() -> int:
 func update_horizontal(axis: float, dt: float, grounded: bool) -> void:
 	if air_move in [&"GroundPound", &"PoundWindup"]:
 		velocity.x = 0
-	elif not grounded and air_move == &"Dive":
-		return
 	elif grounded and slope_slide and coyote > 0:
 		var downslope := get_floor_normal().x
 		velocity.x = clampf((velocity.x + downslope * 40.0 * dt) * exp(-2.5 * dt), -10, 10)
-	elif grounded and (sliding or belly_slide):
-		var friction := 5.5 if belly_slide else slide_braking
-		velocity.x = move_toward(velocity.x, 0, friction * dt)
+	elif grounded and sliding:
+		velocity.x = move_toward(velocity.x, 0, slide_braking * dt)
 		if absf(velocity.x) <= crouch_speed:
 			sliding = false
-			belly_slide = false
 	elif grounded and skid_direction != 0:
 		velocity.x = move_toward(velocity.x, 0, braking * dt)
 		if is_zero_approx(velocity.x):
@@ -332,8 +313,6 @@ func is_rolling() -> bool:
 func start_roll() -> void:
 	roll_remaining = roll_duration
 	slope_slide = false
-	strike_index = -1
-	combo_buffered = false
 	sliding = false
 	skid_direction = 0.0
 	wall_time = 0.0
@@ -423,17 +402,17 @@ func _physics_process(dt: float) -> void:
 	var axis := raw_axis * lerpf(.5, 1.0, absf(raw_axis))
 	var wants_crouch := Input.is_action_pressed("crouch")
 	var crouch_pressed := Input.is_action_just_pressed("crouch")
-	if floor_before and stun <= 0 and not is_rolling() and not belly_slide:
+	if floor_before and stun <= 0 and not is_rolling():
 		if crouch_pressed and absf(velocity.x) >= run_speed * .85:
 			sliding = true
 			velocity.x = signf(velocity.x) * slide_speed
 		elif not crouched and skid_direction == 0 and absf(velocity.x) >= run_speed * .5 and axis * velocity.x < -.1:
 			skid_direction = signf(velocity.x)
-	Grounded.update_stance(self, is_rolling() or sliding or belly_slide or (wants_crouch and floor_before))
+	Grounded.update_stance(self, is_rolling() or sliding or (wants_crouch and floor_before))
 	if stun <= 0:
-		var wants_roll := roll_pressed and floor_before and roll_cooldown <= 0.0 and not is_rolling() and not belly_slide
+		var wants_roll := roll_pressed and floor_before and roll_cooldown <= 0.0 and not is_rolling()
 		if floor_before and absf(raw_axis) > .1 and not wants_roll and not is_rolling() \
-			and not sliding and not belly_slide and skid_direction == 0:
+			and not sliding and skid_direction == 0:
 			facing = signf(axis)
 		if not floor_before and crouch_pressed and air_move not in [&"PoundWindup", &"GroundPound"]:
 			air_move = &"PoundWindup"
@@ -443,18 +422,14 @@ func _physics_process(dt: float) -> void:
 		if air_move not in [&"PoundWindup", &"GroundPound"]:
 			if buffered > 0 and (coyote > 0 or jumps < jump_capacity() or wall_time > 0):
 				Airborne.try_jump(self, axis, wants_crouch)
-			if Input.is_action_just_released("jump") and velocity.y > 2 and air_move not in [&"TripleJump", &"Backflip", &"SideFlip", &"Dive", &"AirKick"]:
+			if Input.is_action_just_released("jump") and velocity.y > 2 and air_move not in [&"TripleJump", &"Backflip", &"SideFlip"]:
 				velocity.y *= .52
-			if Input.is_action_just_pressed("dive"):
-				Airborne.start_dive(self, floor_before and air_move == &"")
 			if wants_roll and velocity.y <= 0.0 and air_move == &"":
 				start_roll()
 				buffered_roll_time = 0.0
 		if is_rolling():
 			var steering := facing * raw_axis * .12
 			velocity.x = move_toward(velocity.x, facing * roll_speed * (1.0 + steering), 34.0 * dt)
-		elif strike_index >= 0 and floor_before:
-			Grounded.update_strike(self, dt)
 		else:
 			update_horizontal(axis, dt, floor_before)
 	Airborne.update_vertical(self, dt)
@@ -462,11 +437,11 @@ func _physics_process(dt: float) -> void:
 	Airborne.update_glide(self, dt, floor_before)
 	var wind := wind_at_player(gliding) * (.5 if floor_before else 1.0)
 	if wind_feather_time > 0.0 and not floor_before and Input.is_action_pressed("jump") \
-		and air_move not in [&"GroundPound", &"PoundWindup", &"Dive"]:
+		and air_move not in [&"GroundPound", &"PoundWindup"]:
 		velocity.y = maxf(velocity.y, -1.15 if not is_zero_approx(wind) else -2.5)
 	velocity.x += wind
 	var pre_velocity := velocity
-	var rushing: bool = sliding or belly_slide or is_rolling() or air_move == &"Dive"
+	var rushing: bool = sliding or is_rolling()
 	var stepped := floor_before and not is_rolling() and air_move == &"" and pre_velocity.y <= 0 and Grounded.try_step_up(self, dt)
 	var feet_before := global_position
 	move_and_slide()
@@ -480,10 +455,7 @@ func _physics_process(dt: float) -> void:
 			stop_roll()
 			velocity.x = clampf(velocity.x, -run_speed, run_speed)
 		sliding = false
-		belly_slide = false
 		skid_direction = 0
-		strike_index = -1
-		combo_buffered = false
 	position.z = 0
 	if position.y < Game.level.fall_limit:
 		die()
@@ -499,7 +471,7 @@ func _physics_process(dt: float) -> void:
 		Grounded.handle_landing(self, pre_velocity)
 	elif is_on_floor() or (not floor_before and pre_velocity.y < 0.0):
 		Grounded.bounce_from_crate(self, not floor_before and pre_velocity.y < 0.0)
-	if is_on_floor() and (is_rolling() or sliding or belly_slide or slope_slide or skid_direction != 0) and absf(velocity.x) > 2.0:
+	if is_on_floor() and (is_rolling() or sliding or slope_slide or skid_direction != 0) and absf(velocity.x) > 2.0:
 		slide_dust_timer -= dt
 		if slide_dust_timer <= 0.0:
 			emit_ground_dust(Vector3(-signf(velocity.x), 0.38, 0.0).normalized(), 7 if is_rolling() else 4)
@@ -509,7 +481,7 @@ func _physics_process(dt: float) -> void:
 	var next := movement_pose()
 	update_footsteps(next, absf(global_position.x - feet_before.x))
 	states.enter(next)
-	$Visual.update_pose(next,facing,absf(velocity.x),dt,health.shield,velocity.y,landing,strike_index,strike_time)
+	$Visual.update_pose(next,facing,absf(velocity.x),dt,health.shield,velocity.y,landing)
 
 func update_footsteps(state: StringName, distance: float) -> void:
 	if state not in [&"Walk", &"Run"] or absf(velocity.x) < .65:

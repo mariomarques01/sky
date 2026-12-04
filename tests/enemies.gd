@@ -36,10 +36,9 @@ func _ready() -> void:
 		"barril desce a inclinação no plano")
 	player.set_physics_process(false)
 	player.position = barrel.position - Vector3.UP * .35
-	player.strike_index = 0
-	player.strike_time = .10
+	player.start_roll()
 	await frames(5)
-	check(not is_instance_valid(barrel), "soco ativo quebra o barril")
+	check(not is_instance_valid(barrel), "rolo quebra o barril")
 	player.reset_moves()
 	await check_barrel_graze()
 	var spike := $Arena/Spiked
@@ -177,8 +176,8 @@ func check_barrel_graze() -> void:
 	barrel.queue_free()
 
 func hit_boss(boss: Area3D) -> void:
-	player.strike_index = 0
-	player.strike_time = .10
+	player.air_move = &"GroundPound"
+	player.velocity.y = -6.0
 	boss.contact_player(player)
 	player.reset_moves()
 
@@ -202,15 +201,15 @@ func check_boss(phase_loop: AudioStreamWAV) -> void:
 	check(boss.action == boss.Action.WINDUP and boss.flashing and boss._jump_phase(),
 		"primeira fase sinaliza o salto ao ativar")
 	player.health.shield = 1.0
-	for move in [&"Roll", &"Slide", &"BellySlide", &"SlopeSlide", &"Dive", &"AirKick"]:
+	for move in [&"Roll", &"Slide", &"SlopeSlide"]:
 		player.roll_remaining = 1.0 if move == &"Roll" else 0.0
 		player.sliding = move == &"Slide"
-		player.belly_slide = move == &"BellySlide"
 		player.slope_slide = move == &"SlopeSlide"
 		player.air_move = move
 		boss.contact_player(player)
 		check(boss.health == 3 and not Game.is_hit_stopped(), "%s não acerta o Guardião" % move)
 	player.reset_moves()
+	player.sliding = false
 	hit_boss(boss)
 	check(boss.health == 2 and bar.value == 2 and Game.is_hit_stopped(), "golpe no chefe atualiza o HUD e pausa a física")
 	var attack_start: Vector3 = boss.position
@@ -233,15 +232,18 @@ func check_boss(phase_loop: AudioStreamWAV) -> void:
 	Game.health = 1
 	boss.contact_player(player)
 	check(Game.health == 1, "contato durante a antecipação dá tempo para reagir")
+	player.position = boss.origin + Vector3.RIGHT * 4.0
 	for frame in 40:
 		if boss.action == boss.Action.ATTACK:
 			break
 		await frames(1)
 	player.position = boss.position
+	check(Game.health == 1, "jogador chega ao contato de rolo com um ponto de vida")
+	player.start_roll()
 	boss.contact_player(player)
 	check(Game.health == 0 and not boss.active and not camera.arena_locked
 		and boss.health == 3 and boss.position.is_equal_approx(boss.origin) and not bar.visible,
-		"dano via hurt aciona morte e reinicia o mesmo chefe")
+		"rolar contra o Guardião durante o ataque causa dano e reinicia a luta")
 	check(Audio.current_track == phase_loop, "morte restaura a faixa da fase")
 	player.set_physics_process(true)
 	await frames(25)
@@ -295,10 +297,9 @@ func check_stone_shell() -> void:
 	player.position = shell.position + Vector3.UP * .55
 	player.velocity.y = -4
 	shell.contact_player(player)
-	player.strike_index = 0
-	player.strike_time = .10
+	player.start_roll()
 	shell.contact_player(player)
-	check(shell.is_in_group("slam_target") and not shell.defeated, "casco resiste a stomp e soco")
+	check(shell.is_in_group("slam_target") and not shell.defeated, "casco resiste a pisão e rolo")
 	player.reset_moves()
 	player.position = shell.position + Vector3.UP * 1.55
 	player.air_move = &"GroundPound"
@@ -323,11 +324,10 @@ func check_stone_shell() -> void:
 	arena.add_child(patrol)
 	player.position = rock.position - Vector3.RIGHT * .5
 	player.facing = 1.0
-	player.strike_index = 0
-	player.strike_time = .10
+	player.start_roll()
 	var start_x := rock.position.x
 	await frames(8)
-	check(rock.roll_direction > 0 and rock.position.x > start_x + .4, "soco empurra a Pedra Rolante")
+	check(rock.roll_direction > 0 and rock.position.x > start_x + .4, "rolo empurra a Pedra Rolante")
 	player.reset_moves()
 	player.position.y += 4.0
 	await frames(34)

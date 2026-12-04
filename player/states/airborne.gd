@@ -23,7 +23,7 @@ static func try_jump(player: CharacterBody3D, axis: float, wants_crouch: bool) -
 		else:
 			player.velocity.y = player.jump_speed * player.double_jump_multiplier
 			player.air_move = &"DoubleJump"
-	elif player.belly_slide or player.is_rolling():
+	elif player.is_rolling():
 		player.velocity.y = player.jump_speed * .82
 		player.air_move = &"Rollout"
 	elif wants_crouch or player.sliding:
@@ -55,9 +55,6 @@ static func try_jump(player: CharacterBody3D, axis: float, wants_crouch: bool) -
 		&"DoubleJump": player.jumps = 2
 		_: player.jumps = 1
 	player.sliding = false
-	player.belly_slide = false
-	player.strike_index = -1
-	player.combo_buffered = false
 	player.skid_direction = 0
 	player.wall_time = 0
 	player.buffered = 0
@@ -75,33 +72,6 @@ static func try_jump(player: CharacterBody3D, axis: float, wants_crouch: bool) -
 			Audio.play(&"wall_kick")
 		_:
 			Audio.play(&"jump")
-
-static func start_dive(player: CharacterBody3D, grounded: bool) -> void:
-	if player.dive_used or player.crouched or player.is_rolling():
-		return
-	var speed := absf(player.velocity.x)
-	if grounded and speed < player.run_speed * .87:
-		if player.strike_index < 0:
-			player.strike_index = 0
-			player.strike_time = 0
-			player.chain_time = 0
-		elif player.strike_index < 2:
-			player.combo_buffered = true
-		return
-	player.dive_used = true
-	player.chain_time = 0
-	player.ground_jump_stage = 0
-	player.coyote = 0
-	player.wall_time = 0
-	player.skid_direction = 0
-	if not grounded and speed < player.run_speed * .87:
-		player.air_move = &"AirKick"
-		player.velocity.y = 4.9
-		return
-	player.air_move = &"Dive"
-	Audio.play(&"dive")
-	player.velocity.x = player.facing * minf(speed + 3.52, 10.5)
-	player.velocity.y = 4.9 if grounded else maxf(player.velocity.y, 0.0)
 
 static func handle_wall(player: CharacterBody3D, pre_velocity: Vector3, grounded_before: bool, rushing: bool) -> void:
 	if not player.is_on_wall() or absf(player.get_wall_normal().x) <= .7:
@@ -125,8 +95,6 @@ static func handle_wall(player: CharacterBody3D, pre_velocity: Vector3, grounded
 			solid_wall = true
 			if target is Node and target.is_in_group(&"grip_wall"):
 				grip_wall = true
-		if incoming > 1.0 and player.is_striking() and is_instance_valid(target) and target.has_method("take_movement_hit"):
-			target.call("take_movement_hit")
 	if broke_crate and not solid_wall:
 		player.velocity.x = pre_velocity.x
 		return
@@ -137,7 +105,6 @@ static func handle_wall(player: CharacterBody3D, pre_velocity: Vector3, grounded
 			player.stun = .12
 			player.velocity.x = signf(normal.x) * 1.2
 		player.sliding = false
-		player.belly_slide = false
 		if not player.is_on_floor() and player.air_move != &"GroundPound":
 			player.air_move = &"Bonk"
 			player.velocity.x = signf(normal.x) * 2.4
@@ -178,7 +145,7 @@ static func update_vertical(player: CharacterBody3D, dt: float) -> void:
 static func update_glide(player: CharacterBody3D, dt: float, grounded: bool) -> void:
 	var can_glide: bool = not grounded and player.velocity.y < 0.0 and player.wall_time <= 0.0 and not player.is_on_wall() \
 		and player.stun <= 0.0 and player.glide_time > 0.0 \
-		and player.air_move not in [&"GroundPound", &"PoundWindup", &"Dive"] \
+		and player.air_move not in [&"GroundPound", &"PoundWindup"] \
 		and Input.is_action_pressed("jump") and Powers.has(&"orelhas")
 	if can_glide:
 		if not player.gliding:

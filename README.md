@@ -9,10 +9,9 @@ Atravesse a primeira ponte, passe pelo cogumelo e suba os terraços. Depois do a
 | Ação | Teclado | Gamepad | Touch |
 |---|---|---|---|
 | Mover e acelerar | A/D ou ←/→ | Analógico esquerdo ou direcional | Direcional virtual |
-| Saltar | Espaço ou W | Botão inferior | ↑ |
-| Salto duplo aéreo | Solte e pressione salto no ar | Segundo toque no botão inferior | Segundo toque em ↑ |
+| Saltar | Espaço ou W | Botão inferior | Botão Pulo |
+| Salto duplo aéreo | Solte e pressione salto no ar | Segundo toque no botão inferior | Segundo toque em Pulo |
 | Agachar ou deslizar durante a corrida | S ou ↓ | Direcional para baixo | Para baixo no direcional |
-| Soco, chute aéreo ou mergulho | J | Botão superior | Deslize para cima na área livre da metade inferior |
 | Subir em poste | ↑ | Direcional para cima | Para cima no direcional |
 | Usar reserva de cenoura | R | Ombro direito | Toque na reserva sob os contadores |
 | Rolo (derrota rastejantes e rompe faixas e caixas) | X | Botão esquerdo | Ícone de rotação |
@@ -20,8 +19,8 @@ Atravesse a primeira ponte, passe pelo cogumelo e suba os terraços. Depois do a
 | Impacto vertical (ground pound) | S ou ↓ no ar | Direcional para baixo no ar | Para baixo no direcional, no ar |
 | Pausa | Esc | Start | Ⅱ |
 | Exibir ou ocultar controles virtuais no computador | T | | |
-| Orelhas Planadoras | Segure Pulo durante a queda | Segure o botão inferior | Segure ↑ durante a queda |
-| Salto Dourado | Pressione Pulo pela terceira vez no ar | Terceiro toque no botão inferior | Terceiro toque em ↑ |
+| Orelhas Planadoras | Segure Pulo durante a queda | Segure o botão inferior | Segure Pulo durante a queda |
+| Salto Dourado | Pressione Pulo pela terceira vez no ar | Terceiro toque no botão inferior | Terceiro toque em Pulo |
 | Escavar | Impacto vertical na terra macia | Para baixo no ar sobre terra macia | Para baixo no direcional virtual, no ar sobre terra macia |
 | Ímã de Cristal | Aproxime-se de cristais e moedas | Efeito automático | Efeito automático |
 
@@ -29,7 +28,7 @@ Soltar o salto cedo reduz a altura. Um salto sobre o cogumelo rende uma moeda. A
 
 Aperte salto logo após pousar em movimento para encadear o segundo salto. Corra e repita após o segundo pouso para o salto triplo. Agache e salte para saltar longe em movimento ou dar um mortal para trás parado. Inverta a direção durante a corrida e salte enquanto derrapa para o mortal lateral. Salte novamente ao tocar de frente uma parede no ar para quicar nela.
 
-Pressione agachar no ar para preparar um impacto vertical. O botão de ataque no ar dá um chute em baixa velocidade ou um mergulho quando você está rápido. O mergulho termina em deslizada ao tocar o chão. Saltar nessa deslizada dá uma cambalhota. No chão, use o mesmo botão para encadear dois socos e um chute, ou mergulhe durante a corrida. Segure na direção de uma borda ao cair para agarrá-la e salte para subir. À esquerda do início há uma área com caixa quebrável, poste, trampolim, plataforma que cai, plataforma orbital e vento. Siga a placa **Treino de rolo** mais à esquerda para atravessar três rastejantes roxos, quebrar a caixa sob o teto baixo e ativar um checkpoint.
+Pressione agachar no ar para preparar um impacto vertical. No chão, role para atacar. Quebre caixas surpresa com um pisão ou com o rolo. Use Pulo para disparar do canhão. Segure na direção de uma borda ao cair para agarrá-la e salte para subir. À esquerda do início há uma área com caixa quebrável, poste, trampolim, plataforma que cai, plataforma orbital e vento. Siga a placa **Treino de rolo** mais à esquerda para atravessar três rastejantes roxos, quebrar a caixa sob o teto baixo e ativar um checkpoint.
 
 Depois do mirante, siga os cristais dourados pelo **Caminho dos Ventos**,
 pelas **Ruínas das Cascatas** e pelo **Corredor de Espinhos**. Espere as
@@ -41,7 +40,7 @@ plataforma móvel e a subida para as Cascatas.
 
 No Mirante, combine impacto vertical e salto para passar pelos espinhos e
 pelo Casco de Pedra. Na trilha final, pule os barris e use o canhão ou o cipó. Passe pelo
-checkpoint na ilha de chegada antes de enfrentar o Guardião. O clarão e o som anunciam o próximo ataque. Desvie dos saltos e das investidas e pule sobre as ondas da última fase. Acerte o Guardião com pisão, soco ou impacto vertical. Recolha o cristal da vitória para concluir a ilha.
+checkpoint na ilha de chegada antes de enfrentar o Guardião. O clarão e o som anunciam o próximo ataque. Desvie dos saltos e das investidas e pule sobre as ondas da última fase. Acerte o Guardião com pisão ou impacto vertical. Recolha o cristal da vitória para concluir a ilha.
 
 O resultado mostra o tempo de jogo e as moedas. O relógio para durante a
 pausa, e o melhor tempo só é atualizado ao concluir a fase. Builds de

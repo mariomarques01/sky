@@ -12,14 +12,10 @@ var stick_vector := Vector2.ZERO
 var stick_finger := -1
 var jump_fingers: Dictionary = {}
 var roll_finger := -1
-var gesture_finger := -1
-var gesture_origin := Vector2.ZERO
 var size_factor := 1.0
 var left_handed := false
 var minimum_target := 0.0
 var active_actions: Dictionary = {}
-var pulses: Dictionary = {}
-var pulse_version := 0
 
 func layout() -> void:
 	unit = maxf(minf(size.x / 1280.0, size.y / 590.0) * size_factor, minimum_target / 96.0)
@@ -79,25 +75,13 @@ func update_stick(point: Vector2) -> void:
 	set_action(&"climb", upward)
 	set_action(&"crouch", strength if not horizontal and stick_vector.y > 0 else 0.0)
 
-func pulse(action: StringName) -> void:
-	pulse_version += 1
-	var version := pulse_version
-	pulses[action] = version
-	set_action(action, 1.0)
-	await get_tree().create_timer(.045, true, true).timeout
-	if pulses.get(action) == version:
-		pulses.erase(action)
-		set_action(action, 0.0)
-
 func release_all() -> void:
 	for action: StringName in active_actions.keys():
 		set_action(action, 0.0)
 	stick_finger = -1
 	roll_finger = -1
-	gesture_finger = -1
 	stick_vector = Vector2.ZERO
 	jump_fingers.clear()
-	pulses.clear()
 	queue_redraw()
 
 func _input(event: InputEvent) -> void:
@@ -123,10 +107,6 @@ func handle_touch(event: InputEvent) -> void:
 				roll_finger = event.index
 				set_action(&"roll", 1.0)
 				handled = true
-			elif gesture_finger < 0 and Rect2(Vector2(0, size.y * .5), Vector2(size.x, size.y * .5)).has_point(point):
-				gesture_finger = event.index
-				gesture_origin = point
-				handled = true
 		elif event.index == stick_finger:
 			stick_finger = -1
 			update_stick(stick_center)
@@ -138,19 +118,10 @@ func handle_touch(event: InputEvent) -> void:
 			roll_finger = -1
 			set_action(&"roll", 0.0)
 			handled = true
-		elif event.index == gesture_finger:
-			gesture_finger = -1
-			handled = true
 	elif event is InputEventScreenDrag:
 		var point: Vector2 = event.position - global_position
 		if event.index == stick_finger:
 			update_stick(point)
-			handled = true
-		elif event.index == gesture_finger:
-			var travel: Vector2 = point - gesture_origin
-			if -travel.y >= 42 * unit and -travel.y > absf(travel.x):
-				pulse(&"dive")
-				gesture_finger = -1
 			handled = true
 		elif jump_fingers.has(event.index) or event.index == roll_finger:
 			handled = true

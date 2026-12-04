@@ -22,7 +22,7 @@ func _physics_process(dt: float) -> void:
 			continue
 		if is_instance_valid(source_cannon) and body.cannon == source_cannon:
 			continue
-		if body.is_striking() and body.strike_is_active() and body.strike_index < 2:
+		if body.is_rolling():
 			queue_free()
 			return
 		body.hurt(global_position.x)

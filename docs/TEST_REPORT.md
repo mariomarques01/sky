@@ -26,7 +26,7 @@ turquesa identifica Orelhas Planadoras e violeta identifica Ímã de Cristal.
 
 `tests/powers.tscn` usa uma pasta de save vazia para coletar as cinco
 variantes. Verifica o planeio por até 2,5 s e sua recarga no pouso, o
-terceiro salto, a recarga do antigo impulso aéreo, a terra macia antes e depois de
+terceiro salto, a terra macia antes e depois de
 Escavar, e o Ímã de Cristal a 2,5 unidades. O ímã respeita paredes e
 ignora tesouros únicos. O teste verifica que os poderes zeram na partida
 seguinte e que a mesma cenoura pode ser coletada novamente.
@@ -35,7 +35,7 @@ seguinte e que a mesma cenoura pode ser coletada novamente.
 as três cenouras do Prado, das Cascatas e do Corredor e confirma que
 elas voltam em uma nova partida. Uma queda na mesma partida mantém
 os poderes e a coleta. A celebração com aura dura 2 s. O teste tenta
-atravessar os Ventos, as Cascatas e o Corredor em um só voo com três pulos, Orelhas e o antigo impulso aéreo. Nos três casos os
+atravessar os Ventos, as Cascatas e o Corredor em um só voo com três pulos e Orelhas. Nos três casos os
 trajetos testados exigiram um pouso intermediário. A investida da
 plataforma da cachoeira principal inicialmente pulava a saída das
 Cascatas. Um afloramento acima do trajeto básico bloqueou essa tentativa
@@ -60,7 +60,7 @@ e sons sintetizados, assim como o bônus de raspão no barril.
 `movement` cobre a coleta dos dois itens, o fim do planeio, a sustentação
 extra na corrente e a perda do escudo após um golpe. `enemies` verifica
 que o segundo salto limpo sobre o mesmo barril rende zero cristais
-adicionais e que a Pedra Rolante acionada por soco quebra uma caixa e
+adicionais e que a Pedra Rolante acionada pelo rolo quebra uma caixa e
 derrota uma patrulha. `expansion` chega à Caixa da Pluma pelo salto duplo,
 confere a recompensa das duas caixas e verifica o HUD e o resultado.
 O denominador conta os nove tesouros únicos da fase, incluindo o baú
@@ -72,8 +72,7 @@ O teste de salto em solo plano espera a câmera estabilizar e mede todo o
 salto. O jogador sobe mais de 1,2 unidade e a câmera varia menos de 0,035.
 A expansão continua verificando o enquadramento no mirante e na rota
 elevada. `playthrough` também verifica a emissão e o reaproveitamento de
-poeira, enquanto `movement` cobre o antigo impulso aéreo solicitado durante hit-stop
-com direção de deslize e a entrada e saída de uma zona de vento criada
+poeira, enquanto `movement` cobre o rolo e a entrada e saída de uma zona de vento criada
 com o cenário em execução.
 
 O salvamento mantém preferências e coletas em memória até o próximo
@@ -242,13 +241,13 @@ O ritmo da fase não foi medido com jogadores em aparelhos.
 `tests/enemies.tscn` verifica os flashes e a pausa antes de saltos e investidas,
 a câmera e o HUD, a derrota e a sequência cristal–jingle. O teste simula a
 morte por contato com o Guardião, confirma o respawn e reativa o mesmo chefe.
-Também verifica que o Casco de Pedra resiste a stomp e soco e morre com o
+Também verifica que o Casco de Pedra resiste a pisão e rolo e morre com o
 impacto vertical. `tests/expansion.tscn` confirma que atravessar a última ilha
 sem o cristal mantém a fase em andamento.
 
 ## Revisão dos saltos e das caixas
 
-A Travessia das Ilhas tem vãos de até 2,11 unidades entre bordas, incluindo os extremos da plataforma móvel. A rota elevada ainda permite usar o antigo impulso aéreo. No início da fase, a plataforma que cai foi afastada do poste de escalada, e a plataforma orbital tem um curso menor perto dela. O teste sai do poste com um salto e confirma que a contagem da queda começa após a aterrissagem.
+A Travessia das Ilhas tem vãos de até 2,11 unidades entre bordas, incluindo os extremos da plataforma móvel. No início da fase, a plataforma que cai foi afastada do poste de escalada, e a plataforma orbital tem um curso menor perto dela. O teste sai do poste com um salto e confirma que a contagem da queda começa após a aterrissagem.
 
 Os testes verificam o contato por cima, a emissão e a remoção dos estilhaços, a coleta das recompensas e a derrota das patrulhas. A primeira caixa surpresa fica em terreno livre. Uma sentinela guarda a caixa de cristal e duas patrulhas ficam nos lados da caixa do coração.
 
@@ -264,9 +263,9 @@ A continuação acrescenta cerca de 35 unidades de percurso horizontal entre o t
 
 Validada no Godot 4.7.2 com as cenas `tests/route.tscn`, `tests/playthrough.tscn` e `tests/expansion.tscn` a 60 Hz. Cada cena usa uma pasta de dados temporária no workflow do GitHub Pages.
 
-- O percurso original chega ao arco com a coleta azul e continua na mesma cena. Os testes de regressão cobrem movimentação, salto duplo, impulso aéreo, dano, pausa, ponte original e multitouch.
+- O percurso original chega ao arco com a coleta azul e continua na mesma cena. Os testes de regressão cobrem movimentação, salto duplo, rolo, dano, pausa, ponte original e multitouch.
 - O teste da expansão usa as ações do jogador entre os pontos de partida das duas rotas. Na travessia principal, o maior vão entre bordas é de 2,41 unidades incluindo os extremos da plataforma móvel. O salto simples a 6,6 unidades/s cobre cerca de 4,3 unidades com elevação de 0,62. Os saltos também foram percorridos com a aceleração real, partindo das áreas de pouso.
-- A rota opcional inclui sete pousos, uso do antigo impulso aéreo no vão após a plataforma móvel, recuperação de um ponto de vida, abertura do baú e retorno à ponte. Foram validados a passagem nas ruínas, o alcance vertical da câmera, a conclusão no templo e a recuperação após quedas.
+- A rota opcional inclui sete pousos, recuperação de um ponto de vida, abertura do baú e retorno à ponte. Foram validados a passagem nas ruínas, o alcance vertical da câmera, a conclusão no templo e a recuperação após quedas.
 - O teste recarrega a gravação do disco e reinstancia a fase para confirmar que o cristal raro, o cristal épico e o baú não reaparecem. A conclusão continua disponível em uma nova partida.
 - O preset Web produziu HTML, WASM e PCK e abriu no Chromium com WebGL 2 em modo Compatibility. Foram inspecionados os setores em viewport horizontal e verificado o toque simultâneo de movimento e salto no Chromium emulado. O desempenho e a latência do toque em aparelhos físicos não foram medidos.
 
@@ -293,7 +292,7 @@ O teste de percurso usa as ações normais desde o spawn até o arco. Terminou c
 |---|---|
 | Importação e carregamento | Cópia em diretório separado, cache reconstruído, cena principal carregada |
 | Integridade do protagonista | SHA-256 do GLB do projeto idêntico ao do anexo |
-| Locomoção | Spawn no chão, aceleração até corrida, salto, salto duplo e velocidade do antigo impulso aéreo |
+| Locomoção | Spawn no chão, aceleração até corrida, salto, salto duplo e velocidade do rolo |
 | Multitouch | Dois eventos ScreenTouch enviados ao viewport, ações de direita e salto ativas simultaneamente e liberadas ao levantar os dedos |
 | Ponte | Atravessada com movimento lateral contínuo. Um ressalto na junção final foi corrigido e o percurso repetido |
 | Coletáveis | Area3D incrementou o contador e o cristal azul concluiu a fase |

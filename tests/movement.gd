@@ -14,7 +14,7 @@ func frames(count: int) -> void:
 		await get_tree().physics_frame
 
 func reset_at(feet: Vector3) -> void:
-	for action in ["left", "right", "jump", "crouch", "dive", "climb", "roll"]:
+	for action in ["left", "right", "jump", "crouch", "climb", "roll"]:
 		Input.action_release(action)
 	player.reset_moves()
 	player.buffered = 0
@@ -59,11 +59,12 @@ func check_roll() -> void:
 	Input.action_release("roll")
 	check(player.is_rolling() and player.crouched and player.facing == 1.0
 		and player.velocity.x > player.roll_speed * .86 and player.velocity.x < player.roll_speed, "rolo mantém sentido e abaixa a cápsula")
-	check(not player.is_striking() and player.roll_audio.playing, "rolo tem áudio e não é ataque genérico")
+	check(player.is_striking() and player.roll_audio.playing, "rolo está ativo como ataque e tem áudio")
 	Input.action_release("left")
 	await jump()
 	check(not player.is_rolling() and not player.crouched and player.velocity.y > 0.0
-		and not player.roll_audio.playing, "pulo encerra o rolo e seu áudio")
+		and not player.roll_audio.playing and player.air_move == &"Rollout",
+		"pulo sai do rolo em cambalhota e encerra seu áudio")
 
 	await reset_at(Vector3(38.5, 0, 0))
 	player.facing = 1.0
@@ -303,22 +304,6 @@ func _ready() -> void:
 	await jump()
 	check(player.air_move == &"WallKick" and player.velocity.x < 0, "salto de parede")
 
-	await reset_at(Vector3(0, 1.8, 0))
-	Input.action_press("dive")
-	await frames(2)
-	check(player.air_move == &"AirKick" and player.velocity.y > 0, "chute aéreo")
-
-	await reset_at(Vector3.ZERO)
-	Input.action_press("right")
-	await frames(28)
-	Input.action_press("dive")
-	await frames(2)
-	check(player.air_move == &"Dive", "mergulho de corrida")
-	check(await wait_for_ground(), "pouso após mergulho")
-	check(player.belly_slide, "deslizada após mergulho")
-	await jump()
-	check(player.air_move == &"Rollout", "cambalhota de saída")
-
 	await reset_at(Vector3(0, 2.2, 0))
 	Input.action_press("crouch")
 	await frames(2)
@@ -459,14 +444,13 @@ func _ready() -> void:
 
 	Audio.stop_all()
 	await get_tree().create_timer(.3).timeout
-	check_strike_skeleton()
 	await check_board_bounce()
 	await reset_at(Vector3(0, 3, 0))
 	var first_stomp: int = player.stomp_enemy(false)
 	var second_stomp: int = player.stomp_enemy(false)
 	check(first_stomp == 1 and second_stomp == 2, "pisões no ar aumentam a recompensa")
 	Game.cancel_hit_stop()
-	check(await wait_for_ground(), "personagem pousa depois do combo")
+	check(await wait_for_ground(), "personagem pousa depois da sequência de pisões")
 	await frames(2)
 	check(player.stomp_chain == 0, "pousar encerra a sequência de pisões")
 	get_tree().quit(failures)
@@ -484,29 +468,3 @@ func check_board_bounce() -> void:
 			if burst.bounced[index] == 1 and burst.velocities[index].y > 0.0:
 				saw_bounce = true
 	check(saw_bounce, "tábuas da caixa quicam no piso")
-
-func check_strike_skeleton() -> void:
-	var visual := player.get_node("Visual")
-	var rig: Skeleton3D = visual.rig
-	var hips: int = visual.joint("Hips")
-	var support: int = visual.joint("LeftFoot")
-	var stable := true
-	var fist_travel := 0.0
-	var kick_travel := 0.0
-	for stage in 4:
-		var pose: StringName = [&"Punch", &"Punch", &"Kick", &"AirKick"][stage]
-		var tip: int = visual.joint(["LeftHand", "RightHand", "RightFoot", "RightFoot"][stage])
-		for frame in 48:
-			visual.update_pose(pose, 1, 0, 1.0 / 60, 0, 0, 0, stage, frame / 60.0)
-			if frame < 9:
-				continue
-			var reach := rig.get_bone_global_pose(tip).origin.z - rig.get_bone_global_rest(tip).origin.z
-			if stage < 2:
-				fist_travel = maxf(fist_travel, reach)
-			else:
-				kick_travel = maxf(kick_travel, reach)
-			stable = stable and rig.get_bone_pose_position(hips).distance_to(rig.get_bone_rest(hips).origin) < .001
-			stable = stable and rig.get_bone_global_pose(support).origin.distance_to(rig.get_bone_global_rest(support).origin) < .001
-			if frame == 47:
-				stable = stable and absf(reach) < .01
-	check(stable and fist_travel > .12 and kick_travel > .15, "golpes estendem e recolhem o membro com quadril e pé de apoio estáveis")

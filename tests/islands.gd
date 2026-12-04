@@ -166,8 +166,8 @@ func run() -> void:
 			break
 		await frames(1)
 	for expected in [1, 0]:
-		player.strike_index = 0
-		player.strike_time = .10
+		player.air_move = &"GroundPound"
+		player.velocity.y = -6.0
 		boss.contact_player(player)
 		player.reset_moves()
 		check(boss.health == expected, "golpe reduz a vida do Guardião do Ocaso")

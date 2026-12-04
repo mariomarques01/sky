@@ -104,6 +104,7 @@ func check_slide() -> void:
 	Input.action_release("crouch")
 	Input.action_release("right")
 	check(player.get("sliding") and player.velocity.x > player.run_speed, "deslizada conserva impulso após soltar")
+	check(not player.is_striking(), "deslizada não conta como ataque")
 	check(dust_is_visible(), "derrapagem solta poeira")
 	check(not dust_nodes.is_empty() and dust_nodes == player.get_children().filter(func(child: Node) -> bool:
 		return child.get_script() == DustScript), "pouso e deslizada reaproveitam os mesmos emissores")
@@ -171,7 +172,7 @@ func check_audio() -> void:
 		and jump_voice.stream != coin_voice.stream and jump_voice.bus == &"SFX" and ui_voice.bus == &"UI",
 		"pulo, moeda, UI e música podem tocar juntos")
 	check(jump_voice.pitch_scale >= .94 and jump_voice.pitch_scale <= 1.06, "pitch dos efeitos varia dentro do intervalo")
-	for effect in [&"double_jump", &"triple_jump", &"wall_kick", &"dive", &"boss_hit", &"boss_defeat", &"checkpoint", &"crate"]:
+	for effect in [&"double_jump", &"triple_jump", &"wall_kick", &"boss_hit", &"boss_defeat", &"checkpoint", &"crate"]:
 		Audio.play(effect)
 	var impact_voices := 0
 	for voice in Audio.voices:
@@ -248,16 +249,16 @@ func check_touch_movement(pad: Control) -> void:
 	touch.position = pad.global_position + pad.size * Vector2(.5, .75)
 	touch.pressed = true
 	get_viewport().push_input(touch, true)
-	for side in [1.0, -1.0]:
-		drag.position = touch.position + Vector2.RIGHT * side * 66 * unit
+	for direction in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP]:
+		drag.position = touch.position + direction * 66 * unit
 		get_viewport().push_input(drag, true)
-		check(not Input.is_action_pressed("roll"), "deslize horizontal na área livre não dispara Rolo")
+		check(not Input.is_action_pressed("roll") and not Input.is_action_pressed("jump"),
+			"arrastar na área livre não dispara Rolo ou Pulo")
 	touch.pressed = false
 	get_viewport().push_input(touch, true)
 	await frames(2)
 	check(not player.is_rolling(), "nenhum toque inicia o Rolo")
 
-	var gesture_origin := touch.position
 	touch.position = pad.global_position + Vector2(pad.get("roll_center"))
 	touch.pressed = true
 	get_viewport().push_input(touch, true)
@@ -265,17 +266,6 @@ func check_touch_movement(pad: Control) -> void:
 	touch.pressed = false
 	get_viewport().push_input(touch, true)
 	check(not Input.is_action_pressed("roll"), "soltar ícone libera ação de rolo")
-	touch.position = gesture_origin
-
-	touch.pressed = true
-	get_viewport().push_input(touch, true)
-	drag.position = touch.position + Vector2.UP * 66 * unit
-	get_viewport().push_input(drag, true)
-	check(Input.is_action_pressed("dive"), "deslize vertical ainda inicia mergulho")
-	touch.pressed = false
-	get_viewport().push_input(touch, true)
-	await frames(5)
-	check(not Input.is_action_pressed("dive"), "gesto de mergulho libera a ação")
 
 func check_camera_jump() -> void:
 	var camera := world.get_node("CameraRig") as Camera3D
