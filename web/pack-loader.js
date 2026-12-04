@@ -74,7 +74,9 @@ async function startSkybound(engine, config, progress) {
     })();
     await Promise.all([init, preload]);
     const options = { ...progress, args: ["--main-pack", pack, ...config.args] };
-    if (window.matchMedia("(pointer: coarse)").matches) {
+    if (navigator.maxTouchPoints > 0 ||
+        window.matchMedia("(any-pointer: coarse)").matches ||
+        /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
         setupMobileLandscape(document.getElementById("canvas"));
         options.canvasResizePolicy = 0;
     }
