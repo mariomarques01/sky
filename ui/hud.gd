@@ -1,5 +1,7 @@
 extends CanvasLayer
 const Pad = preload("res://ui/touch_pad.gd")
+const IslandMap = preload("res://ui/island_map.gd")
+const SafeArea = preload("res://ui/safe_area.gd")
 enum InputKind { TOUCH, KEY, PAD }
 var hint_commands: Array = []
 var input_kind := InputKind.KEY
@@ -59,9 +61,7 @@ var notice := Label.new()
 var result := Label.new()
 var restart := Button.new()
 var next_level := Button.new()
-var map_button := Button.new()
-var island_map := VBoxContainer.new()
-var island_buttons: Array[Button] = []
+var island_map := IslandMap.new()
 var help := Label.new()
 var help_button := Button.new()
 const POWER_ICONS := {
@@ -239,27 +239,12 @@ func _ready() -> void:
 	result.hide()
 	stack.add_child(restart)
 	button(restart,"Reiniciar fase",Scenes.restart)
-	stack.add_child(map_button)
-	button(map_button, "Mapa das ilhas", show_island_map)
 	stack.add_child(island_map)
-	island_map.add_theme_constant_override("separation", 0)
-	for index in Scenes.ISLANDS.size():
-		if index > 0:
-			var path := Label.new()
-			path.text = "│"
-			path.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			label_style(path, 24, Color("#e4a545"))
-			island_map.add_child(path)
-		var island := Button.new()
-		island_map.add_child(island)
-		button(island, "", Scenes.travel.bind(index))
-		island_buttons.append(island)
 	island_map.hide()
 	stack.add_child(next_level)
 	button(next_level, "Próxima fase", Scenes.advance)
 	next_level.hide()
-	menu_buttons = [resume, profile, shake_button, size_button, opacity_button, side_button, restart, next_level, map_button, help_button]
-	menu_buttons.append_array(island_buttons)
+	menu_buttons = [resume, profile, shake_button, size_button, opacity_button, side_button, restart, next_level, help_button]
 	modal.hide()
 	safe.add_child(notice)
 	notice.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
@@ -312,42 +297,11 @@ func _exit_tree() -> void:
 
 func layout() -> void:
 	var visible_size := get_viewport().get_visible_rect().size
-	var window_size := Vector2(DisplayServer.window_get_size())
-	safe.position = Vector2.ZERO
-	safe.size = visible_size
-	if OS.has_feature("web"):
-		var region = JavaScriptBridge.eval("""(() => {
-			const guide = document.getElementById("skybound-safe-area");
-			const canvas = document.getElementById("canvas");
-			if (!guide || !canvas) return "";
-			const bounds = guide.getBoundingClientRect();
-			const frame = canvas.getBoundingClientRect();
-			const viewport = window.visualViewport;
-			const left = Math.max(bounds.left, frame.left, viewport.offsetLeft);
-			const top = Math.max(bounds.top, frame.top, viewport.offsetTop);
-			const right = Math.min(bounds.right, frame.right, viewport.offsetLeft + viewport.width);
-			const bottom = Math.min(bounds.bottom, frame.bottom, viewport.offsetTop + viewport.height);
-			if (right <= left || bottom <= top) return "";
-			if (canvas.classList.contains("skybound-rotated")) {
-				return JSON.stringify([(top - frame.top) / frame.height, (frame.right - right) / frame.width,
-					(bottom - top) / frame.height, (right - left) / frame.width, frame.height, frame.width]);
-			}
-			return JSON.stringify([(left - frame.left) / frame.width, (top - frame.top) / frame.height,
-				(right - left) / frame.width, (bottom - top) / frame.height, frame.width, frame.height]);
-		})()""")
-		if region is String and not region.is_empty():
-			var rectangle = JSON.parse_string(region)
-			if rectangle is Array and rectangle.size() == 6:
-				window_size = Vector2(rectangle[4], rectangle[5])
-				safe.position = Vector2(rectangle[0], rectangle[1]) * visible_size
-				safe.size = Vector2(rectangle[2], rectangle[3]) * visible_size
-	elif OS.has_feature("mobile"):
-		var window := Rect2i(DisplayServer.window_get_position(), DisplayServer.window_get_size())
-		var rect := DisplayServer.get_display_safe_area().intersection(window)
-		var screen := Vector2(DisplayServer.window_get_size())
-		if screen.x>0 and rect.has_area():
-			safe.position = Vector2(rect.position - window.position)*visible_size/screen
-			safe.size = Vector2(rect.size)*visible_size/screen
+	var metrics := SafeArea.measure(visible_size)
+	var area: Rect2 = metrics[0]
+	var window_size: Vector2 = metrics[1]
+	safe.position = area.position
+	safe.size = area.size
 	var unit := minf(safe.size.x / 1280.0, safe.size.y / 590.0)
 	status.position = Vector2(16, 15) * unit
 	if window_size.x <= 0.0 or window_size.y <= 0.0:
@@ -599,9 +553,6 @@ func toggle_pause() -> void:
 	if help.visible:
 		show_help()
 		return
-	if island_map.visible:
-		show_island_map()
-		return
 	Audio.play(&"ui")
 	modal.visible = not modal.visible
 	get_tree().paused = modal.visible
@@ -631,8 +582,12 @@ func finish() -> void:
 	update_profile()
 	get_tree().paused = true
 	next_level.visible = Game.level.next_island >= 0
-	map_button.show()
-	map_button.grab_focus()
+	island_map.refresh(Game.level.save_section)
+	island_map.show()
+	if next_level.visible:
+		next_level.grab_focus()
+	else:
+		island_map.focus_first()
 
 func set_pause_options(enabled: bool) -> void:
 	for item in [resume, profile, shake_button, size_button, opacity_button, side_button, restart]:
@@ -642,33 +597,9 @@ func set_pause_options(enabled: bool) -> void:
 func show_help() -> void:
 	help.visible = not help.visible
 	set_pause_options(not help.visible)
-	map_button.visible = not help.visible
 	title.text = "Como jogar" if help.visible else Game.level.title
 	help_button.text = "Voltar" if help.visible else "Como jogar"
 	help_button.grab_focus()
-
-func show_island_map() -> void:
-	var opened := not island_map.visible
-	island_map.visible = opened
-	title.text = "Mapa das ilhas" if opened else (
-		Game.level.completion_title if Game.complete else Game.level.title)
-	if Game.complete:
-		result.visible = not opened
-		next_level.visible = not opened and Game.level.next_island >= 0
-		restart.visible = not opened
-	else:
-		set_pause_options(not opened)
-		help_button.visible = not opened
-	map_button.text = ("Voltar ao resultado" if Game.complete else "Voltar à pausa") if opened else "Mapa das ilhas"
-	for index in island_buttons.size():
-		var island: Array = Scenes.ISLANDS[index]
-		var stars := Game.treasure_stars() if Game.level.save_section == island[1] else clampi(
-			int(Save.data.get_value(island[1], "estrelas", 0)), 0, 3)
-		var unlocked := Scenes.is_island_unlocked(index)
-		var progress := "★".repeat(stars) + "☆".repeat(3 - stars) if unlocked else "Bloqueada"
-		island_buttons[index].text = "%s  ·  %s" % [island[0], progress]
-		island_buttons[index].disabled = not unlocked or Game.level.save_section == island[1]
-	map_button.grab_focus()
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch and event.pressed:

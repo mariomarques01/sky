@@ -530,9 +530,9 @@ func _ready() -> void:
 	Save.flush()
 	check(results.load(Save.PATH) == OK and results.get_value("Jardins", "melhor_tempo", -1) < best_time,
 		"corrida mais rápida substitui o melhor tempo em disco")
-	hud.show_island_map()
-	check(hud.island_map.visible and Game.level.title in hud.island_buttons[0].text and not hud.island_buttons[1].disabled,
-		"mapa mostra a ilha concluída e suas estrelas")
+	check(hud.island_map.is_visible_in_tree() and Game.level.title in hud.island_map.island_buttons[0].text
+		and "ILHA ATUAL" in hud.island_map.island_buttons[0].text and not hud.island_map.island_buttons[1].disabled,
+		"mapa mostra a ilha atual e desbloqueia a próxima")
 	get_tree().paused = false
 	Game.begin()
 	var gate := preload("res://collectibles/FinishBeacon.tscn").instantiate() as Area3D

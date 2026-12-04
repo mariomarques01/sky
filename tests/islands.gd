@@ -20,7 +20,18 @@ func run() -> void:
 	var fixture := Node.new()
 	tree.root.add_child(fixture)
 	reparent(fixture)
-	tree.change_scene_to_file(Scenes.ISLANDS[0][2])
+	tree.change_scene_to_file("res://ui/title/title_screen.tscn")
+	await tree.scene_changed
+	var opening := tree.current_scene
+	opening.start_button.pressed.emit()
+	opening.menu.get_child(0).pressed.emit()
+	await frames(1)
+	var selection = opening.panel.get_child(1)
+	check(selection.is_visible_in_tree() and not selection.island_buttons[0].disabled
+		and selection.island_buttons[1].disabled and "BLOQUEADA" in selection.island_buttons[1].text,
+		"Jogar abre o mapa inicial com Ocaso bloqueado")
+	check(selection.island_buttons[0].has_focus(), "mapa dá foco à primeira ilha disponível")
+	selection.island_buttons[0].pressed.emit()
 	await tree.scene_changed
 
 	var world := tree.current_scene
@@ -40,10 +51,14 @@ func run() -> void:
 	hud.show_help()
 	check(hud.help.visible and "Impacto vertical" in hud.help.text, "pausa abre a tela Como jogar")
 	hud.show_help()
-	hud.show_island_map()
-	check(hud.island_buttons[1].disabled, "mapa bloqueia o Ocaso antes dos Jardins")
-	hud.show_island_map()
+	check(not hud.island_map.is_visible_in_tree(), "mapa não aparece na pausa")
 	hud.toggle_pause()
+	check(not hud.island_map.is_visible_in_tree(), "retomar não abre o mapa")
+	hud.restart.pressed.emit()
+	await tree.scene_changed
+	world = tree.current_scene
+	hud = world.get_node("CanvasLayer")
+	check(not hud.island_map.is_visible_in_tree(), "reiniciar a fase não abre o mapa")
 	hud.notice.hide()
 	var player := world.get_node("Player") as CharacterBody3D
 	player.position = Vector3(-8.57, .03, 0)
@@ -65,6 +80,9 @@ func run() -> void:
 	check(Game.checkpoint.x < -16.0, "travessia de rolo chega ao checkpoint")
 	check(Save.data.get_value("DicasJardins", "roll", false), "dica de rolo aparece junto ao teto")
 	Game.finish_level()
+	check(hud.island_map.is_visible_in_tree() and hud.result.is_visible_in_tree()
+		and hud.next_level.is_visible_in_tree() and not hud.island_map.island_buttons[1].disabled,
+		"conclusão mostra mapa, resultado, Próxima fase e Ocaso desbloqueado")
 	hud.next_level.pressed.emit()
 	await tree.scene_changed
 
@@ -75,6 +93,31 @@ func run() -> void:
 		"Próxima fase abre uma nova ilha com seção e tesouros próprios")
 	check(Scenes.is_island_unlocked(1) and tree.get_nodes_in_group("golden_carrot").size() == 2,
 		"conclusão dos Jardins desbloqueia os dois poderes do Ocaso")
+	var shy := world.get_node("ShySlime") as Area3D
+	var home_x := shy.position.x
+	player.set_physics_process(false)
+	player.position = shy.position + Vector3.LEFT * 1.7
+	player.velocity = Vector3.ZERO
+	await frames(31)
+	check(shy.position.x > home_x + .25, "novo slime foge ao ver o jogador")
+	player.position.x = home_x - 4.0
+	await frames(100)
+	check(absf(shy.position.x - home_x) < .04, "novo slime volta quando perde o jogador de vista")
+	player.position = shy.position + Vector3.UP * .6
+	player.velocity.y = -4.0
+	shy.contact_player(player)
+	check(shy.defeated and player.velocity.y > 0, "pisão derrota o novo slime e dá ressalto")
+	Game.cancel_hit_stop()
+	player.set_physics_process(true)
+	var rolling_target := preload("res://enemies/variants/ShySlime.tscn").instantiate() as Area3D
+	add_child(rolling_target)
+	rolling_target.set_physics_process(false)
+	player.start_roll()
+	rolling_target.take_roll_hit(player)
+	check(rolling_target.defeated, "rolo também derrota o novo slime")
+	Game.cancel_hit_stop()
+	player.stop_roll()
+	rolling_target.queue_free()
 	var jump_carrot := world.get_node("CarrotJump") as Area3D
 	player.position = jump_carrot.position
 	player.velocity = Vector3.ZERO
@@ -182,6 +225,8 @@ func run() -> void:
 		boss.contact_player(player)
 		player.reset_moves()
 		check(boss.health == expected, "golpe reduz a vida do Guardião do Ocaso")
+		player.position = boss.origin + Vector3(-5.5, 1.5, 0)
+		player.velocity = Vector3.ZERO
 		await frames(90)
 	var finish_beacon := world.get_node_or_null("GuardianCrystal") as Area3D
 	check(finish_beacon != null, "Guardião do Ocaso entrega a meta")
