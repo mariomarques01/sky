@@ -1,5 +1,7 @@
 extends Node
 
+const AirMotion = preload("res://player/states/air_motion.gd")
+
 @onready var arena := $Arena
 @onready var player := $Arena/Player
 var failures := 0
@@ -72,7 +74,7 @@ func _ready() -> void:
 	check(spike.attack_target == player, "novo contato inicia outra antecipação")
 	await frames(9)
 	check(Game.health == 2 and not spike.defeated and not player.is_rolling(), "espinhos causam dano após a antecipação")
-	player.air_move = &"GroundPound"
+	player.air_move = AirMotion.Move.GROUND_POUND
 	player.ground_pound.emit(spike.position)
 	check(spike.defeated, "impacto vertical derrota espinhos")
 	player.reset_moves()
@@ -198,7 +200,7 @@ func check_barrel_graze() -> void:
 	barrel.queue_free()
 
 func hit_boss(boss: Area3D) -> void:
-	player.air_move = &"GroundPound"
+	player.air_move = AirMotion.Move.GROUND_POUND
 	player.velocity.y = -6.0
 	boss.contact_player(player)
 	player.reset_moves()
@@ -227,7 +229,7 @@ func check_boss(phase_loop: AudioStreamWAV) -> void:
 		player.roll_remaining = 1.0 if move == &"Roll" else 0.0
 		player.sliding = move == &"Slide"
 		player.slope_slide = move == &"SlopeSlide"
-		player.air_move = move
+		player.air_move = AirMotion.Move.NONE
 		boss.contact_player(player)
 		check(boss.health == 3 and not Game.is_hit_stopped(), "%s não acerta o Guardião" % move)
 	player.reset_moves()
@@ -290,7 +292,7 @@ func check_boss(phase_loop: AudioStreamWAV) -> void:
 	check(boss.waves.visible and boss.right_wave.position.x > 0.0 and boss.left_wave.position.x < 0.0
 		and boss.position.is_equal_approx(attack_start), "terceira fase lança ondas após a antecipação")
 	await frames(26)
-	player.air_move = &"GroundPound"
+	player.air_move = AirMotion.Move.GROUND_POUND
 	player.velocity.y = -6.0
 	boss.contact_player(player)
 	player.reset_moves()
@@ -325,7 +327,7 @@ func check_stone_shell() -> void:
 	check(shell.is_in_group("slam_target") and not shell.defeated, "casco resiste a pisão e rolo")
 	player.reset_moves()
 	player.position = shell.position + Vector3.UP * 1.55
-	player.air_move = &"GroundPound"
+	player.air_move = AirMotion.Move.GROUND_POUND
 	player.velocity.y = -9.0
 	player.set_physics_process(true)
 	await frames(16)

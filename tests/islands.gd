@@ -1,5 +1,7 @@
 extends Node
 
+const AirMotion = preload("res://player/states/air_motion.gd")
+
 var failures := 0
 
 func check(condition: bool, description: String) -> void:
@@ -42,23 +44,23 @@ func run() -> void:
 	await frames(2)
 	hud.layout()
 	var reserve_rect := Rect2(hud.reserve_button.position, hud.reserve_button.size)
-	var status_rect := Rect2(hud.status.position, hud.status.size * hud.status.scale)
+	var status_rect := Rect2(hud.status_view.status.position, hud.status_view.status.size * hud.status_view.status.scale)
 	check(hud.reserve_button.visible and reserve_rect.size.y >= hud.pad.minimum_target
 		and not reserve_rect.intersects(status_rect), "reserva tem alvo mínimo e fica fora do painel")
 	get_window().size = initial_size
 	hud.use_reserve()
 	hud.toggle_pause()
-	hud.show_help()
-	check(hud.help.visible and "Impacto vertical" in hud.help.text, "pausa abre a tela Como jogar")
-	hud.show_help()
-	check(not hud.island_map.is_visible_in_tree(), "mapa não aparece na pausa")
+	hud.pause_menu.show_help()
+	check(hud.pause_menu.help.visible and "Impacto vertical" in hud.pause_menu.help.text, "pausa abre a tela Como jogar")
+	hud.pause_menu.show_help()
+	check(not hud.pause_menu.island_map.is_visible_in_tree(), "mapa não aparece na pausa")
 	hud.toggle_pause()
-	check(not hud.island_map.is_visible_in_tree(), "retomar não abre o mapa")
-	hud.restart.pressed.emit()
+	check(not hud.pause_menu.island_map.is_visible_in_tree(), "retomar não abre o mapa")
+	hud.pause_menu.restart.pressed.emit()
 	await tree.scene_changed
 	world = tree.current_scene
 	hud = world.get_node("CanvasLayer")
-	check(not hud.island_map.is_visible_in_tree(), "reiniciar a fase não abre o mapa")
+	check(not hud.pause_menu.island_map.is_visible_in_tree(), "reiniciar a fase não abre o mapa")
 	hud.notice.hide()
 	var player := world.get_node("Player") as CharacterBody3D
 	player.position = Vector3(-8.57, .03, 0)
@@ -80,10 +82,10 @@ func run() -> void:
 	check(Game.checkpoint.x < -16.0, "travessia de rolo chega ao checkpoint")
 	check(Save.data.get_value("DicasJardins", "roll", false), "dica de rolo aparece junto ao teto")
 	Game.finish_level()
-	check(hud.island_map.is_visible_in_tree() and hud.result.is_visible_in_tree()
-		and hud.next_level.is_visible_in_tree() and not hud.island_map.island_buttons[1].disabled,
+	check(hud.pause_menu.island_map.is_visible_in_tree() and hud.pause_menu.result.is_visible_in_tree()
+		and hud.pause_menu.next_level.is_visible_in_tree() and not hud.pause_menu.island_map.island_buttons[1].disabled,
 		"conclusão mostra mapa, resultado, Próxima fase e Ocaso desbloqueado")
-	hud.next_level.pressed.emit()
+	hud.pause_menu.next_level.pressed.emit()
 	await tree.scene_changed
 
 	world = tree.current_scene
@@ -147,7 +149,7 @@ func run() -> void:
 	check(not hud.context_hint(&"wall"), "a mesma dica não se repete na ilha")
 	Input.action_press("jump")
 	await frames(2)
-	check(player.air_move == &"WallKick", "pulo usa o impulso da parede")
+	check(player.air_move == AirMotion.Move.WALL_KICK, "pulo usa o impulso da parede")
 	await frames(26)
 	Input.action_release("jump")
 	await frames(1)
@@ -220,7 +222,7 @@ func run() -> void:
 			break
 		await frames(1)
 	for expected in [1, 0]:
-		player.air_move = &"GroundPound"
+		player.air_move = AirMotion.Move.GROUND_POUND
 		player.velocity.y = -6.0
 		boss.contact_player(player)
 		player.reset_moves()
