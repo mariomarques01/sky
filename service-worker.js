@@ -1,5 +1,5 @@
-const VERSION = "3a95488d2a2e74bc72b702858aa9062fa6f64e3a";
-const PRECACHE = ["releases/3a95488d2a2e74bc72b702858aa9062fa6f64e3a/index.apple-touch-icon.png", "releases/3a95488d2a2e74bc72b702858aa9062fa6f64e3a/index.audio.position.worklet.js", "releases/3a95488d2a2e74bc72b702858aa9062fa6f64e3a/index.audio.worklet.js", "releases/3a95488d2a2e74bc72b702858aa9062fa6f64e3a/index.html", "releases/3a95488d2a2e74bc72b702858aa9062fa6f64e3a/index.icon.png", "releases/3a95488d2a2e74bc72b702858aa9062fa6f64e3a/index.js", "releases/3a95488d2a2e74bc72b702858aa9062fa6f64e3a/index.pck.gz", "releases/3a95488d2a2e74bc72b702858aa9062fa6f64e3a/index.png", "releases/3a95488d2a2e74bc72b702858aa9062fa6f64e3a/index.wasm", "releases/3a95488d2a2e74bc72b702858aa9062fa6f64e3a/pack-loader.js", "releases/3a95488d2a2e74bc72b702858aa9062fa6f64e3a/pwa-client.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
+const VERSION = "5e499e64a9eeb1d0fe8d7f0a1eaa02557075d4b6";
+const PRECACHE = ["releases/5e499e64a9eeb1d0fe8d7f0a1eaa02557075d4b6/index.apple-touch-icon.png", "releases/5e499e64a9eeb1d0fe8d7f0a1eaa02557075d4b6/index.audio.position.worklet.js", "releases/5e499e64a9eeb1d0fe8d7f0a1eaa02557075d4b6/index.audio.worklet.js", "releases/5e499e64a9eeb1d0fe8d7f0a1eaa02557075d4b6/index.html", "releases/5e499e64a9eeb1d0fe8d7f0a1eaa02557075d4b6/index.icon.png", "releases/5e499e64a9eeb1d0fe8d7f0a1eaa02557075d4b6/index.js", "releases/5e499e64a9eeb1d0fe8d7f0a1eaa02557075d4b6/index.pck.gz", "releases/5e499e64a9eeb1d0fe8d7f0a1eaa02557075d4b6/index.png", "releases/5e499e64a9eeb1d0fe8d7f0a1eaa02557075d4b6/index.wasm", "releases/5e499e64a9eeb1d0fe8d7f0a1eaa02557075d4b6/pack-loader.js", "releases/5e499e64a9eeb1d0fe8d7f0a1eaa02557075d4b6/pwa-client.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
 const scope = new URL(self.registration.scope);
 const cachePrefix = `skybound:${scope.pathname}:`;
 const cacheName = cachePrefix + VERSION;
@@ -40,8 +40,17 @@ self.addEventListener("fetch", (event) => {
     if (request.mode === "navigate" &&
         (url.pathname === scope.pathname || url.pathname === scope.pathname + "index.html")) {
         event.respondWith((async () => {
-            const cache = await caches.open(cacheName);
-            return (await cache.match(shell)) || fetch(request);
+            try {
+                const response = await fetch(request, { cache: "no-cache" });
+                if (response.ok) return response;
+                const cache = await caches.open(cacheName);
+                return (await cache.match(shell)) || response;
+            } catch (error) {
+                const cache = await caches.open(cacheName);
+                const offlineShell = await cache.match(shell);
+                if (offlineShell) return offlineShell;
+                throw error;
+            }
         })());
     } else if (url.pathname.startsWith(scope.pathname + "releases/") ||
                url.pathname.startsWith(scope.pathname + "icons/") ||
