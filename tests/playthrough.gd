@@ -449,25 +449,25 @@ func _ready() -> void:
 	check(paused_time > 0.0 and Game.run_time == paused_time, "relógio da partida para no menu")
 	var stick_x: float = pad.get("stick_center").x
 	var roll_x: float = pad.get("roll_center").x
-	hud.change_side()
+	hud.pause_menu.change_side()
 	check(is_equal_approx(roll_x + pad.get("roll_center").x, pad.size.x), "modo canhoto espelha o botão de Rolo")
-	hud.change_size()
-	hud.change_opacity()
+	hud.pause_menu.change_size()
+	hud.pause_menu.change_opacity()
 	check((stick_x < pad.size.x / 2) != (pad.get("stick_center").x < pad.size.x / 2), "modo canhoto espelha o direcional")
-	hud.toggle_camera_shake()
+	hud.pause_menu.toggle_camera_shake()
 	var camera := world.get_node("CameraRig")
-	check(camera.reduced_shake and "Reduzido" in hud.shake_button.text, "opção reduz tremor da câmera")
+	check(camera.reduced_shake and "Reduzido" in hud.pause_menu.shake_button.text, "opção reduz tremor da câmera")
 	var saved := ConfigFile.new()
 	Save.flush()
 	saved.load(Save.PATH)
 	check(saved.get_value("toque", "canhoto") == pad.get("left_handed")
-		and saved.get_value("toque", "tamanho") == hud.size_index
-		and saved.get_value("toque", "opacidade") == hud.opacity_index, "preferências de toque gravadas")
+		and saved.get_value("toque", "tamanho") == hud.pause_menu.size_index
+		and saved.get_value("toque", "opacidade") == hud.pause_menu.opacity_index, "preferências de toque gravadas")
 	check(saved.get_value("video", "tremor_reduzido"), "opção de tremor é persistida")
 	hud.toggle_pause()
 	await frames(4)
 	check(Game.run_time > paused_time, "relógio volta a contar após fechar o menu")
-	hud.cycle_profile()
+	hud.pause_menu.cycle_profile()
 	check(world.quality==int(Save.data.get_value("video","perfil",-1)),"perfil persistido")
 	player.position=Vector3(19.7,2,0)
 	await frames(25)
@@ -530,8 +530,8 @@ func _ready() -> void:
 	Save.flush()
 	check(results.load(Save.PATH) == OK and results.get_value("Jardins", "melhor_tempo", -1) < best_time,
 		"corrida mais rápida substitui o melhor tempo em disco")
-	check(hud.island_map.is_visible_in_tree() and Game.level.title in hud.island_map.island_buttons[0].text
-		and "ILHA ATUAL" in hud.island_map.island_buttons[0].text and not hud.island_map.island_buttons[1].disabled,
+	check(hud.pause_menu.island_map.is_visible_in_tree() and Game.level.title in hud.pause_menu.island_map.island_buttons[0].text
+		and "ILHA ATUAL" in hud.pause_menu.island_map.island_buttons[0].text and not hud.pause_menu.island_map.island_buttons[1].disabled,
 		"mapa mostra a ilha atual e desbloqueia a próxima")
 	get_tree().paused = false
 	Game.begin()

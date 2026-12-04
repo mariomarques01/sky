@@ -1,5 +1,7 @@
 extends RefCounted
 
+const AirMotion = preload("res://player/states/air_motion.gd")
+
 static func footstep(player: CharacterBody3D) -> StringName:
 	for index in player.get_slide_collision_count():
 		var contact := player.get_slide_collision(index)
@@ -57,7 +59,7 @@ static func bounce_from_crate(player: CharacterBody3D, descending_in_air: bool) 
 static func handle_landing(player: CharacterBody3D, incoming: Vector3) -> void:
 	player.glide_time = player.GLIDE_DURATION
 	player.gliding = false
-	if player.air_move == &"GroundPound":
+	if player.air_move == AirMotion.Move.GROUND_POUND:
 		Game.hit_stop(player.IMPACT_STOP_SECONDS)
 		Audio.play(&"pound")
 		Audio.vibrate(40)
@@ -81,7 +83,7 @@ static func handle_landing(player: CharacterBody3D, incoming: Vector3) -> void:
 	player.chain_stage = player.ground_jump_stage
 	player.chain_time = player.CHAIN_WINDOW if player.chain_stage > 0 else 0.0
 	player.ground_jump_stage = 0
-	if player.air_move == &"GroundPound":
+	if player.air_move == AirMotion.Move.GROUND_POUND:
 		player.ground_pound.emit(player.global_position)
 		for target in player.get_tree().get_nodes_in_group("slam_target"):
 			if target is Node3D and target.global_position.distance_to(player.global_position) <= 1.45:
@@ -90,9 +92,9 @@ static func handle_landing(player: CharacterBody3D, incoming: Vector3) -> void:
 				else:
 					target.call("take_movement_hit")
 		player.stun = maxf(player.stun, .12)
-	if player.air_move == &"GroundPound" or -incoming.y >= 12.0:
+	if player.air_move == AirMotion.Move.GROUND_POUND or -incoming.y >= 12.0:
 		player.impact.emit()
-	player.air_move = &""
+	player.air_move = AirMotion.Move.NONE
 	if bounce_from_crate(player, incoming.y < 0.0):
 		return
 	for index in player.get_slide_collision_count():

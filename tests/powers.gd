@@ -1,5 +1,7 @@
 extends Node3D
 
+const AirMotion = preload("res://player/states/air_motion.gd")
+
 const Carrot = preload("res://collectibles/GoldenCarrot.tscn")
 const Crystal = preload("res://collectibles/Sunstone.tscn")
 @onready var player := $Player as CharacterBody3D
@@ -52,7 +54,7 @@ func test_air_powers() -> void:
 	await press_jump()
 	Input.action_press("jump")
 	await frames(2)
-	check(player.jumps == 3 and player.air_move == &"GoldenJump"
+	check(player.jumps == 3 and player.air_move == AirMotion.Move.GOLDEN_JUMP
 		and absf(player.velocity.y - player.jump_speed * 1.1) < 1.0,
 		"terceiro salto aplica o impulso dourado uma vez")
 	Input.action_release("jump")

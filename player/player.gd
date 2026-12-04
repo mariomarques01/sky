@@ -1,4 +1,6 @@
 extends CharacterBody3D
+
+const AirMotion = preload("res://player/states/air_motion.gd")
 signal impact
 signal ground_pound(point: Vector3)
 
@@ -63,7 +65,7 @@ const CHAIN_WINDOW := .25
 const WALL_WINDOW := .233
 const POUND_WINDUP := .5
 
-var air_move: StringName = &""
+var air_move: AirMotion.Move = AirMotion.Move.NONE
 var chain_stage := 0
 var chain_time := 0.0
 var ground_jump_stage := 0
@@ -198,7 +200,7 @@ func reset_moves() -> void:
 	ledge = null
 	ledge_cooldown = 0
 	slope_slide = false
-	air_move = &""
+	air_move = AirMotion.Move.NONE
 	chain_stage = 0
 	chain_time = 0
 	ground_jump_stage = 0
@@ -208,7 +210,7 @@ func reset_moves() -> void:
 	pound_time = 0
 
 func is_striking() -> bool:
-	return is_rolling() or air_move == &"GroundPound"
+	return is_rolling() or air_move == AirMotion.Move.GROUND_POUND
 
 func hurt(source_x: float) -> void:
 	if recovery == 0 and not Game.is_hit_stopped() and health.hit():
@@ -241,7 +243,7 @@ func bounce(launch_speed := 0.0) -> void:
 	sliding = false
 	coyote = 0
 	velocity.y = launch_speed if launch_speed > 0 else jump_speed * .82
-	air_move = &"Bounce"
+	air_move = AirMotion.Move.BOUNCE
 	jumps = 1
 func stomp_enemy(held: bool) -> int:
 	stomp_chain = mini(stomp_chain + 1, 5)
@@ -256,7 +258,7 @@ func jump_capacity() -> int:
 	return 3 if Powers.has(&"salto_dourado") else 2
 
 func update_horizontal(axis: float, dt: float, grounded: bool) -> void:
-	if air_move in [&"GroundPound", &"PoundWindup"]:
+	if air_move in [AirMotion.Move.GROUND_POUND, AirMotion.Move.POUND_WINDUP]:
 		velocity.x = 0
 	elif grounded and slope_slide and coyote > 0:
 		var downslope := get_floor_normal().x
@@ -276,7 +278,7 @@ func update_horizontal(axis: float, dt: float, grounded: bool) -> void:
 			rate = braking
 		elif grounded and absf(axis) < .99:
 			rate *= lerpf(1.0, .55, clampf(absf(velocity.x) / run_speed, 0.0, 1.0))
-		if not grounded and air_move == &"LongJump":
+		if not grounded and air_move == AirMotion.Move.LONG_JUMP:
 			rate = 3.4
 		velocity.x = move_toward(velocity.x, axis * (crouch_speed if crouched else run_speed),
 			rate * dt * (1.0 if grounded else air_control))
@@ -399,7 +401,7 @@ func _physics_process(dt: float) -> void:
 	var floor_before := is_on_floor()
 	update_magnet(dt)
 	slope_slide = not is_rolling() and floor_before and get_floor_angle() > deg_to_rad(15.0 if slope_slide else 38.0)
-	if floor_before and not (air_move == &"Bounce" and velocity.y > 0):
+	if floor_before and not (air_move == AirMotion.Move.BOUNCE and velocity.y > 0):
 		stomp_chain = 0
 		coyote = grace
 		jumps = 0
@@ -429,17 +431,17 @@ func _physics_process(dt: float) -> void:
 		if floor_before and absf(raw_axis) > .1 and not wants_roll and not is_rolling() \
 			and not sliding and skid_direction == 0:
 			facing = signf(axis)
-		if not floor_before and crouch_pressed and air_move not in [&"PoundWindup", &"GroundPound"]:
-			air_move = &"PoundWindup"
+		if not floor_before and crouch_pressed and air_move not in [AirMotion.Move.POUND_WINDUP, AirMotion.Move.GROUND_POUND]:
+			air_move = AirMotion.Move.POUND_WINDUP
 			pound_time = 0
 			ground_jump_stage = 0
 			wall_time = 0
-		if air_move not in [&"PoundWindup", &"GroundPound"]:
+		if air_move not in [AirMotion.Move.POUND_WINDUP, AirMotion.Move.GROUND_POUND]:
 			if buffered > 0 and (coyote > 0 or jumps < jump_capacity() or wall_time > 0):
 				Airborne.try_jump(self, axis, wants_crouch)
-			if Input.is_action_just_released("jump") and velocity.y > 2 and air_move not in [&"TripleJump", &"Backflip", &"SideFlip"]:
+			if Input.is_action_just_released("jump") and velocity.y > 2 and air_move not in [AirMotion.Move.TRIPLE_JUMP, AirMotion.Move.BACKFLIP, AirMotion.Move.SIDE_FLIP]:
 				velocity.y *= .52
-			if wants_roll and velocity.y <= 0.0 and air_move == &"":
+			if wants_roll and velocity.y <= 0.0 and air_move == AirMotion.Move.NONE:
 				start_roll()
 				buffered_roll_time = 0.0
 		if is_rolling():
@@ -452,12 +454,12 @@ func _physics_process(dt: float) -> void:
 	Airborne.update_glide(self, dt, floor_before)
 	var wind := wind_at_player(gliding) * (.5 if floor_before else 1.0)
 	if wind_feather_time > 0.0 and not floor_before and Input.is_action_pressed("jump") \
-		and air_move not in [&"GroundPound", &"PoundWindup"]:
+		and air_move not in [AirMotion.Move.GROUND_POUND, AirMotion.Move.POUND_WINDUP]:
 		velocity.y = maxf(velocity.y, -1.15 if not is_zero_approx(wind) else -2.5)
 	velocity.x += wind
 	var pre_velocity := velocity
 	var rushing: bool = sliding or is_rolling()
-	var stepped := floor_before and not is_rolling() and air_move == &"" and pre_velocity.y <= 0 and Grounded.try_step_up(self, dt)
+	var stepped := floor_before and not is_rolling() and air_move == AirMotion.Move.NONE and pre_velocity.y <= 0 and Grounded.try_step_up(self, dt)
 	var feet_before := global_position
 	move_and_slide()
 	if stepped:

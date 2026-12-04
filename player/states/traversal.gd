@@ -1,5 +1,7 @@
 extends RefCounted
 
+const AirMotion = preload("res://player/states/air_motion.gd")
+
 static func try_ledge(player: CharacterBody3D, normal: Vector3) -> bool:
 	if player.ledge_cooldown > 0 or player.velocity.y > 0 or player.crouched:
 		return false
@@ -19,7 +21,7 @@ static func try_ledge(player: CharacterBody3D, normal: Vector3) -> bool:
 	player.ledge_elapsed = 0
 	player.velocity = Vector3.ZERO
 	player.wall_time = 0
-	player.air_move = &""
+	player.air_move = AirMotion.Move.NONE
 	return true
 
 static func update_ledge(player: CharacterBody3D, axis: float, dt: float, jump_pressed: bool) -> void:
@@ -61,7 +63,7 @@ static func try_grab_pole(player: CharacterBody3D) -> void:
 
 static func reset_pole_motion(player: CharacterBody3D) -> void:
 	player.velocity = Vector3.ZERO
-	player.air_move = &""
+	player.air_move = AirMotion.Move.NONE
 	player.coyote = 0
 	player.chain_time = 0
 	player.ground_jump_stage = 0
@@ -76,7 +78,7 @@ static func update_pole(player: CharacterBody3D, axis: float, dt: float, jump_pr
 		player.facing = signf(axis) if absf(axis) > .1 else player.facing
 		player.velocity = Vector3(player.facing * 5.6, player.jump_speed * 1.36, 0)
 		player.jumps = 1
-		player.air_move = &"PoleJump"
+		player.air_move = AirMotion.Move.POLE_JUMP
 		return
 	var climb_speed := 0.0
 	if Input.is_action_pressed("climb"):
@@ -103,6 +105,6 @@ static func update_cannon(player: CharacterBody3D, jump_pressed: bool) -> void:
 	player.velocity = player.cannon.fire()
 	player.cannon = null
 	player.facing = signf(player.velocity.x)
-	player.air_move = &"Jump"
+	player.air_move = AirMotion.Move.JUMP
 	player.jumps = 1
 	player.coyote = 0

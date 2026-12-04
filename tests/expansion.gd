@@ -1,5 +1,7 @@
 extends Node
 
+const AirMotion = preload("res://player/states/air_motion.gd")
+
 const World = preload("res://worlds/world_01/level_01/World_01_Level_01.tscn")
 @onready var world := $World
 @onready var player := $World/Player as CharacterBody3D
@@ -162,7 +164,7 @@ func ground_pound_enemy(enemy: Area3D) -> bool:
 	Input.action_press("jump")
 	for frame in 85:
 		steer(enemy.global_position.x)
-		if (frame >= 12 and player.air_move in [&"Jump", &"DoubleJump"] and not player.is_on_floor()
+		if (frame >= 12 and player.air_move in [AirMotion.Move.JUMP, AirMotion.Move.DOUBLE_JUMP] and not player.is_on_floor()
 			and absf(player.position.x - enemy.global_position.x) < .48):
 			Input.action_press("crouch")
 		await frames(1)
@@ -326,7 +328,7 @@ func test_final_trail(hud: Node, lookout_time: float) -> void:
 	check(await run_to(215.0, 100) and boss.active, "arena reativa após respawn")
 	player.set_physics_process(false)
 	for expected in [2, 1, 0]:
-		player.air_move = &"GroundPound"
+		player.air_move = AirMotion.Move.GROUND_POUND
 		player.velocity.y = -6.0
 		boss.contact_player(player)
 		player.reset_moves()
@@ -340,14 +342,14 @@ func test_final_trail(hud: Node, lookout_time: float) -> void:
 	check(Game.complete, "cristal do Guardião conclui a fase")
 	var seconds := floori(Game.run_time)
 	var displayed_time := "Tempo · %02d:%02d" % [seconds / 60, seconds % 60]
-	check(Game.treasure_progress() == "8/9" and hud.treasure_label.text == "Tesouros · 8/9",
+	check(Game.treasure_progress() == "8/9" and hud.status_view.treasure_label.text == "Tesouros · 8/9",
 		"HUD conta oito dos nove tesouros únicos da fase")
-	check("Tesouros · 8/9" in hud.result.text and "Estrelas · ★★☆" in hud.result.text,
+	check("Tesouros · 8/9" in hud.pause_menu.result.text and "Estrelas · ★★☆" in hud.pause_menu.result.text,
 		"resultado mostra tesouros e uma estrela por terço coletado")
 	check(Game.goal_bonus == 0, "meta ao nível do chão conclui sem bônus de altura")
-	check("Cenouras 0/3" in hud.result.text, "resultado mostra o progresso de cenouras")
-	check(hud.result.is_visible_in_tree() and displayed_time in hud.result.text
-		and ("Moedas · %d" % Game.counts[1]) in hud.result.text, "resultado exibe tempo e moedas da partida")
+	check("Cenouras 0/3" in hud.pause_menu.result.text, "resultado mostra o progresso de cenouras")
+	check(hud.pause_menu.result.is_visible_in_tree() and displayed_time in hud.pause_menu.result.text
+		and ("Moedas · %d" % Game.counts[1]) in hud.pause_menu.result.text, "resultado exibe tempo e moedas da partida")
 	var previous_split := 0.0
 	for split_name in [&"BridgeCheckpoint", &"MeadowCheckpoint", &"WindCheckpoint",
 			&"CascadeCheckpoint", &"CorridorCheckpoint", &"TrailCheckpoint", &"Conclusão"]:
@@ -397,7 +399,7 @@ func test_optional_feather() -> void:
 		await frames(12)
 	check(player.wind_feather_time > 0.0, "caixa opcional entrega a Pluma de Vento")
 	var hud := world.get_node("CanvasLayer")
-	check(hud.feather_icon.is_visible_in_tree() and hud.feather_timer.text.ends_with(" s"),
+	check(hud.status_view.feather_icon.is_visible_in_tree() and hud.status_view.feather_timer.text.ends_with(" s"),
 		"HUD exibe o ícone e o tempo restante da Pluma")
 
 func test_cascade_glide_route() -> void:
@@ -455,7 +457,7 @@ func test_level_carrots() -> void:
 	check(Powers.has(&"salto_dourado") and Powers.carrot_progress() == "3/3",
 		"rota alta do Corredor concede Salto Dourado e completa 3/3")
 	var hud := world.get_node("CanvasLayer")
-	check(hud.power_icons.get_child_count() == 3 and "Salto Dourado" in hud.power_menu.text,
+	check(hud.status_view.power_icons.get_child_count() == 3 and "Salto Dourado" in hud.pause_menu.power_menu.text,
 		"HUD e pausa exibem os poderes conquistados")
 	player.position.y = -9.0
 	await frames(42)
@@ -479,7 +481,7 @@ func check_powered_crossing(label: String, start: Vector3, exit_x: float) -> voi
 	var used_glide := false
 	for frame in 360:
 		peak_x = maxf(peak_x, player.position.x)
-		used_golden = used_golden or player.air_move == &"GoldenJump"
+		used_golden = used_golden or player.air_move == AirMotion.Move.GOLDEN_JUMP
 		used_glide = used_glide or player.gliding
 		if player.is_on_floor() or player.recovery > 0.0:
 			break
@@ -559,7 +561,7 @@ func check_touch_grips() -> void:
 	send_touch(4, right, true)
 	send_touch(5, jump_button, true)
 	await frames(2)
-	check(player.pole == null and player.air_move == &"PoleJump" and player.velocity.x > 0.0,
+	check(player.pole == null and player.air_move == AirMotion.Move.POLE_JUMP and player.velocity.x > 0.0,
 		"Pulo de toque solta o cipó na direção escolhida")
 	send_touch(5, jump_button, false)
 	for frame in 60:

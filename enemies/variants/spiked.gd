@@ -1,7 +1,9 @@
 extends "res://enemies/mushroom/patrol.gd"
 
+const AirMotion = preload("res://player/states/air_motion.gd")
+
 func contact_player(body: CharacterBody3D) -> void:
-	if body.is_striking() and body.air_move == &"GroundPound":
+	if body.is_striking() and body.air_move == AirMotion.Move.GROUND_POUND:
 		defeat(body, false)
 	else:
 		prepare_attack(body)

@@ -1,5 +1,7 @@
 extends Node3D
 
+const AirMotion = preload("res://player/states/air_motion.gd")
+
 @onready var player: CharacterBody3D = $Player
 var failures := 0
 var impacts := 0
@@ -63,7 +65,7 @@ func check_roll() -> void:
 	Input.action_release("left")
 	await jump()
 	check(not player.is_rolling() and not player.crouched and player.velocity.y > 0.0
-		and not player.roll_audio.playing and player.air_move == &"Rollout",
+		and not player.roll_audio.playing and player.air_move == AirMotion.Move.ROLLOUT,
 		"pulo sai do rolo em cambalhota e encerra seu áudio")
 
 	await reset_at(Vector3(38.5, 0, 0))
@@ -155,7 +157,7 @@ func check_single_jump_gap() -> void:
 	while player.position.x < -13.15 and player.is_on_floor():
 		await frames(1)
 	await jump()
-	var single_jump: bool = player.air_move == &"Jump"
+	var single_jump: bool = player.air_move == AirMotion.Move.JUMP
 	await frames(2)
 	check(await wait_for_ground() and single_jump and player.position.x > -10.59
 		and absf(player.position.y - 3.62) < .05, "salto simples cruza vão de 2,41 com desnível de 0,62")
@@ -171,7 +173,7 @@ func check_crate_landings() -> void:
 		var paused_for_impact := false
 		for frame in 60:
 			await frames(1)
-			bounced = bounced or player.air_move == &"Bounce"
+			bounced = bounced or player.air_move == AirMotion.Move.BOUNCE
 			paused_for_impact = paused_for_impact or Game.is_hit_stopped()
 		if absf(offset) < .9:
 			check(not is_instance_valid(crate) and bounced and not paused_for_impact,
@@ -203,7 +205,7 @@ func check_crate_landings() -> void:
 	add_child(low_crate)
 	low_crate.position = Vector3(-30, 0, 0)
 	await reset_at(low_crate.position + Vector3(.4, .825, 0))
-	check(player.air_move == &"Bounce", "pouso suave no topo quebra a caixa e quica")
+	check(player.air_move == AirMotion.Move.BOUNCE, "pouso suave no topo quebra a caixa e quica")
 	await frames(16)
 	check(not is_instance_valid(low_crate), "caixa quebrada no pouso suave libera a passagem")
 
@@ -248,7 +250,7 @@ func _ready() -> void:
 	await frames(3)
 	var second_takeoff: Vector3 = player.position
 	await jump()
-	check(player.air_move == &"DoubleJump" and player.velocity.y > first_impulse,
+	check(player.air_move == AirMotion.Move.DOUBLE_JUMP and player.velocity.y > first_impulse,
 		"segundo impulso no ar é mais forte")
 	var visual := player.get_node("Visual")
 	var stays_straight := true
@@ -264,9 +266,9 @@ func _ready() -> void:
 	await reset_at(Vector3(-25, 0, 0))
 	Input.action_press("right")
 	await frames(28)
-	for expected in [&"Jump", &"ChainJump", &"TripleJump"]:
+	for expected in [AirMotion.Move.JUMP, AirMotion.Move.CHAIN_JUMP, AirMotion.Move.TRIPLE_JUMP]:
 		await jump()
-		check(player.air_move == expected, String(expected))
+		check(player.air_move == expected, String(AirMotion.POSES[expected]))
 		await frames(10)
 		Input.action_release("jump")
 		check(await wait_for_ground(), "pouso do salto encadeado")
@@ -275,7 +277,7 @@ func _ready() -> void:
 	Input.action_press("crouch")
 	await frames(2)
 	await jump()
-	check(player.air_move == &"Backflip" and player.velocity.y > 9 and player.velocity.x < 0, "mortal para trás")
+	check(player.air_move == AirMotion.Move.BACKFLIP and player.velocity.y > 9 and player.velocity.x < 0, "mortal para trás")
 
 	await reset_at(Vector3.ZERO)
 	Input.action_press("right")
@@ -283,7 +285,7 @@ func _ready() -> void:
 	Input.action_press("crouch")
 	await frames(2)
 	await jump()
-	check(player.air_move == &"LongJump" and player.velocity.x > 8, "salto longo")
+	check(player.air_move == AirMotion.Move.LONG_JUMP and player.velocity.x > 8, "salto longo")
 
 	await reset_at(Vector3.ZERO)
 	Input.action_press("right")
@@ -292,7 +294,7 @@ func _ready() -> void:
 	Input.action_press("left")
 	await frames(2)
 	await jump()
-	check(player.air_move == &"SideFlip" and player.velocity.x < 0, "mortal lateral")
+	check(player.air_move == AirMotion.Move.SIDE_FLIP and player.velocity.x < 0, "mortal lateral")
 
 	await reset_at(Vector3(38.9, 2.4, 0))
 	player.velocity.x = player.run_speed
@@ -302,12 +304,12 @@ func _ready() -> void:
 			break
 		await frames(1)
 	await jump()
-	check(player.air_move == &"WallKick" and player.velocity.x < 0, "salto de parede")
+	check(player.air_move == AirMotion.Move.WALL_KICK and player.velocity.x < 0, "salto de parede")
 
 	await reset_at(Vector3(0, 2.2, 0))
 	Input.action_press("crouch")
 	await frames(2)
-	check(player.air_move == &"PoundWindup", "preparação do impacto vertical")
+	check(player.air_move == AirMotion.Move.POUND_WINDUP, "preparação do impacto vertical")
 	check(await wait_for_ground(), "pouso após impacto vertical")
 	check(impacts == 1 and Game.is_hit_stopped(), "impacto vertical emitido uma vez e pausa a física")
 	check(player.impact_ring.ring.visible and player.impact_ring.chips.emitting,
@@ -320,7 +322,7 @@ func _ready() -> void:
 	for direction in [1.0, -1.0]:
 		await reset_at(Vector3(floating_platform.position.x - 1.65 * direction, .85, 0))
 		player.velocity = Vector3(9.6 * direction, 6.5, 0)
-		player.air_move = &"Jump"
+		player.air_move = AirMotion.Move.JUMP
 		player.jumps = 1
 		var action := "right" if direction > 0.0 else "left"
 		Input.action_press(action)
@@ -331,9 +333,9 @@ func _ready() -> void:
 			if not hit_side and player.is_on_wall():
 				hit_side = true
 				await jump()
-				check(player.air_move == &"DoubleJump" and player.velocity.x * direction >= 0.0,
+				check(player.air_move == AirMotion.Move.DOUBLE_JUMP and player.velocity.x * direction >= 0.0,
 					"segundo pulo na quina segue para %s" % action)
-			maintained_direction = maintained_direction and player.velocity.x * direction >= -.01 and player.air_move != &"Bonk"
+			maintained_direction = maintained_direction and player.velocity.x * direction >= -.01 and player.air_move != AirMotion.Move.BONK
 		check(hit_side and maintained_direction and (player.position.x - floating_platform.position.x) * direction > 0,
 			"salto rápido bate na quina e segue para %s ao passar acima dela" % action)
 	floating_platform.queue_free()
@@ -405,10 +407,10 @@ func _ready() -> void:
 
 	await reset_at(Vector3(-5.95, 1.3, 0))
 	for index in 45:
-		if player.air_move == &"Bounce":
+		if player.air_move == AirMotion.Move.BOUNCE:
 			break
 		await frames(1)
-	check(player.air_move == &"Bounce" and player.velocity.y > 8, "trampolim dispara no contato descendente")
+	check(player.air_move == AirMotion.Move.BOUNCE and player.velocity.y > 8, "trampolim dispara no contato descendente")
 
 	await reset_at(Vector3(-4.95, 0.0, 0))
 	Input.action_press("climb")
@@ -418,7 +420,7 @@ func _ready() -> void:
 	var resting_position := falling.position
 	Input.action_press("left")
 	await jump()
-	check(player.air_move == &"PoleJump" and player.pole == null, "salto de saída do poste")
+	check(player.air_move == AirMotion.Move.POLE_JUMP and player.pole == null, "salto de saída do poste")
 	await frames(6)
 	Input.action_release("left")
 	Input.action_release("climb")

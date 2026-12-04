@@ -1,5 +1,7 @@
 extends "res://enemies/mushroom/patrol.gd"
 
+const AirMotion = preload("res://player/states/air_motion.gd")
+
 signal health_changed(current: int)
 
 enum Action { WINDUP, ATTACK, RECOVER }
@@ -221,7 +223,7 @@ func contact_player(body: CharacterBody3D) -> void:
 	var stomp: bool = not body.is_rolling() and is_stomp(body)
 	if stomp_after_charge and not charge_recovery:
 		stomp = false
-	var pound: bool = body.air_move == &"GroundPound" and body.velocity.y < 0.0
+	var pound: bool = body.air_move == AirMotion.Move.GROUND_POUND and body.velocity.y < 0.0
 	if body.is_rolling() or not (stomp or pound):
 		if action == Action.ATTACK:
 			body.hurt(global_position.x)
