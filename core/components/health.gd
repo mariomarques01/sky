@@ -1,4 +1,6 @@
 extends Node
+
+const DAMAGE_CONSUMES_POWER := false
 @export var immunity := 1.25
 var shield := 0.0
 var crystal_guard := false
@@ -12,8 +14,9 @@ func hit() -> bool:
 		crystal_guard = false
 		Audio.play(&"crystal_shell")
 		return false
-	Game.health -= 1
-	Game.changed.emit()
+	if not (DAMAGE_CONSUMES_POWER and Powers.lose_latest()):
+		Game.health -= 1
+		Game.changed.emit()
 	Audio.play(&"hurt")
 	return true
 func restore() -> void:

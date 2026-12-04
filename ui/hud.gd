@@ -7,8 +7,15 @@ const GARDEN_HINTS := [
 	[&"run", -4.0, -1.2, ["Direcional à direita para correr", "D ou seta direita para correr", "Analógico à direita para correr"]],
 	[&"double", -.4, 4.2, ["Toque Pulo duas vezes", "Espaço ou W duas vezes", "Botão inferior duas vezes"]],
 	[&"stomp", 9.6, 13.5, ["Toque Pulo e caia sobre o slime", "Espaço ou W e caia sobre o slime", "Botão inferior e caia sobre o slime"]],
-	[&"roll", -10.2, -7.0, ["Toque Rolo para passar sob o teto", "X para rolar sob o teto", "Botão esquerdo para rolar sob o teto"]],
 ]
+const CONTEXT_HINTS := {
+	&"roll": ["Toque Rolo para atacar", "Aperte X para rolar", "Botão esquerdo para rolar"],
+	&"wall": ["Toque Pulo junto à parede", "Espaço ou W junto à parede", "Botão inferior junto à parede"],
+	&"ledge": ["Toque Pulo para subir da borda", "Espaço ou W para subir da borda", "Botão inferior para subir da borda"],
+	&"vine": ["Direcional para cima para agarrar o cipó", "Seta para cima para agarrar o cipó", "Direcional para cima para agarrar o cipó"],
+	&"pound": ["Direcional para baixo no ar para impacto vertical", "S ou seta para baixo no ar para impacto vertical", "Direcional para baixo no ar para impacto vertical"],
+	&"glide": ["Segure Pulo ao cair para planar", "Segure Espaço ou W ao cair para planar", "Segure o botão inferior ao cair para planar"],
+}
 var safe := Control.new()
 var web_resize_callback: JavaScriptObject
 var web_safe_area_observer: JavaScriptObject
@@ -129,6 +136,7 @@ func _ready() -> void:
 	power_icons.position = Vector2(470, 184)
 	power_icons.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	Powers.granted.connect(refresh_powers)
+	Powers.revoked.connect(show_power_loss)
 	Powers.reset.connect(refresh_powers)
 	Powers.carrot_eaten.connect(show_power_notice)
 	for x in [241, 387, 527]:
@@ -401,7 +409,7 @@ func apply_touch_settings() -> void:
 
 func _process(_delta: float) -> void:
 	if is_instance_valid(player):
-		show_garden_hint()
+		show_context_hints()
 	var feather_seconds := ceili(player.wind_feather_time)
 	feather_icon.visible = feather_seconds > 0
 	feather_timer.visible = feather_icon.visible
@@ -497,23 +505,60 @@ func show_checkpoint() -> void:
 			message = "Checkpoint · %s s %s" % [seconds, "à frente" if delta < 0 else "atrás"]
 	show_notice(message, 2.0)
 
-func show_garden_hint() -> void:
-	if Game.level.save_section != "Jardins" or Game.complete or modal.visible or (notice.visible and hint_commands.is_empty()):
+func show_context_hints() -> void:
+	if Game.complete or modal.visible:
 		return
+	var garden := Game.level.save_section == "Jardins"
 	var x := player.position.x
-	for hint: Array in GARDEN_HINTS:
-		if x >= hint[1] and x <= hint[2]:
-			context_hint(hint[0], hint[3])
+	if garden and x >= -10.2 and x <= -7.0 and (not notice.visible or not hint_commands.is_empty()):
+		if context_hint(&"roll"):
 			return
-	var crate := get_parent().get_node_or_null("MovementObjects/Crate") as Node3D
-	if crate and player.global_position.distance_to(crate.global_position) <= 1.55:
-		context_hint(&"pound", ["Direcional para baixo no ar", "S ou seta para baixo no ar", "Direcional para baixo no ar"])
+	if notice.visible:
+		return
+	if is_instance_valid(player.ledge) and context_hint(&"ledge"):
+		return
+	if player.wall_time > 0.0 and context_hint(&"wall"):
+		return
+	if not player.is_on_floor() and player.velocity.y < 0 and Powers.has(&"orelhas") and context_hint(&"glide"):
+		return
+	if player.air_move in [&"PoundWindup", &"GroundPound"] and context_hint(&"pound"):
+		return
+	if not hint_seen(&"pound") and near_hint_target(&"slam_target", 1.7) and context_hint(&"pound"):
+		return
+	if not hint_seen(&"vine") and near_hint_target(&"swing_vine", 2.0) and context_hint(&"vine"):
+		return
+	if not hint_seen(&"roll") and (player.is_rolling() or near_hint_target(&"crawler", 2.1)) and context_hint(&"roll"):
+		return
+	if garden:
+		for hint: Array in GARDEN_HINTS:
+			if x >= hint[1] and x <= hint[2] and context_hint(hint[0], hint[3]):
+				return
 
-func context_hint(id: StringName, commands: Array) -> void:
-	if Save.claim("DicasJardins", String(id)):
-		Save.schedule_flush()
-		show_notice(commands[input_kind], 2.6)
-		hint_commands = commands
+func near_hint_target(group: StringName, distance: float) -> bool:
+	for target: Node3D in get_tree().get_nodes_in_group(group):
+		if player.global_position.distance_squared_to(target.global_position) <= distance * distance:
+			return true
+	return false
+
+func hint_section() -> String:
+	return "Dicas" + Game.level.save_section
+
+func hint_seen(id: StringName) -> bool:
+	return bool(Save.data.get_value(hint_section(), String(id), false))
+
+func context_hint(id: StringName, commands: Array = []) -> bool:
+	if not Save.claim(hint_section(), String(id)):
+		return false
+	if commands.is_empty():
+		commands = CONTEXT_HINTS[id]
+	Save.schedule_flush()
+	show_notice(commands[input_kind], 2.6)
+	hint_commands = commands
+	return true
+
+func show_power_loss(power: StringName) -> void:
+	refresh_powers()
+	show_notice("Poder perdido · " + str(Powers.DETAILS[power][0]), 2.0)
 
 func show_notice(message: String, seconds: float) -> void:
 	hint_commands = []

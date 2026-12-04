@@ -10,7 +10,9 @@ const REWARD := preload("res://collectibles/Aether.tscn")
 const CameraRig = preload("res://camera/rig.gd")
 const MUSIC_FADE := .5
 const HIT_STOP := .05
-const WINDUP_TIME := .5
+const JUMP_WINDUP := .52
+const CHARGE_WINDUP := .55
+const WAVE_WINDUP := .57
 const JUMP_TIME := .66
 const CHARGE_TIME := .55
 const RECOVERY_TIME := .4
@@ -29,6 +31,7 @@ var cooldown := 0.0
 var active := false
 var action := Action.WINDUP
 var action_time := 0.0
+var alternate_attack := false
 var attack_start_x := 0.0
 var attack_end_x := 0.0
 var camera: CameraRig
@@ -102,13 +105,18 @@ func animate_motion(dt: float) -> void:
 	if active:
 		match action:
 			Action.WINDUP:
-				squash = .24 * clampf(action_time / WINDUP_TIME, 0.0, 1.0)
-				tilt = .13 * signf(target.global_position.x - global_position.x)
+				squash = .24 * clampf(action_time / _windup_duration(), 0.0, 1.0)
+				if health == 1:
+					squash *= 1.45
+				elif _jump_phase():
+					tilt = -.16 * signf(target.global_position.x - global_position.x)
+				else:
+					tilt = .23 * signf(target.global_position.x - global_position.x)
 			Action.ATTACK:
 				if health == 1:
 					squash = .23 * exp(-action_time * 9.0)
 				elif _jump_phase():
-					squash = -.18 * sin(PI * clampf(action_time / JUMP_TIME, 0.0, 1.0))
+					squash = -.18 * sin(PI * clampf(action_time / _attack_duration(), 0.0, 1.0))
 				else:
 					squash = -.11
 					tilt = -.23 * signf(attack_end_x - attack_start_x)
@@ -123,19 +131,17 @@ func _advance_attack(dt: float) -> void:
 	action_time += dt
 	match action:
 		Action.WINDUP:
-			if action_time >= WINDUP_TIME - .0001:
+			if action_time >= _windup_duration() - .0001:
 				_start_attack()
-			else:
-				_set_flash(fmod(action_time, .16) < .08)
 		Action.ATTACK:
-			var duration := WAVE_TIME if health == 1 else (JUMP_TIME if _jump_phase() else CHARGE_TIME)
+			var duration := _attack_duration()
 			var progress := clampf(action_time / duration, 0.0, 1.0)
 			if health == 1:
 				_update_waves()
 			else:
 				position.x = lerpf(attack_start_x, attack_end_x, progress)
 				if _jump_phase():
-					position.y = origin.y + 7.2 * progress * (1.0 - progress)
+					position.y = origin.y + (6.4 if alternate_attack else 7.2) * progress * (1.0 - progress)
 			if action_time >= duration:
 				waves.hide()
 				action = Action.RECOVER
@@ -146,7 +152,18 @@ func _advance_attack(dt: float) -> void:
 					_set_flash(true)
 		Action.RECOVER:
 			if action_time >= (1.25 if charge_recovery else RECOVERY_TIME):
+				alternate_attack = not alternate_attack
 				_start_windup()
+
+func _windup_duration() -> float:
+	return WAVE_WINDUP if health == 1 else (JUMP_WINDUP if _jump_phase() else CHARGE_WINDUP)
+
+func _attack_duration() -> float:
+	if health == 1:
+		return WAVE_TIME
+	if _jump_phase():
+		return JUMP_TIME * (.92 if alternate_attack else 1.0)
+	return CHARGE_TIME * (1.12 if alternate_attack else 1.0)
 
 func _start_windup() -> void:
 	charge_recovery = false
@@ -171,7 +188,7 @@ func _start_attack() -> void:
 		return
 	var toward := clampf((get_parent() as Node3D).to_local(target.global_position).x, origin.x - ARENA_RADIUS, origin.x + ARENA_RADIUS)
 	if _jump_phase():
-		attack_end_x = move_toward(position.x, toward, 2.8)
+		attack_end_x = move_toward(position.x, toward, 2.4 if alternate_attack else 2.8)
 	else:
 		attack_end_x = origin.x + ARENA_RADIUS * (1.0 if toward >= position.x else -1.0)
 		if is_equal_approx(attack_end_x, attack_start_x):
@@ -181,7 +198,7 @@ func _jump_phase() -> bool:
 	return health == (2 if reverse_opening else MAX_HEALTH)
 
 func _update_waves() -> void:
-	var distance := action_time * WAVE_SPEED
+	var distance := action_time * WAVE_SPEED * (.87 if alternate_attack else 1.0)
 	right_wave.position = Vector3(distance, .17, 0)
 	left_wave.position = Vector3(-distance, .17, 0)
 	if wave_hit or not is_instance_valid(target) or target.recovery > 0.0:
@@ -213,6 +230,7 @@ func contact_player(body: CharacterBody3D) -> void:
 		return
 	Game.hit_stop(HIT_STOP)
 	health -= 1
+	alternate_attack = false
 	health_changed.emit(health)
 	if health == 0:
 		waves.hide()
@@ -236,6 +254,7 @@ func _on_player_state(state: StringName) -> void:
 	active = false
 	charge_recovery = false
 	health = MAX_HEALTH
+	alternate_attack = false
 	cooldown = 0.0
 	clock = 0.0
 	action = Action.WINDUP

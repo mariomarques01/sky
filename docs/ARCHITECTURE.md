@@ -41,7 +41,7 @@ um clipe de outra biblioteca, selecione-o no campo **Animation** do nó da árvo
 | `Jump` | 0,25 s | Uma vez, mantém a última pose |
 | `Fall` | 0,60 s | Loop |
 | `Land` | 0,08 s | Uma vez |
-| `Roll` | 1,8 s por padrão | Pose dedicada e cambalhota procedural |
+| `Roll` | 1,95 s por padrão | Pose dedicada e cambalhota procedural |
 | `Hurt` | 0,23 s | Uma vez |
 | `Death` | 0,35 s | Uma vez |
 
@@ -81,7 +81,7 @@ só quando o jogador aterrissa com impacto vertical no raio de 1,45. Outros
 alvos do grupo preservam a chamada `take_movement_hit`. O barril usa um
 RigidBody3D restrito ao plano e uma Area3D para distinguir o rolo do contato que causa dano.
 
-O Guardião alterna saltos, investidas e ondas de chão conforme perde seus três pontos de vida. No Ocaso, as duas primeiras fases se invertem. Cada ataque começa com 0,5 s de clarão e som. Pisão e impacto vertical causam dano. O contato durante o ataque machuca o jogador mesmo durante o rolo. Após um acerto, o Guardião fica invulnerável por 0,85 s. O HUD recebe `health_changed` e exibe a barra durante a luta. A câmera enquadra a arena e aproxima o Guardião na derrota.
+O Guardião alterna saltos, investidas e ondas de chão conforme perde seus três pontos de vida. No Ocaso, as duas primeiras fases se invertem. Cada ataque começa com um aviso sonoro, uma cor contínua e uma pose própria. As repetições alternam o alcance do salto, a duração da investida ou a velocidade das ondas. Pisão e impacto vertical causam dano. O contato durante o ataque machuca o jogador mesmo durante o rolo. Após um acerto, o Guardião fica invulnerável por 0,85 s. O HUD recebe `health_changed` e exibe a barra durante a luta. A câmera enquadra a arena e aproxima o Guardião na derrota.
 
 A morte do jogador restaura vida, posição, ataque e materiais do Guardião
 no mesmo nó. Ela também libera câmera, HUD e música para o retorno ao
@@ -125,4 +125,4 @@ com pessoas.
 
 `LevelDefinition` define a cena seguinte, o ponto inicial, o limite de queda e as seções de progresso. `Scenes.advance` abre a cena vinculada ao concluir a ilha. O mapa consulta a conclusão da ilha anterior antes de permitir a viagem. O save conserva o histórico de cenouras e as estrelas por ilha. Recolher novamente uma cenoura em outra partida libera seu poder para a nova tentativa.
 
-O HUD detecta o primeiro rastejante visível e a proximidade das primeiras oportunidades de salto de parede e impacto vertical. Cada dica é registrada na seção `dicas` quando exibida. A seção opcional `RollPractice` fica à esquerda da área inicial dos Jardins e compartilha as regras de rolo do Ocaso.
+O HUD verifica o contexto de cada movimento e registra a primeira exibição nas seções `DicasJardins` e `DicasOcaso`. O texto acompanha o esquema de entrada ativo. A seção opcional `RollPractice` fica à esquerda da área inicial dos Jardins e compartilha as regras de rolo do Ocaso.

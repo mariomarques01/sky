@@ -1,6 +1,7 @@
 extends Node
 
 signal granted(power: StringName)
+signal revoked(power: StringName)
 signal carrot_eaten(power: StringName)
 
 signal reset
@@ -47,6 +48,15 @@ func grant(power: StringName) -> void:
 		return
 	unlocked[power] = true
 	granted.emit(power)
+
+func lose_latest() -> bool:
+	if unlocked.is_empty():
+		return false
+	# Dictionary iteration keeps the order in which powers were granted.
+	var power: StringName = unlocked.keys().back()
+	unlocked.erase(power)
+	revoked.emit(power)
+	return true
 
 func store(power: StringName) -> bool:
 	if reserved_power != &"" or has(power) or not DETAILS.has(power):

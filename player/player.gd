@@ -42,9 +42,9 @@ var coyote := 0.0
 var buffered := 0.0
 var jump_during_hit_stop := false
 var jumps := 0
-@export_range(1.5, 2.5, .05) var roll_duration := 1.8
+@export_range(1.5, 2.5, .05) var roll_duration := 1.95
 @export var roll_speed := 5.6
-@export var roll_recharge := .35
+@export var roll_recharge := .45
 var roll_remaining := 0.0
 var roll_cooldown := 0.0
 @onready var roll_streaks: CPUParticles3D = $RollStreaks
@@ -142,6 +142,7 @@ func _ready() -> void:
 	standing_capsule = capsule.duplicate() as CapsuleShape3D
 	magnet.monitoring = Powers.has(&"ima_cristal")
 	Powers.granted.connect(enable_magnet)
+	Powers.revoked.connect(disable_magnet)
 	Powers.reset.connect(reset_powers)
 	capsule_query.shape = standing_capsule
 	capsule_query.exclude = [get_rid()]
@@ -308,6 +309,10 @@ func reset_powers() -> void:
 func enable_magnet(power: StringName) -> void:
 	if power == &"ima_cristal":
 		magnet.set_deferred("monitoring", true)
+
+func disable_magnet(power: StringName) -> void:
+	if power == &"ima_cristal":
+		reset_powers()
 
 func is_rolling() -> bool:
 	return roll_remaining > 0.0

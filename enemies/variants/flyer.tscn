@@ -4,7 +4,7 @@
 [ext_resource type="PackedScene" path="res://enemies/variants/FlyingSlime.glb" id="Slime"]
 [node name="Flyer" instance=ExtResource("base")]
 script = ExtResource("script")
-roll_vulnerable = false
+roll_vulnerable = true
 spore_tint = Color(0.53, 0.91, 1, 1)
 blink_eye = Vector4(0.157, 0.018, 0.106, 0.111)
 [node name="Slime" parent="Visual" index="0" instance=ExtResource("Slime")]

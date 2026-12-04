@@ -124,5 +124,16 @@ func _ready() -> void:
 	check(Powers.use_reserve() == &"orelhas" and Powers.has(&"orelhas") and Powers.reserved_power == &"",
 		"usar a reserva concede o poder e libera o slot")
 
+	Powers.grant(&"ima_cristal")
+	Powers.store(&"salto_dourado")
+	player.health.shield = 0.0
+	player.health.hit()
+	check(Game.health == 2 and Powers.has(&"ima_cristal"), "configuração padrão perde coração e mantém poderes")
+	check(Powers.lose_latest() and not Powers.has(&"ima_cristal") and Powers.has(&"orelhas"),
+		"perde o último poder ativo, preservando o primeiro")
+	await frames(2)
+	check(not player.magnet.monitoring and Powers.reserved_power == &"salto_dourado",
+		"perder o ímã desliga a atração e conserva a reserva")
+
 	Audio.stop_all()
 	get_tree().quit(failures)
