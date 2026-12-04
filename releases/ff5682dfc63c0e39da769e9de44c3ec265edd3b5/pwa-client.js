@@ -21,8 +21,6 @@
     const workerUrl = new URL("../../service-worker.js", document.baseURI);
     window.addEventListener("skybound-started", () => {
         serviceWorker.register(workerUrl, { updateViaCache: "none" }).then((registration) => {
-            requestVersion();
-
             function checkForUpdate() {
                 if (navigator.onLine) registration.update().catch(() => {});
             }
