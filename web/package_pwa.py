@@ -50,6 +50,7 @@ def package(output: Path, version: str) -> None:
         <style>
             html, body {{ position: fixed; inset: 0; width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none; }}
             #canvas {{ position: fixed; inset: 0; width: 100%; height: 100%; height: 100dvh; }}
+            #canvas.skybound-rotated {{ transform-origin: top left; transform: translateX(100vw) rotate(90deg); }}
             #skybound-safe-area {{
                 position: fixed;
                 inset: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
@@ -88,6 +89,7 @@ def package(output: Path, version: str) -> None:
         "scope": "./",
         "display": "standalone",
         "display_override": ["fullscreen", "standalone"],
+        "orientation": "landscape",
         "background_color": "#142536",
         "theme_color": "#142536",
         "icons": [

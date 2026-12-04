@@ -1,3 +1,54 @@
+function setupMobileLandscape(canvas) {
+    function resize() {
+        const { innerWidth, innerHeight, devicePixelRatio } = window;
+        const rotated = innerHeight > innerWidth;
+        const width = rotated ? innerHeight : innerWidth;
+        const height = rotated ? innerWidth : innerHeight;
+        canvas.classList.toggle("skybound-rotated", rotated);
+        canvas.style.width = `${width}px`;
+        canvas.style.height = `${height}px`;
+
+        const pixelWidth = Math.floor(width * devicePixelRatio);
+        const pixelHeight = Math.floor(height * devicePixelRatio);
+        if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
+        if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
+    }
+
+    function mapInput(event) {
+        if (!canvas.classList.contains("skybound-rotated")) return;
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const scaleX = rect.width / rect.height;
+        const scaleY = rect.height / rect.width;
+
+        // Godot normalizes input against the canvas's axis-aligned bounds.
+        // Undo the rotation in that coordinate space before its listeners run.
+        const points = event.changedTouches ?? [event];
+        for (let i = 0; i < points.length; i++) {
+            const point = points[i];
+            Object.defineProperties(point, {
+                clientX: { configurable: true, value: rect.left + (point.clientY - rect.top) * scaleX },
+                clientY: { configurable: true, value: rect.top + (rect.right - point.clientX) * scaleY },
+            });
+        }
+        if (event.type === "pointermove") {
+            Object.defineProperties(event, {
+                movementX: { configurable: true, value: event.movementY * scaleX },
+                movementY: { configurable: true, value: -event.movementX * scaleY },
+            });
+        }
+    }
+
+    for (const type of ["touchstart", "touchmove", "touchend", "touchcancel", "mousedown"]) {
+        canvas.addEventListener(type, mapInput, { capture: true, passive: true });
+    }
+    for (const type of ["pointermove", "mouseup"]) {
+        window.addEventListener(type, mapInput, { capture: true, passive: true });
+    }
+    window.addEventListener("resize", resize);
+    resize();
+}
+
 async function startSkybound(engine, config, progress) {
     if (typeof DecompressionStream !== "function") {
         throw new Error("Atualize o navegador para abrir esta versão do Skybound.");
@@ -22,6 +73,11 @@ async function startSkybound(engine, config, progress) {
         await engine.preloadFile(await new Response(stream).arrayBuffer(), pack);
     })();
     await Promise.all([init, preload]);
-    await engine.start({ ...progress, args: ["--main-pack", pack, ...config.args] });
+    const options = { ...progress, args: ["--main-pack", pack, ...config.args] };
+    if (window.matchMedia("(pointer: coarse)").matches) {
+        setupMobileLandscape(document.getElementById("canvas"));
+        options.canvasResizePolicy = 0;
+    }
+    await engine.start(options);
     window.dispatchEvent(new Event("skybound-started"));
 }
