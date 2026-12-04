@@ -84,6 +84,20 @@ func _ready() -> void:
 	player.velocity.y = -4
 	flyer.contact_player(player)
 	check(flyer.defeated and player.velocity.y > 0, "stomp no voador dá quique")
+	var low_flyer := preload("res://enemies/variants/flyer.tscn").instantiate() as Area3D
+	low_flyer.position = Vector3(-30, 0, 0)
+	arena.add_child(low_flyer)
+	player.position = low_flyer.position
+	player.start_roll()
+	for frame in 4:
+		await frames(1)
+		if low_flyer.defeated:
+			break
+	check(low_flyer.defeated and player.is_rolling() and not low_flyer.is_in_group("crawler"),
+		"rolo derrota o voador baixo sem trocar o modelo")
+	Game.cancel_hit_stop()
+	player.reset_moves()
+
 	player.stun = 0
 	player.position = $Arena/Cannon.position
 	await frames(5)
@@ -232,8 +246,9 @@ func check_boss(phase_loop: AudioStreamWAV) -> void:
 		if boss.action == boss.Action.WINDUP:
 			break
 		await frames(1)
-	check(boss.action == boss.Action.WINDUP and boss.flashing and boss.position.y == boss.origin.y,
-		"cada investida começa com uma nova antecipação")
+	check(boss.action == boss.Action.WINDUP and boss.flashing and boss.position.y == boss.origin.y
+		and boss.alternate_attack and boss._attack_duration() > boss.CHARGE_TIME,
+		"investida alterna o ritmo e começa com uma nova antecipação")
 	player.position = boss.position
 	player.velocity = Vector3.ZERO
 	player.health.shield = 0.0

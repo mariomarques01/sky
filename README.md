@@ -66,6 +66,14 @@ moedas. Os tesouros persistentes rendem uma estrela por terço encontrado.
 O menu de pausa permite reduzir o tremor da câmera. Os passos de grama, pedra
 e madeira usam sons procedurais temporários gerados por `procedural/bake_audio.py`.
 
+## Dicas e regras de combate
+
+As dicas contextuais de rolo, parede, borda, cipó, impacto vertical e planeio aparecem na primeira oportunidade de cada ilha. O texto acompanha o uso de toque, teclado ou controle.
+
+O rolo dura 1,95 s e recarrega em 0,45 s. Rastejantes e voadores ao alcance podem ser derrotados com rolo ou pisão. Espinhos e Cascos de Pedra exigem impacto vertical. O Guardião mantém três pontos de vida, com cores e poses de antecipação próprias para salto, investida e ondas.
+
+Para ativar a regra opcional de dano, defina `DAMAGE_CONSUMES_POWER = true` em `core/components/health.gd`. A Casca de Cristal absorve o golpe primeiro. Depois, o dano remove o poder ativo adquirido mais recentemente antes de descontar um coração. A cenoura na reserva fica guardada.
+
 ## Sons de pulo e coleta
 
 O pulo comum e os cristais têm três variações cada, e as moedas têm duas. O jogo sorteia as variações sem repetir a última. Moedas e cristais têm sequências independentes. Coletas do mesmo tipo em até 650 ms sobem pelos semitons 0, 2, 4, 7, 9 e 12 e mantêm o último tom até a sequência acabar. Os três efeitos usam o canal seco, e o pulo comum toca a −8 dB.

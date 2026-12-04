@@ -69,6 +69,7 @@ func run() -> void:
 	await tree.scene_changed
 
 	world = tree.current_scene
+	hud = world.get_node("CanvasLayer")
 	player = world.get_node("Player") as CharacterBody3D
 	check(Game.level.save_section == "Ocaso" and Game.treasure_progress() == "0/3",
 		"Próxima fase abre uma nova ilha com seção e tesouros próprios")
@@ -91,6 +92,16 @@ func run() -> void:
 			break
 		await frames(1)
 	check(player.wall_time > 0.0, "parede oferece janela de salto ao encostar no ar")
+	hud.notice.hide()
+	hud.show_context_hints()
+	check(Save.data.get_value("DicasOcaso", "wall", false)
+		and not Save.data.get_value("DicasJardins", "wall", false),
+		"dica de parede é registrada separadamente no Ocaso")
+	for scheme in [InputEventScreenTouch.new(), InputEventKey.new(), InputEventJoypadButton.new()]:
+		scheme.pressed = true
+		hud._input(scheme)
+		check(hud.notice.text == hud.CONTEXT_HINTS[&"wall"][hud.input_kind], "dica troca com o esquema de entrada")
+	check(not hud.context_hint(&"wall"), "a mesma dica não se repete na ilha")
 	Input.action_press("jump")
 	await frames(2)
 	check(player.air_move == &"WallKick", "pulo usa o impulso da parede")

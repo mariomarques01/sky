@@ -190,7 +190,7 @@ func test_new_sections() -> void:
 	check(await run_to(103.4, 95) and player.is_on_floor(), "mirante liga ao Caminho dos Ventos")
 	await frames(2)
 	await jump_to(walk.get_node("PracticeLift"))
-	await jump_to(walk.get_node("WindStep"))
+	await jump_to(walk.get_node("WindStep"), false, 0, 14)
 	check(await run_to(111.02, 60), "aproximação segura da primeira rajada")
 	await jump_toward(113.1, 3.45)
 	check(await run_to(115.08, 100), "alcança a plataforma da rajada")
@@ -604,7 +604,10 @@ func _ready() -> void:
 	Input.action_release("roll")
 	check(await run_to(43, 130) and player.is_on_floor() and absf(player.position.y - 1.54) < .05,
 		"travessia a pé pelo piso contínuo das ruínas")
-	await run_to(42.2, 160)
+	while player.is_rolling():
+		await frames(1)
+	check(await run_to(42.2, 160), "volta ao ponto de salto da passagem secreta")
+	await frames(12)
 	await jump_to(ruins.get_node("HiddenShelf"), true, 24)
 	check(Save.data.get_value(Game.level.treasure_section, "ruins_alcove", false), "coleta na passagem secreta")
 	landing.position = Vector3(47, 1.54, 0)

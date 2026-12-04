@@ -31,7 +31,7 @@ var motion := 0.0
 @onready var player := get_tree().get_first_node_in_group("player") as CharacterBody3D
 
 func _ready() -> void:
-	if roll_vulnerable:
+	if visual.get_child_count() == 0:
 		add_to_group(&"crawler")
 		var model := CRAWLER_MODEL.instantiate() as Node3D
 		# Fit the supplied mesh to the original footprint and put its base on the ground.
@@ -187,7 +187,7 @@ func contact_player(body: CharacterBody3D) -> void:
 		prepare_attack(body)
 
 func take_roll_hit(body: CharacterBody3D) -> void:
-	if not defeated and is_in_group(&"crawler"):
+	if not defeated and roll_vulnerable:
 		defeat(body, false)
 		body.register_roll_hit(global_position)
 
