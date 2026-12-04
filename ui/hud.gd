@@ -10,6 +10,7 @@ const GARDEN_HINTS := [
 	[&"roll", -10.2, -7.0, ["Toque Rolo para passar sob o teto", "X para rolar sob o teto", "Botão esquerdo para rolar sob o teto"]],
 ]
 var safe := Control.new()
+var web_resize_callback: JavaScriptObject
 const STATUS = preload("res://ui/hud_art/status.png")
 const HEART = preload("res://ui/hud_art/heart.png")
 const PAUSE = preload("res://ui/hud_art/pause.png")
@@ -281,9 +282,16 @@ func _ready() -> void:
 	Game.changed.connect(refresh)
 	Game.finished.connect(finish)
 	get_viewport().size_changed.connect(layout)
+	if OS.has_feature("web"):
+		web_resize_callback = JavaScriptBridge.create_callback(func(_args): layout.call_deferred())
+		JavaScriptBridge.get_interface("window").addEventListener("resize", web_resize_callback)
 	fade_in()
 	layout()
 	refresh()
+func _exit_tree() -> void:
+	if web_resize_callback != null:
+		JavaScriptBridge.get_interface("window").removeEventListener("resize", web_resize_callback)
+
 func layout() -> void:
 	var visible_size := get_viewport().get_visible_rect().size
 	var window_size := Vector2(DisplayServer.window_get_size())
@@ -295,6 +303,10 @@ func layout() -> void:
 			if (!guide || !innerWidth || !innerHeight) return "";
 			const bounds = guide.getBoundingClientRect();
 			if (bounds.width <= 0 || bounds.height <= 0) return "";
+			if (document.getElementById("canvas")?.classList.contains("skybound-rotated")) {
+				return JSON.stringify([bounds.top / innerHeight, (innerWidth - bounds.right) / innerWidth,
+					bounds.height / innerHeight, bounds.width / innerWidth, innerHeight, innerWidth]);
+			}
 			return JSON.stringify([bounds.x / innerWidth, bounds.y / innerHeight,
 				bounds.width / innerWidth, bounds.height / innerHeight, innerWidth, innerHeight]);
 		})()""")
