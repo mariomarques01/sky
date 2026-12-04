@@ -187,8 +187,9 @@ func contact_player(body: CharacterBody3D) -> void:
 		prepare_attack(body)
 
 func take_roll_hit(body: CharacterBody3D) -> void:
-	if is_in_group(&"crawler"):
+	if not defeated and is_in_group(&"crawler"):
 		defeat(body, false)
+		body.register_roll_hit(global_position)
 
 func defeat(body: CharacterBody3D, stomp: bool, award_coin := true) -> void:
 	if defeated:

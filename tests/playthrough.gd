@@ -274,11 +274,11 @@ func check_camera_jump() -> void:
 	var camera_y := camera.position.y
 	var visual: Node3D = player.visual
 	var clips := 0
-	for action in [&"Jump", &"Fall", &"Land", &"Hurt"]:
+	for action in [&"Jump", &"Fall", &"Land", &"Hurt", &"Roll"]:
 		var clip := visual.library.get_animation(StringName("actions/" + str(action))) as Animation
-		if clip and clip.track_get_key_count(0) >= 3:
+		if clip and clip.track_get_key_count(0) >= 4:
 			clips += 1
-	check(clips == 4, "quatro clipes esqueléticos têm múltiplos quadros-chave")
+	check(clips == 5, "decolagem, queda, pouso, dano e rolo têm clipes com pelo menos quatro chaves")
 	var jump_played := false
 	var fall_played := false
 	var land_played := false
@@ -302,7 +302,42 @@ func check_camera_jump() -> void:
 	player.impact.emit()
 	camera._process(.025)
 	check(camera.h_offset == 0.0 and absf(camera.v_offset) > .01, "impacto gera tremor vertical no perfil Alto")
+	var normal_shake := absf(camera.v_offset)
+	var saved_shake: bool = camera.reduced_shake
+	camera.reduced_shake = true
+	player.impact.emit()
+	camera._process(.025)
+	check(is_equal_approx(absf(camera.v_offset), normal_shake * camera.reduced_shake_multiplier),
+		"preferência de tremor reduzido atenua o impacto")
+	camera.reduced_shake = saved_shake
+
 	world.set_quality(int(Save.data.get_value("video", "perfil", 1)))
+
+func check_camera_tilt() -> void:
+	var camera := world.get_node("CameraRig") as Camera3D
+	player.reset_moves()
+	player.position = Vector3.ZERO
+	player.velocity = Vector3.ZERO
+	player.reset_physics_interpolation()
+	await frames(65)
+	var rest_pitch := deg_to_rad(camera.rest_pitch_degrees)
+	Input.action_press("crouch")
+	await frames(15)
+	check(camera.rotation.x < rest_pitch - .01, "câmera olha para baixo ao agachar")
+	Input.action_release("crouch")
+	await frames(65)
+	check(absf(camera.rotation.x - rest_pitch) < .003, "câmera retorna suavemente ao levantar")
+	player.set_physics_process(false)
+	player.global_position.y += 4.0
+	player.velocity = Vector3.ZERO
+	player.move_and_slide()
+	player.velocity.y = -15.0
+	camera._process(.15)
+	check(camera.rotation.x < rest_pitch - .01, "câmera olha para baixo em queda rápida")
+	camera.lock_arena(player.global_position)
+	camera._process(.025)
+	check(is_equal_approx(camera.rotation.x, rest_pitch), "arena mantém a inclinação padrão")
+	camera.release_arena()
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -525,6 +560,7 @@ func _ready() -> void:
 	get_tree().paused = false
 	await check_gate_clearance()
 	await check_bridge_framing()
+	await check_camera_tilt()
 	Audio.stop_all()
 	await get_tree().create_timer(.3,true,false,true).timeout
 	get_tree().quit(failed)
