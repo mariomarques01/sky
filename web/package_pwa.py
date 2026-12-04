@@ -66,6 +66,17 @@ def package(output: Path, version: str) -> None:
     if "<head>" not in shell:
         raise ValueError("Cabeçalho do HTML do Godot ausente.")
     shell = shell.replace("<head>", "<head>" + extra_head, 1)
+    shell = shell.replace("</head>", '<link rel="stylesheet" href="loading.css">\n</head>', 1)
+    loading_pattern = r'(<img id="status-splash"[^>]*>)\s*(<progress id="status-progress"></progress>)'
+    shell, loading_count = re.subn(
+        loading_pattern,
+        r'<div class="skybound-loading">\1<div class="skybound-loading-track">'
+        r'<progress id="status-progress" aria-label="Carregando Skybound"></progress></div></div>',
+        shell,
+        count=1,
+    )
+    if loading_count != 1:
+        raise ValueError("Tela de carregamento do Godot ausente.")
     shell = shell.replace("<body>", '<body><div id="skybound-safe-area" aria-hidden="true"></div>', 1)
     start = "engine.startGame({"
     if shell.count(start) != 1:
@@ -78,6 +89,7 @@ def package(output: Path, version: str) -> None:
     shutil.copyfile(SOURCE / "pwa-client.js", release / "pwa-client.js")
 
     shutil.copyfile(SOURCE / "pack-loader.js", release / "pack-loader.js")
+    shutil.copyfile(SOURCE / "loading.css", release / "loading.css")
 
     manifest = {
         "id": "./",

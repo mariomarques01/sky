@@ -1,3 +1,8 @@
+const skyboundMobile = navigator.maxTouchPoints > 0 ||
+    window.matchMedia("(any-pointer: coarse)").matches ||
+    /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+document.documentElement.classList.toggle("skybound-mobile", skyboundMobile);
+
 function setupMobileLandscape(canvas) {
     function resize() {
         const { innerWidth, innerHeight, devicePixelRatio } = window;
@@ -74,9 +79,7 @@ async function startSkybound(engine, config, progress) {
     })();
     await Promise.all([init, preload]);
     const options = { ...progress, args: ["--main-pack", pack, ...config.args] };
-    if (navigator.maxTouchPoints > 0 ||
-        window.matchMedia("(any-pointer: coarse)").matches ||
-        /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+    if (skyboundMobile) {
         setupMobileLandscape(document.getElementById("canvas"));
         options.canvasResizePolicy = 0;
     }
