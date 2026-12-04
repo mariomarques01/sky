@@ -21,6 +21,7 @@ const WIND_FEATHER_DURATION := 6.0
 var wind_feather_time := 0.0
 
 const IMPACT_STOP_SECONDS := 0.05
+const ROLL_HIT_STOP_SECONDS := 0.035
 const ROLL_BUFFER_WINDOW := .15
 const GROUND_DUST_POOL_SIZE := 8
 @export var run_speed := 4.55
@@ -122,7 +123,8 @@ func untrack_movement_node(node: Node) -> void:
 
 func set_quality(value: int) -> void:
 	quality = clampi(value, 0, 2)
-	roll_streaks.amount = [5, 9, 14][quality]
+	roll_streaks.amount = [5, 11, 17][quality]
+	roll_streaks.lifetime = [.19, .24, .30][quality]
 	visual.set_quality(quality)
 
 func _ready() -> void:
@@ -325,6 +327,14 @@ func start_roll() -> void:
 	emit_ground_dust(Vector3(-facing, .44, 0).normalized(), 9)
 	roll_audio.play()
 	Audio.vibrate(16)
+
+func register_roll_hit(point: Vector3) -> void:
+	Game.hit_stop(ROLL_HIT_STOP_SECONDS)
+	impact.emit()
+	roll_burst.play(point, get_floor_normal() if is_on_floor() else Vector3.UP, false, quality == 0, .22, 1.25)
+	emit_ground_dust(Vector3(-facing, .5, 0).normalized(), 12)
+	Audio.play(&"stomp", -7.0)
+	Audio.vibrate(22)
 
 func stop_roll() -> void:
 	if not is_rolling():

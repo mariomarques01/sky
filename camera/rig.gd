@@ -6,9 +6,41 @@ extends Camera3D
 @export var temple_lead_out := Vector2.ZERO
 @export var cascade_preview := Vector2.ZERO
 
+@export_group("Seguimento")
+@export var framing_offset := Vector3(1.6, 2.55, 10.7)
+@export var follow_response := Vector3(6.0, 5.0, 6.0)
+@export var lead_per_speed := .22
+@export var max_horizontal_lead := 1.6
+@export var horizontal_lead_response := 8.0
+@export var elevation_weight := .73
+@export var min_view_aspect := 1.18
+@export var portrait_height_compensation := .085
+
+@export_group("Trechos")
+@export var cascade_horizontal_lead := 1.45
+@export var cascade_blend_distance := 1.0
+@export var cascade_height_range := Vector2(10.2, 12.0)
+@export var height_lead_threshold := 2.6
+@export var height_lead_weight := .17
+@export var temple_vertical_lead := .55
+
+@export_group("Inclinação")
+@export var rest_pitch_degrees := -5.443
+@export var crouch_look_degrees := 2.4
+@export var fast_fall_look_degrees := 3.2
+@export var fast_fall_speed_range := Vector2(8.0, 16.0)
+@export var pitch_response := 5.0
+
+@export_group("Arena e tremor")
+@export var arena_offset := Vector3(0.0, 3.0, 12.2)
+@export var defeat_offset := Vector3(0.0, 2.0, 7.6)
+@export_range(.01, 1.0, .01) var shake_duration := .18
+@export var shake_frequency := 18.0
+@export var shake_strengths := Vector3(.025, .065, .11)
+@export_range(0.0, 1.0) var reduced_shake_multiplier := .22
+
 var horizontal_lead := 0.0
 var vertical_reference := 0.0
-const SHAKE_DURATION := .18
 var shake := 0.0
 var reduced_shake := false
 var quality := 1
@@ -17,7 +49,7 @@ var arena_position := Vector3.ZERO
 var defeat_target: Node3D
 
 func lock_arena(center: Vector3) -> void:
-	arena_position = center + Vector3(0.0, 3.0, 12.2)
+	arena_position = center + arena_offset
 	arena_locked = true
 	defeat_target = null
 
@@ -35,20 +67,20 @@ func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	reduced_shake = bool(Save.data.get_value("video", "tremor_reduzido", false))
 	quality = clampi(int(Save.data.get_value("video", "perfil", 1)), 0, 2)
-	player.connect("impact", func() -> void: shake = SHAKE_DURATION)
-	position = Vector3(player.position.x+1.6,2.45,10.7)
-	rotation.x = -.095
+	player.connect("impact", func() -> void: shake = shake_duration)
+	position = Vector3(player.position.x + framing_offset.x, framing_offset.y, framing_offset.z)
+	rotation.x = deg_to_rad(rest_pitch_degrees)
 	vertical_reference = player.position.y
 func _process(dt: float) -> void:
 	var feet := (get_parent() as Node3D).to_local(player.get_global_transform_interpolated().origin)
-	var desired_lead := clampf(player.velocity.x * .22, -1.6, 1.6)
-	horizontal_lead = lerpf(horizontal_lead, desired_lead, 1.0 - exp(-8.0 * dt))
+	var desired_lead := clampf(player.velocity.x * lead_per_speed, -max_horizontal_lead, max_horizontal_lead)
+	horizontal_lead = lerpf(horizontal_lead, desired_lead, 1.0 - exp(-horizontal_lead_response * dt))
 	var route_lead := 0.0
 	if cascade_preview.x < cascade_preview.y:
-		route_lead = 1.45 * smoothstep(cascade_preview.x - 1.0, cascade_preview.x, feet.x) \
-			* (1.0 - smoothstep(cascade_preview.y - 1.0, cascade_preview.y, feet.x)) \
-			* smoothstep(10.2, 12.0, feet.y)
-	var aim := clampf(feet.x + 1.6 + horizontal_lead + route_lead, bounds.x, bounds.y)
+		route_lead = cascade_horizontal_lead * smoothstep(cascade_preview.x - cascade_blend_distance, cascade_preview.x, feet.x) \
+			* (1.0 - smoothstep(cascade_preview.y - cascade_blend_distance, cascade_preview.y, feet.x)) \
+			* smoothstep(cascade_height_range.x, cascade_height_range.y, feet.y)
+	var aim := clampf(feet.x + framing_offset.x + horizontal_lead + route_lead, bounds.x, bounds.y)
 	var feet_y := feet.y
 	if player.is_on_floor():
 		vertical_reference = feet_y
@@ -57,27 +89,35 @@ func _process(dt: float) -> void:
 	var vertical_lead := 0.0
 	if height_lead_range.x < height_lead_range.y:
 		vertical_lead = smoothstep(height_lead_range.x, height_lead_range.y, feet.x) \
-			* maxf(0.0, vertical_reference - 2.6) * .17
+			* maxf(0.0, vertical_reference - height_lead_threshold) * height_lead_weight
 	var temple_lead := 0.0
 	if temple_lead_in.x < temple_lead_in.y and temple_lead_out.x < temple_lead_out.y:
 		temple_lead = smoothstep(temple_lead_in.x, temple_lead_in.y, feet.x) \
-			* (1.0 - smoothstep(temple_lead_out.x, temple_lead_out.y, feet.x)) * .55
-	var target_y := 2.55 + maxf(0.0, vertical_reference) * .73 + vertical_lead + temple_lead
+			* (1.0 - smoothstep(temple_lead_out.x, temple_lead_out.y, feet.x)) * temple_vertical_lead
+	var target_y := framing_offset.y + maxf(0.0, vertical_reference) * elevation_weight + vertical_lead + temple_lead
 	var view := get_viewport().get_visible_rect().size
 	var aspect := view.x / maxf(view.y, 1.0)
 	# Keep the bridge landing in frame in a tall viewport.
-	var distance := 10.7 * maxf(1.0, 1.18 / aspect)
-	var goal := Vector3(aim, target_y + (distance - 10.7) * .085, distance)
+	var distance := framing_offset.z * maxf(1.0, min_view_aspect / aspect)
+	var goal := Vector3(aim, target_y + (distance - framing_offset.z) * portrait_height_compensation, distance)
 	if arena_locked:
 		var framing := arena_position
 		if is_instance_valid(defeat_target):
-			framing = defeat_target.get_global_transform_interpolated().origin + Vector3(0.0, 2.0, 7.6)
+			framing = defeat_target.get_global_transform_interpolated().origin + defeat_offset
 		goal = (get_parent() as Node3D).to_local(framing)
-		goal.z *= maxf(1.0, 1.18 / aspect)
-	position.x = lerpf(position.x, goal.x, 1.0 - exp(-6.0 * dt))
-	position.y = lerpf(position.y, goal.y, 1.0 - exp(-5.0 * dt))
-	position.z = lerpf(position.z, goal.z, 1.0 - exp(-6.0 * dt))
+		goal.z *= maxf(1.0, min_view_aspect / aspect)
+	position.x = lerpf(position.x, goal.x, 1.0 - exp(-follow_response.x * dt))
+	position.y = lerpf(position.y, goal.y, 1.0 - exp(-follow_response.y * dt))
+	position.z = lerpf(position.z, goal.z, 1.0 - exp(-follow_response.z * dt))
+	var pitch := rest_pitch_degrees
+	if player.is_on_floor():
+		if player.crouched and not player.is_rolling() and not player.sliding:
+			pitch -= crouch_look_degrees
+	else:
+		pitch -= fast_fall_look_degrees * smoothstep(fast_fall_speed_range.x, fast_fall_speed_range.y, -player.velocity.y)
+	rotation.x = deg_to_rad(rest_pitch_degrees) if arena_locked else lerpf(
+		rotation.x, deg_to_rad(pitch), 1.0 - exp(-pitch_response * dt))
 	shake = maxf(0,shake-dt)
-	var strength: float = [.025, .065, .11][quality]
-	var elapsed := SHAKE_DURATION - shake
-	v_offset = strength * (.22 if reduced_shake else 1.0) * (shake / SHAKE_DURATION) * sin(elapsed * TAU * 18.0)
+	var strength := shake_strengths[quality]
+	var elapsed := shake_duration - shake
+	v_offset = strength * (reduced_shake_multiplier if reduced_shake else 1.0) * (shake / shake_duration) * sin(elapsed * TAU * shake_frequency)

@@ -22,8 +22,16 @@ func _ready() -> void:
 	player.set_physics_process(false)
 	player.position = crawler.position
 	player.start_roll()
-	await frames(4)
+	for frame in 4:
+		await frames(1)
+		if crawler.defeated:
+			break
 	check(crawler.defeated and player.is_rolling(), "contato com rolo derrota rastejante")
+	check(Game.is_hit_stopped() and player.roll_burst.global_position.distance_to(crawler.global_position) < .2
+		and Audio.voices.any(func(voice: AudioStreamPlayer) -> bool:
+			return voice.playing and voice.stream == Audio.EFFECTS[&"stomp"] and voice.volume_db == -7.0),
+		"acerto do rolo aplica hit stop, efeito no contato e som de impacto")
+	Game.cancel_hit_stop()
 	player.reset_moves()
 	player.position = Vector3.ZERO
 	player.set_physics_process(true)
