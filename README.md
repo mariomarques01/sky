@@ -61,7 +61,7 @@ estiver ocupado, a cenoura concede seu poder na hora.
 
 Depois do Guardião, atravesse a meta luminosa mais alto para ganhar até nove
 moedas. Os tesouros persistentes rendem uma estrela por terço encontrado.
-**Mapa das ilhas**, na pausa e no resultado, mostra as estrelas de cada ilha e permite viajar para as ilhas abertas. Conclua os Jardins Celestiais para abrir as **Ilhas do Ocaso** pelo mapa ou pelo botão **Próxima fase**. O Ocaso tem quatro checkpoints, uma subida de parede, as cenouras de Salto Dourado e Orelhas Planadoras e um Guardião que começa pela investida. Pisões consecutivos antes de pousar rendem moedas crescentes, até cinco por inimigo.
+O **Mapa das ilhas** abre ao escolher **Jogar** no menu principal e aparece de novo na conclusão da fase. Mostra os caminhos, as estrelas e as ilhas disponíveis. Conclua os Jardins Celestiais para abrir as **Ilhas do Ocaso** pelo mapa ou pelo botão **Próxima fase**. O Ocaso tem quatro checkpoints, uma subida de parede, um slime que foge e volta ao seu ponto de origem, as cenouras de Salto Dourado e Orelhas Planadoras e um Guardião que começa pela investida. Pisões consecutivos antes de pousar rendem moedas crescentes, até cinco por inimigo.
 
 O menu de pausa permite reduzir o tremor da câmera. Os passos de grama, pedra
 e madeira usam sons procedurais temporários gerados por `procedural/bake_audio.py`.

@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://enemies/mushroom/Mushroom.tscn" id="1"]
+[ext_resource type="Script" path="res://enemies/variants/shy_slime.gd" id="2"]
+[ext_resource type="PackedScene" path="res://enemies/variants/FlyingSlime.glb" id="3"]
+
+[node name="ShySlime" instance=ExtResource("1")]
+script = ExtResource("2")
+roll_vulnerable = true
+spore_tint = Color(0.65, 0.94, 0.67, 1)
+blink_eye = Vector4(0, 0, 0, 0)
+
+[node name="Body" parent="Visual" index="0" instance=ExtResource("3")]
+position = Vector3(0, 0.42, 0)
+scale = Vector3(0.59, 0.59, 0.59)

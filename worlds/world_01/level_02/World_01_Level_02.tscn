@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://enemies/mushroom/Mushroom.tscn" id="Crawler"]
+[ext_resource type="PackedScene" path="res://enemies/variants/ShySlime.tscn" id="ShySlime"]
 [ext_resource type="Script" path="res://environment/movement/breakable.gd" id="Crate"]
 [ext_resource type="PackedScene" path="res://worlds/world_01/level_01/expansion/Checkpoint.tscn" id="Checkpoint"]
 [ext_resource type="Script" path="res://worlds/world.gd" id="World"]
@@ -147,10 +148,10 @@ position = Vector3(3.8, 0, 0)
 limits = Vector2(3.48, 4.12)
 speed = 0.55
 
-[node name="Crawler3" instance=ExtResource("Crawler") parent="."]
+[node name="ShySlime" instance=ExtResource("ShySlime") parent="."]
 position = Vector3(6.8, 0, 0)
-limits = Vector2(6.48, 7.12)
-speed = 0.55
+limits = Vector2(6.15, 7.45)
+speed = 0.9
 
 [node name="RollCrate" type="StaticBody3D" parent="." groups=["roll_crate"]]
 position = Vector3(8.5, 0.32, 0)

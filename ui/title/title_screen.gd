@@ -1,5 +1,8 @@
 extends Control
 
+const IslandMap = preload("res://ui/island_map.gd")
+const SafeArea = preload("res://ui/safe_area.gd")
+
 const FONT := preload("res://ui/fonts/hud.ttf")
 const CONTROLS := preload("res://ui/hud.gd").CONTROLS
 const SPLASH_ART := preload("res://ui/title/splash.webp")
@@ -15,6 +18,8 @@ var start_button: Button
 var menu := HBoxContainer.new()
 var overlay := ColorRect.new()
 var panel := VBoxContainer.new()
+var scroll := ScrollContainer.new()
+var web_resize_callback: JavaScriptObject
 var active_menu_button: Button
 
 func _ready() -> void:
@@ -31,7 +36,7 @@ func _ready() -> void:
 	start_button = make_button(self, "Toque para começar", show_menu, START_ART)
 	add_child(menu)
 	menu.alignment = BoxContainer.ALIGNMENT_CENTER
-	make_button(menu, "Jogar", Scenes.travel.bind(0), PLAY_ART)
+	make_button(menu, "Jogar", show_islands, PLAY_ART)
 	make_button(menu, "Mapa das ilhas", show_islands, MAP_ART)
 	make_button(menu, "Configurações", show_settings, SETTINGS_ART)
 	make_button(menu, "Como jogar", show_help, HELP_ART)
@@ -40,7 +45,6 @@ func _ready() -> void:
 	add_child(overlay)
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.color = Color("#190f21eb")
-	var scroll := ScrollContainer.new()
 	overlay.add_child(scroll)
 	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -54,9 +58,20 @@ func _ready() -> void:
 	overlay.hide()
 
 	resized.connect(layout)
+	if OS.has_feature("web"):
+		web_resize_callback = JavaScriptBridge.create_callback(func(_args): layout.call_deferred())
+		var browser := JavaScriptBridge.get_interface("window")
+		browser.addEventListener("resize", web_resize_callback)
+		browser.visualViewport.addEventListener("resize", web_resize_callback)
 	backdrop.texture = SPLASH_ART
 	layout()
 	start_button.grab_focus()
+
+func _exit_tree() -> void:
+	if web_resize_callback != null:
+		var browser := JavaScriptBridge.get_interface("window")
+		browser.removeEventListener("resize", web_resize_callback)
+		browser.visualViewport.removeEventListener("resize", web_resize_callback)
 
 func layout() -> void:
 	var art_size := backdrop.texture.get_size()
@@ -80,7 +95,12 @@ func layout() -> void:
 	menu.size = Vector2(menu_width, button_height)
 	menu.position = origin + Vector2((displayed.x - menu_width) * .5,
 		displayed.y * .883 - button_height * .5)
-	panel.custom_minimum_size.x = minf(size.x * .84, 1000.0)
+	var safe: Rect2 = SafeArea.measure(size)[0]
+	scroll.offset_left = safe.position.x
+	scroll.offset_top = safe.position.y
+	scroll.offset_right = safe.end.x - size.x
+	scroll.offset_bottom = safe.end.y - size.y
+	panel.custom_minimum_size.x = minf(safe.size.x * .84, 1000.0)
 
 func make_button(parent: Node, caption: String, action: Callable, art: Texture2D = null) -> Button:
 	var button := Button.new()
@@ -154,12 +174,10 @@ func add_text(text: String, font_size: int) -> void:
 
 func show_islands() -> void:
 	open_panel("Mapa das ilhas")
-	for index in Scenes.ISLANDS.size():
-		var unlocked := Scenes.is_island_unlocked(index)
-		var caption: String = Scenes.ISLANDS[index][0]
-		var item := make_button(panel, caption if unlocked else caption + " · Bloqueada", Scenes.travel.bind(index))
-		item.disabled = not unlocked
+	var island_map := IslandMap.new()
+	panel.add_child(island_map)
 	add_back_button()
+	island_map.focus_first()
 
 func show_settings() -> void:
 	open_panel("Configurações")
