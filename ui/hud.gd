@@ -11,6 +11,7 @@ const GARDEN_HINTS := [
 ]
 var safe := Control.new()
 var web_resize_callback: JavaScriptObject
+var web_safe_area_observer: JavaScriptObject
 const STATUS = preload("res://ui/hud_art/status.png")
 const HEART = preload("res://ui/hud_art/heart.png")
 const PAUSE = preload("res://ui/hud_art/pause.png")
@@ -166,7 +167,6 @@ func _ready() -> void:
 	pause_button.pressed.connect(toggle_pause)
 	get_window().focus_exited.connect(pad.release_all)
 	safe.add_child(pad)
-	pad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# Web play keeps the virtual controls available even when the browser reports no touchscreen.
 	pad.visible = OS.has_feature("web") or OS.has_feature("mobile") or DisplayServer.is_touchscreen_available()
@@ -284,13 +284,23 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(layout)
 	if OS.has_feature("web"):
 		web_resize_callback = JavaScriptBridge.create_callback(func(_args): layout.call_deferred())
-		JavaScriptBridge.get_interface("window").addEventListener("resize", web_resize_callback)
+		var browser := JavaScriptBridge.get_interface("window")
+		browser.addEventListener("resize", web_resize_callback)
+		browser.visualViewport.addEventListener("resize", web_resize_callback)
+		var guide = browser.document.getElementById("skybound-safe-area")
+		if guide != null:
+			web_safe_area_observer = JavaScriptBridge.create_object("ResizeObserver", web_resize_callback)
+			web_safe_area_observer.observe(guide)
 	fade_in()
 	layout()
 	refresh()
 func _exit_tree() -> void:
 	if web_resize_callback != null:
-		JavaScriptBridge.get_interface("window").removeEventListener("resize", web_resize_callback)
+		var browser := JavaScriptBridge.get_interface("window")
+		browser.removeEventListener("resize", web_resize_callback)
+		browser.visualViewport.removeEventListener("resize", web_resize_callback)
+		if web_safe_area_observer != null:
+			web_safe_area_observer.unobserve(browser.document.getElementById("skybound-safe-area"))
 
 func layout() -> void:
 	var visible_size := get_viewport().get_visible_rect().size
@@ -300,15 +310,22 @@ func layout() -> void:
 	if OS.has_feature("web"):
 		var region = JavaScriptBridge.eval("""(() => {
 			const guide = document.getElementById("skybound-safe-area");
-			if (!guide || !innerWidth || !innerHeight) return "";
+			const canvas = document.getElementById("canvas");
+			if (!guide || !canvas) return "";
 			const bounds = guide.getBoundingClientRect();
-			if (bounds.width <= 0 || bounds.height <= 0) return "";
-			if (document.getElementById("canvas")?.classList.contains("skybound-rotated")) {
-				return JSON.stringify([bounds.top / innerHeight, (innerWidth - bounds.right) / innerWidth,
-					bounds.height / innerHeight, bounds.width / innerWidth, innerHeight, innerWidth]);
+			const frame = canvas.getBoundingClientRect();
+			const viewport = window.visualViewport;
+			const left = Math.max(bounds.left, frame.left, viewport.offsetLeft);
+			const top = Math.max(bounds.top, frame.top, viewport.offsetTop);
+			const right = Math.min(bounds.right, frame.right, viewport.offsetLeft + viewport.width);
+			const bottom = Math.min(bounds.bottom, frame.bottom, viewport.offsetTop + viewport.height);
+			if (right <= left || bottom <= top) return "";
+			if (canvas.classList.contains("skybound-rotated")) {
+				return JSON.stringify([(top - frame.top) / frame.height, (frame.right - right) / frame.width,
+					(bottom - top) / frame.height, (right - left) / frame.width, frame.height, frame.width]);
 			}
-			return JSON.stringify([bounds.x / innerWidth, bounds.y / innerHeight,
-				bounds.width / innerWidth, bounds.height / innerHeight, innerWidth, innerHeight]);
+			return JSON.stringify([(left - frame.left) / frame.width, (top - frame.top) / frame.height,
+				(right - left) / frame.width, (bottom - top) / frame.height, frame.width, frame.height]);
 		})()""")
 		if region is String and not region.is_empty():
 			var rectangle = JSON.parse_string(region)
@@ -356,6 +373,7 @@ func layout() -> void:
 	pause_diameter = maxf(pause_diameter, pad.minimum_target)
 	pause_button.size = Vector2.ONE * pause_diameter
 	pause_button.position = Vector2(safe.size.x - pause_diameter - 16 * unit, 15 * unit)
+	pad.size = safe.size
 	pad.layout()
 
 func change_size() -> void:
