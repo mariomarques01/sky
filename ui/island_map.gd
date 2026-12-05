@@ -2,25 +2,27 @@ extends Control
 
 const FONT := preload("res://ui/fonts/hud.ttf")
 const GOLD := Color("#ffd588")
-const ROCK := Color("#5b4364")
+const LANDSCAPE := preload("res://ui/title/island_landscape.webp")
+const ART_SIZE := Vector2(1280, 720)
+const MEDALLIONS := [Vector2(194, 558), Vector2(486, 489)]
+const GOLD_LIGHT := Color("#ffe7a4")
+const GOLD_DARK := Color("#98551f")
+const BURGUNDY := Color("#641d38")
+
+var frame := Rect2()
+var art_scale := 1.0
+var back_button: Button
 
 var island_buttons: Array[Button] = []
 var current_section := ""
 var unlocked: Array[bool] = []
 
 func _ready() -> void:
-	custom_minimum_size = Vector2(750, 350)
+	custom_minimum_size = Vector2(750, 422)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for index in Scenes.ISLANDS.size():
 		var island := Button.new()
-		island.add_theme_font_override("font", FONT)
-		island.add_theme_font_size_override("font_size", 24)
-		island.add_theme_color_override("font_color", GOLD)
-		island.add_theme_color_override("font_disabled_color", Color("#f0d3c6"))
-		var transparent := StyleBoxEmpty.new()
-		transparent.content_margin_top = 125
-		for state in ["normal", "hover", "pressed", "disabled", "focus"]:
-			island.add_theme_stylebox_override(state, transparent)
+		style_hotspot(island)
 		island.focus_entered.connect(queue_redraw)
 		island.focus_exited.connect(queue_redraw)
 		island.mouse_entered.connect(queue_redraw)
@@ -55,86 +57,134 @@ func focus_first() -> void:
 			island.grab_focus()
 			return
 
+func enable_back(callback: Callable) -> void:
+	back_button = Button.new()
+	back_button.text = "Voltar"
+	style_hotspot(back_button)
+	back_button.focus_entered.connect(queue_redraw)
+	back_button.focus_exited.connect(queue_redraw)
+	back_button.pressed.connect(callback)
+	add_child(back_button)
+
+func style_hotspot(button: Button) -> void:
+	var empty := StyleBoxEmpty.new()
+	for state in ["normal", "hover", "pressed", "disabled", "focus"]:
+		button.add_theme_stylebox_override(state, empty)
+	for color in ["font_color", "font_hover_color", "font_pressed_color", "font_disabled_color",
+		"font_focus_color", "font_hover_pressed_color", "font_outline_color"]:
+		button.add_theme_color_override(color, Color.TRANSPARENT)
+	button.add_theme_font_size_override("font_size", 1)
+
 func layout_nodes() -> void:
-	var lane := size.x / island_buttons.size()
+	art_scale = minf(size.x / ART_SIZE.x, size.y / ART_SIZE.y)
+	frame = Rect2((size - ART_SIZE * art_scale) * .5, ART_SIZE * art_scale)
 	for index in island_buttons.size():
-		var center := island_center(index)
-		var island := island_buttons[index]
-		island.position = center - Vector2(lane * .46, 78)
-		island.size = Vector2(lane * .92, 240)
+		place_hotspot(island_buttons[index], MEDALLIONS[index], 152.0)
+	if back_button:
+		place_hotspot(back_button, Vector2(60, 55), 92.0)
 	queue_redraw()
 
-func island_center(index: int) -> Vector2:
-	return Vector2(size.x * (.24 if index == 0 else .76), size.y * (.48 if index == 0 else .30))
+func place_hotspot(button: Button, center: Vector2, diameter: float) -> void:
+	button.size = Vector2.ONE * diameter * art_scale
+	button.position = frame.position + center * art_scale - button.size * .5
 
 func _draw() -> void:
-	if unlocked.is_empty():
+	if unlocked.is_empty() or art_scale <= 0:
 		return
-	draw_sky()
-	for index in range(1, island_buttons.size()):
-		draw_route(island_center(index - 1), island_center(index), unlocked[index])
+	draw_rect(Rect2(Vector2.ZERO, size), Color("#23364a"))
+	draw_texture_rect(LANDSCAPE, frame, false)
+	draw_set_transform(frame.position, 0, Vector2.ONE * art_scale)
+	draw_route()
+	draw_plaque(Rect2(378, 33, 524, 76), "MAPA DAS ILHAS", 43, BURGUNDY, GOLD_LIGHT)
+	var marked := 0
 	for index in island_buttons.size():
-		draw_island(island_center(index), index)
-
-func draw_sky() -> void:
-	var bounds := Rect2(Vector2.ZERO, size)
-	draw_colored_polygon(PackedVector2Array([bounds.position, Vector2(size.x, 0), size, Vector2(0, size.y)]),
-		Color("#35254a"))
-	draw_rect(Rect2(4, 4, size.x - 8, size.y - 8), Color("#a6728d"), false, 2.0)
-	for index in 20:
-		var star := Vector2(size.x * fposmod(.12 + .38197 * index, 1.0),
-			22 + (size.y - 60) * fposmod(.28 + .61803 * index, 1.0))
-		draw_circle(star, 2.5 if index % 4 == 0 else 1.4, Color("#e9bdd3"), true, -1, true)
-	for index in 5:
-		var center := Vector2(size.x * (.12 + .19 * index), size.y * (.20 + .07 * (index % 3)))
-		for puff in 3:
-			draw_circle(center + Vector2(24 * puff, -7 * (puff % 2)), 23.0 - 3.0 * puff,
-				Color("#a989ad38"), true, -1, true)
-
-func draw_route(left: Vector2, right: Vector2, available: bool) -> void:
-	var route := PackedVector2Array()
-	for step in range(33):
-		var fraction := step / 32.0
-		route.append(left.lerp(right, fraction) + Vector2.DOWN * sin(TAU * fraction) * 38.0)
-	draw_polyline(route, Color("#241832"), 17.0, true)
-	draw_polyline(route, Color("#86565a") if available else Color("#67516f"), 10.0, true)
-	for index in range(2, 31, 2):
-		draw_circle(route[index], 4.0, GOLD if available else Color("#b292b3"), true, -1, true)
-
-func draw_island(center: Vector2, index: int) -> void:
-	var available := unlocked[index]
-	var current: bool = Scenes.ISLANDS[index][1] == current_section
-	var focused := island_buttons[index].has_focus() or island_buttons[index].is_hovered()
-	var canopy := Color("#85c989") if index == 0 else Color("#f9ac72")
-	if not available:
-		canopy = Color("#a97f9d")
-	var rim := Color("#71ecd1") if current else GOLD
-	if focused or current:
-		draw_circle(center, 63.0, Color(rim, .17), true, -1, true)
-		draw_arc(center, 62.0, 0, TAU, 56, rim, 3.0, true)
-	draw_set_transform(center)
-	draw_colored_polygon(PackedVector2Array([
-		Vector2(-93, 1), Vector2(91, 1), Vector2(67, 21), Vector2(33, 30),
-		Vector2(3, 63), Vector2(-25, 47), Vector2(-65, 32),
-	]), ROCK)
-	draw_colored_polygon(PackedVector2Array([
-		Vector2(-76, 8), Vector2(-28, 12), Vector2(3, 63), Vector2(-25, 47), Vector2(-65, 32),
-	]), ROCK.lightened(.22))
-	draw_colored_polygon(PackedVector2Array([
-		Vector2(-93, 1), Vector2(-58, -18), Vector2(-11, -14),
-		Vector2(27, -24), Vector2(62, -16), Vector2(91, 1),
-		Vector2(52, 14), Vector2(-32, 15),
-	]), canopy)
-	draw_rect(Rect2(35, 7, 13, 31), Color("#91d7ef") if available else Color("#b994b7"))
-	draw_rect(Rect2(39, 9, 4, 22), Color("#d0f7fa") if available else Color("#d9b9d5"))
-	draw_circle(Vector2(0, -16), 25, Color("#2c203f"), true, -1, true)
-	draw_arc(Vector2(0, -16), 24, 0, TAU, 40, rim if available else Color("#ffae90"), 3, true)
-	if not available:
-		draw_arc(Vector2(0, -22), 8.0, PI, TAU, 16, GOLD, 3.5, true)
-		draw_rect(Rect2(-11, -22, 22, 15), GOLD)
-	elif current:
-		draw_colored_polygon(PackedVector2Array([Vector2(0, -30), Vector2(10, -16),
-			Vector2(0, -2), Vector2(-10, -16)]), rim)
-	else:
-		draw_circle(Vector2(0, -16), 10, rim, true, -1, true)
+		if island_buttons[index].has_focus() or Scenes.ISLANDS[index][1] == current_section:
+			marked = index
+		draw_medallion(index)
+	draw_plaque(Rect2(102, 276, 264, 73), Scenes.ISLANDS[marked][0], 25, Color("#f4d6a0"), BURGUNDY)
+	if back_button:
+		var center := Vector2(60, 55)
+		draw_coin(center, 36, BURGUNDY, GOLD_LIGHT)
+		if back_button.has_focus():
+			draw_arc(center, 41.0, 0, TAU, 64, Color.WHITE, 3.0, true)
+		draw_centered("←", center + Vector2(0, 15), 45)
 	draw_set_transform(Vector2.ZERO)
+
+func draw_route() -> void:
+	var path := PackedVector2Array([
+		Vector2(106, 633), Vector2(115, 610), Vector2(146, 584), MEDALLIONS[0],
+		Vector2(251, 556), Vector2(322, 553), Vector2(383, 541), Vector2(420, 522),
+		Vector2(450, 501), MEDALLIONS[1],
+	])
+	if not unlocked[1]:
+		path.resize(4)
+	draw_polyline(path, Color("#ffb52388"), 19, true)
+	draw_polyline(path, GOLD, 8, true)
+	draw_polyline(path, GOLD_LIGHT, 3, true)
+
+func draw_medallion(index: int) -> void:
+	var center: Vector2 = MEDALLIONS[index]
+	var entry: Array = Scenes.ISLANDS[index]
+	var available := unlocked[index]
+	var current: bool = entry[1] == current_section
+	var completed := bool(Save.data.get_value(entry[1], "concluido", false))
+	var focused := island_buttons[index].has_focus() or island_buttons[index].is_hovered()
+	var radius := 57.0
+	var fill := Color("#b36b1d") if available and not completed else BURGUNDY
+	var rim := GOLD_LIGHT if available else Color("#d7cabe")
+	if not available:
+		fill = Color("#696158")
+	if focused or current:
+		draw_circle(center, radius + 13, Color("#ffc83d66"), true, -1, true)
+		draw_arc(center, radius + 7, 0, TAU, 64, GOLD_LIGHT, 4.0, true)
+	draw_coin(center, radius, fill, rim)
+	draw_centered(str(index + 1), center + Vector2(0, 15), 61, rim)
+	for side in [-1.0, 1.0]:
+		draw_set_transform(frame.position + (center + Vector2(12.0 * side, 44)) * art_scale,
+			side * -.65, Vector2.ONE * art_scale)
+		draw_colored_polygon(PackedVector2Array([Vector2(0, -16), Vector2(7, -5), Vector2(5, 4),
+			Vector2(0, 12), Vector2(-5, 4), Vector2(-7, -5)]), rim)
+	draw_set_transform(frame.position, 0, Vector2.ONE * art_scale)
+	if not available:
+		draw_lock(center + Vector2(44, 32))
+		return
+	var stars := clampi(int(Save.data.get_value(entry[1], "estrelas", 0)), 0, 3)
+	for star in 3:
+		var position := center + Vector2((star - 1) * 31, 71)
+		draw_centered("★" if star < stars else "☆", position, 33, GOLD_LIGHT)
+	if current:
+		draw_plaque(Rect2(center + Vector2(-68, 84), Vector2(136, 30)),
+			"ILHA ATUAL", 16, BURGUNDY, GOLD_LIGHT)
+
+func draw_coin(center: Vector2, radius: float, fill: Color, rim: Color) -> void:
+	draw_circle(center + Vector2(0, 7), radius + 5, Color("#43271ba8"), true, -1, true)
+	draw_circle(center, radius + 3, GOLD_DARK if rim == GOLD_LIGHT else Color("#514439"), true, -1, true)
+	draw_circle(center, radius, rim, true, -1, true)
+	draw_circle(center, radius - 6, fill, true, -1, true)
+	draw_arc(center, radius - 10, PI, TAU, 32, Color(rim, .48), 3, true)
+
+func draw_lock(center: Vector2) -> void:
+	draw_circle(center, 24, Color("#322923"), true, -1, true)
+	draw_arc(center + Vector2(0, -4), 9, PI, TAU, 18, Color("#e3d4bd"), 4, true)
+	draw_rect(Rect2(center + Vector2(-13, -5), Vector2(26, 18)), Color("#e3d4bd"))
+	draw_circle(center + Vector2(0, 2), 3.0, Color("#514439"), true, -1, true)
+
+func draw_plaque(rect: Rect2, label: String, font_size: int, fill: Color, ink: Color) -> void:
+	var top := rect.position
+	var bottom := rect.end
+	var middle := rect.get_center().y
+	var outline := PackedVector2Array([
+		Vector2(top.x, middle), top + Vector2(24, 0), Vector2(bottom.x - 24, top.y),
+		Vector2(bottom.x, middle), bottom - Vector2(24, 0), Vector2(top.x + 24, bottom.y),
+	])
+	draw_colored_polygon(outline, fill)
+	outline.append(outline[0])
+	draw_polyline(outline, GOLD_DARK, 9, true)
+	draw_polyline(outline, GOLD_LIGHT, 4, true)
+	draw_centered(label, rect.get_center() + Vector2(0, font_size * .33), font_size, ink)
+
+func draw_centered(text: String, baseline: Vector2, font_size: int, ink := GOLD_LIGHT) -> void:
+	var width := FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	var start := baseline - Vector2(width * .5, 0)
+	draw_string_outline(FONT, start, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 5, Color("#4a2438") if ink != BURGUNDY else Color("#ffe7b88c"))
+	draw_string(FONT, start, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, ink)

@@ -21,6 +21,7 @@ var panel := VBoxContainer.new()
 var scroll := ScrollContainer.new()
 var web_resize_callback: JavaScriptObject
 var active_menu_button: Button
+var full_map: Control
 
 func _ready() -> void:
 	var background := ColorRect.new()
@@ -100,7 +101,12 @@ func layout() -> void:
 	scroll.offset_top = safe.position.y
 	scroll.offset_right = safe.end.x - size.x
 	scroll.offset_bottom = safe.end.y - size.y
-	panel.custom_minimum_size.x = minf(safe.size.x * .84, 1000.0)
+	if is_instance_valid(full_map):
+		var fitted := Vector2(16, 9) * minf(safe.size.x / 16.0, safe.size.y / 9.0)
+		full_map.custom_minimum_size = fitted
+		panel.custom_minimum_size.x = fitted.x
+	else:
+		panel.custom_minimum_size.x = minf(safe.size.x * .84, 1000.0)
 
 func make_button(parent: Node, caption: String, action: Callable, art: Texture2D = null) -> Button:
 	var button := Button.new()
@@ -153,6 +159,7 @@ func show_menu() -> void:
 	menu.get_child(0).grab_focus()
 
 func open_panel(heading: String) -> void:
+	full_map = null
 	if not overlay.visible:
 		active_menu_button = get_viewport().gui_get_focus_owner() as Button
 	for child in panel.get_children():
@@ -161,6 +168,7 @@ func open_panel(heading: String) -> void:
 	menu.hide()
 	overlay.show()
 	add_text(heading, 48)
+	layout()
 
 func add_text(text: String, font_size: int) -> void:
 	var label := Label.new()
@@ -174,9 +182,12 @@ func add_text(text: String, font_size: int) -> void:
 
 func show_islands() -> void:
 	open_panel("Mapa das ilhas")
+	panel.get_child(0).hide()
 	var island_map := IslandMap.new()
+	island_map.enable_back(close_panel)
 	panel.add_child(island_map)
-	add_back_button()
+	full_map = island_map
+	layout()
 	island_map.focus_first()
 
 func show_settings() -> void:
