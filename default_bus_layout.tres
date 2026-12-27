@@ -39,3 +39,6 @@ bus/4/send = &"Master"
 bus/5/name = &"SFX Seco"
 bus/5/volume_db = -5.0
 bus/5/send = &"Master"
+bus/6/name = &"Tema"
+bus/6/volume_db = -8.0
+bus/6/send = &"Master"

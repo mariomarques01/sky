@@ -12,8 +12,18 @@ const REVERB_EFFECTS := [&"double_jump", &"triple_jump", &"wall_kick", &"crystal
 const UI_BUS := &"UI"
 const IMPACT_DUCK_DB := {
 	&"land": 2.5, &"crate": 3.0, &"stomp": 5.0, &"pound": 8.0,
-	&"hurt": 6.0, &"boss_hit": 7.0, &"boss_defeat": 9.0,
+	&"hurt": 6.0, &"boss_hit": 7.0, &"boss_defeat": 9.0, &"cannon": 6.0,
+	&"boss_land": 6.0, &"boss_roar": 7.0, &"medal": 5.0, &"reward": 5.0, &"fall": 9.0,
 }
+# Only unpitched sounds vary at random. Tuned ones stay in key with the music.
+const VARIED_EFFECTS := [&"land", &"pound", &"crate", &"stomp", &"hop", &"cannon",
+	&"step_grass", &"step_stone", &"step_wood", &"boss_land", &"wind_feather", &"ear_glide"]
+const THEMES := {
+	&"burrow": preload("res://audio/music/burrow_loop.wav"),
+	&"comet": preload("res://audio/music/comet_loop.wav"),
+}
+const HEARING_DISTANCE := 11.0
+const PAUSE_DUCK_DB := 9.0
 const EFFECTS := {
 	&"step_grass": preload("res://audio/sfx/step_grass.wav"),
 	&"step_stone": preload("res://audio/sfx/step_stone.wav"),
@@ -37,7 +47,24 @@ const EFFECTS := {
 	&"double_jump": preload("res://audio/sfx/double_jump.wav"),
 	&"triple_jump": preload("res://audio/sfx/triple_jump.wav"),
 	&"wall_kick": preload("res://audio/sfx/wall_kick.wav"),
-	&"boss_warning": preload("res://audio/sfx/ui.wav"),
+	&"boss_warning": preload("res://audio/sfx/boss_warning.wav"),
+	&"lantern": preload("res://audio/sfx/lantern.wav"),
+	&"medal": preload("res://audio/sfx/medal.wav"),
+	&"reward": preload("res://audio/sfx/reward.wav"),
+	&"spring": preload("res://audio/sfx/spring.wav"),
+	&"switch_on": preload("res://audio/sfx/switch_on.wav"),
+	&"tick": preload("res://audio/sfx/tick.wav"),
+	&"tock": preload("res://audio/sfx/tock.wav"),
+	&"cannon_load": preload("res://audio/sfx/cannon_load.wav"),
+	&"cannon": preload("res://audio/sfx/cannon.wav"),
+	&"burrow": preload("res://audio/sfx/burrow.wav"),
+	&"burrow_out": preload("res://audio/sfx/burrow_out.wav"),
+	&"hop": preload("res://audio/sfx/hop.wav"),
+	&"boss_roar": preload("res://audio/sfx/boss_roar.wav"),
+	&"boss_land": preload("res://audio/sfx/boss_land.wav"),
+	&"shard": preload("res://audio/sfx/shard.wav"),
+	&"fall": preload("res://audio/sfx/fall.wav"),
+	&"pause": preload("res://audio/sfx/pause.wav"),
 	&"boss_hit": preload("res://audio/sfx/boss_hit.wav"),
 	&"boss_defeat": preload("res://audio/sfx/boss_defeat.wav"),
 	&"victory": preload("res://audio/sfx/victory.wav"),
@@ -51,6 +78,7 @@ var pickup_chains: Dictionary[StringName, int] = {}
 var last_pickup_msec: Dictionary[StringName, int] = {}
 var voice_priorities: PackedInt32Array
 var music_bus := -1
+var theme_bus := -1
 var music_bus_db := 0.0
 var duck_db := 0.0
 var duck_peak := 0.0
@@ -70,12 +98,19 @@ var prepared_loops: Dictionary[AudioStreamWAV, AudioStreamWAV] = {}
 var current_track: AudioStreamWAV
 var looping_track: AudioStreamWAV
 var supports_haptics := false
+var theme := AudioStreamPlayer.new()
+var active_themes: Array[StringName] = []
+var theme_mute := 0.0
+var paused_mix := false
 
 func _ready() -> void:
 	_load_effect_streams()
+	theme.bus = &"Tema"
+	add_child(theme)
 	voices.assign($Effects.get_children())
 	voice_priorities.resize(voices.size())
 	music_bus = AudioServer.get_bus_index(MUSIC_BUS)
+	theme_bus = AudioServer.get_bus_index(&"Tema")
 	music_bus_db = AudioServer.get_bus_volume_db(music_bus)
 	last_mix_msec = Time.get_ticks_msec()
 	music.finished.connect(_play_music_loop.bind(music))
@@ -84,7 +119,7 @@ func _ready() -> void:
 	if OS.has_feature("web"):
 		music.playback_type = AudioServer.PLAYBACK_TYPE_SAMPLE
 		spare_music.playback_type = AudioServer.PLAYBACK_TYPE_SAMPLE
-		for player in [layer, wind, water]:
+		for player in [layer, wind, water, theme]:
 			player.playback_type = AudioServer.PLAYBACK_TYPE_SAMPLE
 		for voice in voices:
 			voice.playback_type = AudioServer.PLAYBACK_TYPE_SAMPLE
@@ -136,7 +171,10 @@ func _register_sample(stream: AudioStream) -> void:
 		AudioServer.register_stream_as_sample(stream)
 
 func setup_roll(player: AudioStreamPlayer) -> void:
-	player.stream = prepare_music_loop(RollSound)
+	setup_loop(player, RollSound)
+
+func setup_loop(player: AudioStreamPlayer, sound: AudioStreamWAV) -> void:
+	player.stream = prepare_music_loop(sound)
 	if OS.has_feature("web"):
 		player.playback_type = AudioServer.PLAYBACK_TYPE_SAMPLE
 
@@ -170,10 +208,44 @@ func play(effect: StringName, volume_db := 0.0) -> void:
 		pickup_chains[effect] = step
 		voice.pitch_scale = pow(2.0, PICKUP_STEPS[step] / 12.0)
 	else:
-		voice.pitch_scale = 1.0 if effect == &"victory" else randf_range(0.94, 1.06)
+		voice.pitch_scale = randf_range(0.94, 1.06) if effect in VARIED_EFFECTS else 1.0
 	voice.volume_db = volume_db + (JUMP_GAIN_DB if effect == &"jump" else 0.0)
 	voice.stream = _choose_effect_stream(effect)
 	voice.play()
+
+## Skips sounds the player could not relate to anything on the screen.
+func play_near(effect: StringName, point: Vector3, volume_db := 0.0) -> void:
+	var listener := get_tree().get_first_node_in_group("player") as Node3D
+	if not listener:
+		return
+	var distance := listener.global_position.distance_to(point)
+	if distance < HEARING_DISTANCE:
+		play(effect, volume_db - 12.0 * smoothstep(4.0, HEARING_DISTANCE, distance))
+
+## A theme covers the stage music, which keeps its place underneath.
+func start_theme(id: StringName) -> void:
+	active_themes.erase(id)
+	active_themes.append(id)
+	_play_theme()
+
+func stop_theme(id: StringName) -> void:
+	if not active_themes.has(id):
+		return
+	active_themes.erase(id)
+	_play_theme()
+
+func _play_theme() -> void:
+	if active_themes.is_empty():
+		_clear_player(theme)
+		return
+	var track := prepare_music_loop(THEMES[active_themes.back()])
+	if theme.stream != track or not theme.playing:
+		theme.stream = track
+		theme.play()
+
+func clear_themes() -> void:
+	active_themes.clear()
+	_clear_player(theme)
 
 func _next_voice(priority: int) -> int:
 	var replace := -1
@@ -195,10 +267,14 @@ func _process(_dt: float) -> void:
 	last_mix_msec = now
 	if now >= duck_until_msec:
 		duck_peak = 0.0
-	var next_duck := move_toward(duck_db, duck_peak, elapsed * (430.0 if duck_peak > duck_db else 23.0))
-	if next_duck != duck_db:
+	var duck_goal := maxf(duck_peak, PAUSE_DUCK_DB if paused_mix else 0.0)
+	var next_duck := move_toward(duck_db, duck_goal, elapsed * (430.0 if duck_goal > duck_db else 23.0))
+	var next_mute := move_toward(theme_mute, 60.0 if not active_themes.is_empty() else 0.0, elapsed * 240.0)
+	if next_duck != duck_db or next_mute != theme_mute:
 		duck_db = next_duck
-		AudioServer.set_bus_volume_db(music_bus, music_bus_db - duck_db)
+		theme_mute = next_mute
+		AudioServer.set_bus_volume_db(music_bus, music_bus_db - duck_db - theme_mute)
+		AudioServer.set_bus_volume_db(theme_bus, music_bus_db - duck_db)
 	if layer.playing and current_track == layer_base:
 		intensity = move_toward(intensity, target_intensity, elapsed * .7)
 		layer.volume_linear = intensity * .65
@@ -295,6 +371,7 @@ func _clear_music_fade() -> void:
 	_clear_player(spare_music)
 
 func stop_music(fade := 0.0) -> void:
+	clear_themes()
 	_clear_music_fade()
 	_clear_player(layer)
 	current_track = null
@@ -313,6 +390,7 @@ func stop_all() -> void:
 	clear_stage_audio()
 	duck_peak = 0.0
 	duck_until_msec = 0
+	paused_mix = false
 
 func vibrate(duration_ms: int) -> void:
 	if supports_haptics:

@@ -18,6 +18,8 @@ RES = {
     "Hopper": "res://enemies/variants/Hopper.tscn", "Crawler": "res://enemies/mushroom/Mushroom.tscn",
     "Flyer": "res://enemies/variants/flyer.tscn", "Coin": "res://collectibles/Coin.tscn",
     "Gold": "res://collectibles/Sunstone.tscn", "Cannon": "res://collectibles/cannon/Cannon.tscn",
+    "Burrow": ADV + "Burrow.tscn", "Medal": "res://collectibles/SunMedal.tscn",
+    "Comet": "res://collectibles/items/CometCarrot.tscn",
     "Stone": "res://shaders/dusk_stone.gdshader", "Cloud": "res://shaders/cloud.gdshader",
     "Horizon": "res://environment/Horizon.glb", "Arch": "res://environment/Arch.glb",
     "Pillar": "res://environment/Pillar.glb", "Maple": "res://environment/Maple.glb",
@@ -76,6 +78,37 @@ class Scene:
         for x, y in points:
             self.node(name, "Coin", (x, y), parent)
 
+    def medal(self, number, x, y):
+        self.node(f"SunMedal{number}", "Medal", (x, y), medal_id=f'"sol_{number}"')
+
+    def block(self, name, left, right, bottom, top, material, depth=3.0, z=0.0, solid=True, shadow=True):
+        size = f"Vector3({num(right - left)}, {num(top - bottom)}, {num(depth)})"
+        body = self.node(name, at=((left + right) / 2, (top + bottom) / 2, z), kind="StaticBody3D" if solid else "Node3D")
+        mesh = self.sub("BoxMesh", name + "Mesh", f"size = {size}\nmaterial = {material}")
+        self.node("Mesh", parent=body, kind="MeshInstance3D", mesh=mesh, **({} if shadow else {"cast_shadow": 0}))
+        if solid:
+            shape = self.sub("BoxShape3D", name + "Shape", f"size = {size}")
+            self.node("Collision", parent=body, kind="CollisionShape3D", shape=shape)
+
+    def room(self, center, tint, dark):
+        """A closed burrow, 14 m wide, far to the left of the level."""
+        earth = self.sub("ShaderMaterial", "RoomEarth", f'shader = {self.use("Stone")}\nshader_parameter/tint = Color({tint}, 1)')
+        far = self.sub("ShaderMaterial", "RoomShade", f'shader = {self.use("Stone")}\nshader_parameter/tint = Color({dark}, 1)')
+        a, b = center - 7, center + 7
+        self.block("RoomFloor", a - 3, b + 3, -3, 0, earth)
+        self.block("RoomRoof", a - 3, b + 3, 6.4, 10, earth, shadow=False)
+        self.block("RoomLeft", a - 3, a, 0, 6.4, earth)
+        self.block("RoomRight", b, b + 3, 0, 6.4, earth)
+        self.block("RoomBack", a - 3, b + 3, -3, 10, far, depth=.5, z=-2.2, solid=False)
+        return earth
+
+    def burrows(self, entry, exit, center):
+        middle = vec(center, 0, 0)
+        self.node("BurrowIn", "Burrow", entry, destination='NodePath("../RoomEntry")')
+        self.node("RoomEntry", "Burrow", (center - 5.9, 0), destination='NodePath("../BurrowIn")', room="true", room_center=middle)
+        self.node("RoomExit", "Burrow", (center + 5.9, 0), destination='NodePath("../BurrowOut")', room="true", room_center=middle)
+        self.node("BurrowOut", "Burrow", exit, destination='NodePath("../RoomExit")')
+
     def write(self, path):
         kinds = {"tscn": "PackedScene", "glb": "PackedScene", "gd": "Script", "gdshader": "Shader"}
         out = ["[gd_scene format=3]\n"]
@@ -106,7 +139,18 @@ def garden():
     s.enemy("Hopper", "TempleHopper", 65.2, 2.3, 1.2)
     s.node("MeadowSpring", "Spring", (67.3, 2.3))
     s.coins("SpringCoin", [(67.7, 4.7), (68.6, 5.7), (69.6, 6.0), (70.6, 5.7), (71.5, 4.7)])
-    s.lantern("CorridorLantern", 177.4, 3.45, prize="Heart")
+    s.lantern("CorridorLantern", 177.4, 3.45, prize="Comet")
+    s.burrows((75.9, 2.3), (94.2, 2.3), -60)
+    earth = s.room(-60, "0.66, 0.45, 0.28", "0.27, 0.17, 0.12")
+    s.block("CoinLedge", -62.6, -57.4, 1.75, 2.1, earth, 2.0)
+    s.node("RoomSpring", "Spring", (-55.9, 0), launch_speed=11.5)
+    s.coins("RoomCoin", [(-63.4 + i * .85, .7) for i in range(8)] + [(-62.2 + i * .85, 2.8) for i in range(6)])
+    s.lantern("RoomLantern", -64.2, 0, 6)
+    s.medal(1, 32.0, 3.7)
+    s.medal(2, -60.0, 4.5)
+    s.medal(3, 112.0, 5.1)
+    s.medal(4, 142.9, 11.2)
+    s.medal(5, 199.6, 6.3)
     for x in (181.9, 183.3, 184.7):
         s.enemy("Crawler", "RollLine", x, 2.73, .3, speed=.4)
     s.lantern("EntranceLantern", 188.4, 2.73, 5)
@@ -120,8 +164,25 @@ def dusk_path():
                   f'shader = {s.use("Stone")}\nshader_parameter/tint = Color(0.52, 0.4, 0.6, 1)')
     # Lantern garden and Sun Switch.
     s.island("LanternGarden", 50.5, 61.5, 2.82)
-    for x, coins in ((53.1, 1), (54.0, 5), (54.9, 1)):
-        s.lantern("Lantern", x, 2.82, coins)
+    s.lantern("Lantern", 53.1, 2.82, 1)
+    s.lantern("Lantern", 54.0, 2.82, 5)
+    s.lantern("CometLantern", 54.9, 2.82, prize="Comet")
+    s.burrows((60.8, 2.82), (82.2, 3.2), -60)
+    earth = s.room(-60, "0.5, 0.4, 0.68", "0.17, 0.13, 0.27")
+    s.node("RoomSwitch", "Switch", (-63.6, 0), path='NodePath("../RoomPath")', duration=7.0)
+    s.node("RoomPath")
+    for x, y in ((-61.4, 1.9), (-58.8, 3.1)):
+        s.node("RoomStep", "Echo", (x, y), "RoomPath")
+        s.coins("RoomCoin", [(x - .5, y + .7), (x + .5, y + .7)], "RoomPath")
+    for i in range(5):
+        s.node("RoomGold", "Gold", (-61.8 + i * 1.1, .75))
+    s.enemy("Hopper", "RoomHopper", -59.2, 0, 2.2)
+    s.lantern("RoomLantern", -56.2, 0, 6)
+    s.medal(1, 18.9, 4.2)
+    s.medal(2, -56.7, 4.4)
+    s.medal(3, 98.8, 12.7)
+    s.medal(4, 125.0, 11.7)
+    s.medal(5, 181.4, 9.7)
     for x in (56.6, 58.0, 59.4):
         s.enemy("Crawler", "RollLine", x, 2.82, .3, speed=.4)
     s.island("SwitchIsland", 63.2, 69.1, 2.82)
@@ -167,7 +228,7 @@ def dusk_path():
     s.node("RunCrate", "Crate", (140.6, 7.3))
     s.enemy("Hopper", "RunHopper", 143.8, 7.3, 1.5)
     run = [(126.6, 9.3), (127.4, 9.3), (136.8, 9.6), (145.6, 8.1), (146.4, 8.1), (148.1, 8.9)]
-    s.coins("RunCoin", [(111, 11.4), (112, 11.4), (116.5, 10.3), (124.9, 11.2), *run])
+    s.coins("RunCoin", [(111, 11.4), (112, 11.4), (116.5, 10.3), *run])
     route = [103.7, 14.6, 105.0, 14.6, 105.2, 10.6, 115.3, 10.6, 115.8, 9.5, 124.0, 9.5, 126.0, 8.5,
              127.5, 8.5, 128.2, 9.98, 133.1, 9.98, 133.8, 8.5, 136.0, 8.5, 137.9, 7.3, 147.3, 7.3]
     s.node("Avalanche", "Avalanche", route=f"PackedVector2Array({', '.join(map(num, route))})",

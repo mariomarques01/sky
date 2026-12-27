@@ -1,0 +1,57 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://collectibles/sun_medal.gd" id="Script"]
+[ext_resource type="ArrayMesh" path="res://environment/SurpriseStar.obj" id="Star"]
+
+[sub_resource type="SphereShape3D" id="Shape"]
+radius = 0.62
+
+[sub_resource type="StandardMaterial3D" id="Gold"]
+albedo_color = Color(1, 0.7, 0.16, 1)
+emission_enabled = true
+emission = Color(0.42, 0.21, 0.02, 1)
+metallic = 0.35
+roughness = 0.38
+
+[sub_resource type="CylinderMesh" id="Disc"]
+material = SubResource("Gold")
+top_radius = 0.46
+bottom_radius = 0.46
+height = 0.13
+radial_segments = 24
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="Violet"]
+albedo_color = Color(0.45, 0.16, 0.5, 1)
+emission_enabled = true
+emission = Color(0.16, 0.03, 0.2, 1)
+
+[sub_resource type="CylinderMesh" id="Face"]
+material = SubResource("Violet")
+top_radius = 0.36
+bottom_radius = 0.36
+height = 0.15
+radial_segments = 24
+rings = 1
+
+[node name="SunMedal" type="Area3D"]
+script = ExtResource("Script")
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape")
+
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="Disc" type="MeshInstance3D" parent="Visual"]
+rotation = Vector3(1.5708, 0, 0)
+mesh = SubResource("Disc")
+
+[node name="Face" type="MeshInstance3D" parent="Visual"]
+rotation = Vector3(1.5708, 0, 0)
+mesh = SubResource("Face")
+
+[node name="Star" type="MeshInstance3D" parent="Visual"]
+position = Vector3(0, 0, 0.09)
+scale = Vector3(1.15, 1.15, 1.15)
+mesh = ExtResource("Star")
+material_override = SubResource("Gold")

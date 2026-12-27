@@ -24,6 +24,7 @@ const CONTEXT_HINTS := {
 	&"lantern": ["Pule e bata a cabeça na lanterna", "Pule e bata a cabeça na lanterna", "Pule e bata a cabeça na lanterna"],
 	&"switch": ["Pise no Botão do Sol e corra!", "Pise no Botão do Sol e corra!", "Pise no Botão do Sol e corra!"],
 	&"cannon": ["Toque Pulo para disparar", "Espaço ou W para disparar", "Botão inferior para disparar"],
+	&"burrow": ["Direcional para baixo para entrar na toca", "S ou seta para baixo para entrar na toca", "Direcional para baixo para entrar na toca"],
 	&"glide": ["Segure Pulo ao cair para planar", "Segure Espaço ou W ao cair para planar", "Segure o botão inferior ao cair para planar"],
 }
 var safe := Control.new()
@@ -54,6 +55,7 @@ func _ready() -> void:
 	Powers.revoked.connect(show_power_loss)
 	Powers.carrot_eaten.connect(show_power_notice)
 	Game.coin_reward.connect(show_coin_reward)
+	Game.medal_found.connect(show_medal)
 	safe.add_child(pause_button)
 	pause_button.texture_normal = PAUSE
 	pause_button.ignore_texture_size = true
@@ -198,6 +200,13 @@ func show_power_notice(power: StringName) -> void:
 	var details: Array = Powers.DETAILS[power]
 	show_notice("%s\n%s" % [details[0], details[1]], 3.0)
 
+func show_medal(found: int, total: int) -> void:
+	if found == total:
+		player.health.crystal_guard = true
+		show_notice("Todas as medalhas! Vida cheia e Casca de Cristal", 2.8)
+	else:
+		show_notice("Medalha do Sol · %d/%d" % [found, total], 1.8)
+
 func show_coin_reward(healed: bool) -> void:
 	if healed:
 		show_notice("%d moedas · +1 coração" % Game.COINS_PER_REWARD, 1.8)
@@ -246,6 +255,8 @@ func show_context_hints() -> void:
 	if is_instance_valid(player.cannon) and context_hint(&"cannon"):
 		return
 	if not hint_seen(&"switch") and near_hint_target(&"sun_switch", 3.0) and context_hint(&"switch"):
+		return
+	if not hint_seen(&"burrow") and near_hint_target(&"burrow", 1.5) and context_hint(&"burrow"):
 		return
 	if not hint_seen(&"lantern") and near_hint_target(&"lantern", 3.3) and context_hint(&"lantern"):
 		return
@@ -302,9 +313,10 @@ func toggle_pause() -> void:
 	if pause_menu.help.visible:
 		pause_menu.show_help()
 		return
-	Audio.play(&"ui")
+	Audio.play(&"pause")
 	pause_menu.visible = not pause_menu.visible
 	get_tree().paused = pause_menu.visible
+	Audio.paused_mix = pause_menu.visible
 	Save.flush()
 	pause_menu.title.text = Game.level.title
 	reserve_button.visible = not pause_menu.visible and Powers.reserved_power != &""

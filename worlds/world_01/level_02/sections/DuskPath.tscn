@@ -3,13 +3,17 @@
 [ext_resource type="Shader" path="res://shaders/dusk_stone.gdshader" id="Stone"]
 [ext_resource type="PackedScene" path="res://worlds/world_01/level_01/expansion/FloatingPlatform.tscn" id="Island"]
 [ext_resource type="PackedScene" path="res://environment/adventure/LanternBlock.tscn" id="Lantern"]
-[ext_resource type="PackedScene" path="res://enemies/mushroom/Mushroom.tscn" id="Crawler"]
-[ext_resource type="PackedScene" path="res://worlds/world_01/level_01/expansion/Checkpoint.tscn" id="Checkpoint"]
+[ext_resource type="PackedScene" path="res://collectibles/items/CometCarrot.tscn" id="Comet"]
+[ext_resource type="PackedScene" path="res://environment/adventure/Burrow.tscn" id="Burrow"]
 [ext_resource type="PackedScene" path="res://environment/adventure/SunSwitch.tscn" id="Switch"]
 [ext_resource type="PackedScene" path="res://environment/adventure/EchoPlatform.tscn" id="Echo"]
 [ext_resource type="PackedScene" path="res://collectibles/Coin.tscn" id="Coin"]
-[ext_resource type="PackedScene" path="res://worlds/world_01/level_01/expansion/RecoveryHeart.tscn" id="Heart"]
+[ext_resource type="PackedScene" path="res://collectibles/Sunstone.tscn" id="Gold"]
 [ext_resource type="PackedScene" path="res://enemies/variants/Hopper.tscn" id="Hopper"]
+[ext_resource type="PackedScene" path="res://collectibles/SunMedal.tscn" id="Medal"]
+[ext_resource type="PackedScene" path="res://enemies/mushroom/Mushroom.tscn" id="Crawler"]
+[ext_resource type="PackedScene" path="res://worlds/world_01/level_01/expansion/Checkpoint.tscn" id="Checkpoint"]
+[ext_resource type="PackedScene" path="res://worlds/world_01/level_01/expansion/RecoveryHeart.tscn" id="Heart"]
 [ext_resource type="PackedScene" path="res://environment/adventure/SpringFlower.tscn" id="Spring"]
 [ext_resource type="PackedScene" path="res://worlds/world_01/level_01/expansion/MovingPlatform.tscn" id="Moving"]
 [ext_resource type="PackedScene" path="res://enemies/variants/flyer.tscn" id="Flyer"]
@@ -21,6 +25,46 @@
 [sub_resource type="ShaderMaterial" id="RoofStone"]
 shader = ExtResource("Stone")
 shader_parameter/tint = Color(0.52, 0.4, 0.6, 1)
+
+[sub_resource type="ShaderMaterial" id="RoomEarth"]
+shader = ExtResource("Stone")
+shader_parameter/tint = Color(0.5, 0.4, 0.68, 1)
+
+[sub_resource type="ShaderMaterial" id="RoomShade"]
+shader = ExtResource("Stone")
+shader_parameter/tint = Color(0.17, 0.13, 0.27, 1)
+
+[sub_resource type="BoxMesh" id="RoomFloorMesh"]
+size = Vector3(20, 3, 3)
+material = SubResource("RoomEarth")
+
+[sub_resource type="BoxShape3D" id="RoomFloorShape"]
+size = Vector3(20, 3, 3)
+
+[sub_resource type="BoxMesh" id="RoomRoofMesh"]
+size = Vector3(20, 3.6, 3)
+material = SubResource("RoomEarth")
+
+[sub_resource type="BoxShape3D" id="RoomRoofShape"]
+size = Vector3(20, 3.6, 3)
+
+[sub_resource type="BoxMesh" id="RoomLeftMesh"]
+size = Vector3(3, 6.4, 3)
+material = SubResource("RoomEarth")
+
+[sub_resource type="BoxShape3D" id="RoomLeftShape"]
+size = Vector3(3, 6.4, 3)
+
+[sub_resource type="BoxMesh" id="RoomRightMesh"]
+size = Vector3(3, 6.4, 3)
+material = SubResource("RoomEarth")
+
+[sub_resource type="BoxShape3D" id="RoomRightShape"]
+size = Vector3(3, 6.4, 3)
+
+[sub_resource type="BoxMesh" id="RoomBackMesh"]
+size = Vector3(20, 13, 0.5)
+material = SubResource("RoomShade")
 
 [sub_resource type="BoxShape3D" id="FallSensor"]
 size = Vector3(2, 0.32, 1.5)
@@ -47,9 +91,140 @@ coins = 1
 position = Vector3(54, 5.57, 0)
 coins = 5
 
-[node name="Lantern3" parent="." instance=ExtResource("Lantern")]
+[node name="CometLantern" parent="." instance=ExtResource("Lantern")]
 position = Vector3(54.9, 5.57, 0)
-coins = 1
+prize = ExtResource("Comet")
+
+[node name="BurrowIn" parent="." instance=ExtResource("Burrow")]
+position = Vector3(60.8, 2.82, 0)
+destination = NodePath("../RoomEntry")
+
+[node name="RoomEntry" parent="." instance=ExtResource("Burrow")]
+position = Vector3(-65.9, 0, 0)
+destination = NodePath("../BurrowIn")
+room = true
+room_center = Vector3(-60, 0, 0)
+
+[node name="RoomExit" parent="." instance=ExtResource("Burrow")]
+position = Vector3(-54.1, 0, 0)
+destination = NodePath("../BurrowOut")
+room = true
+room_center = Vector3(-60, 0, 0)
+
+[node name="BurrowOut" parent="." instance=ExtResource("Burrow")]
+position = Vector3(82.2, 3.2, 0)
+destination = NodePath("../RoomExit")
+
+[node name="RoomFloor" parent="." type="StaticBody3D"]
+position = Vector3(-60, -1.5, 0)
+
+[node name="Mesh" parent="RoomFloor" type="MeshInstance3D"]
+mesh = SubResource("RoomFloorMesh")
+
+[node name="Collision" parent="RoomFloor" type="CollisionShape3D"]
+shape = SubResource("RoomFloorShape")
+
+[node name="RoomRoof" parent="." type="StaticBody3D"]
+position = Vector3(-60, 8.2, 0)
+
+[node name="Mesh" parent="RoomRoof" type="MeshInstance3D"]
+mesh = SubResource("RoomRoofMesh")
+cast_shadow = 0
+
+[node name="Collision" parent="RoomRoof" type="CollisionShape3D"]
+shape = SubResource("RoomRoofShape")
+
+[node name="RoomLeft" parent="." type="StaticBody3D"]
+position = Vector3(-68.5, 3.2, 0)
+
+[node name="Mesh" parent="RoomLeft" type="MeshInstance3D"]
+mesh = SubResource("RoomLeftMesh")
+
+[node name="Collision" parent="RoomLeft" type="CollisionShape3D"]
+shape = SubResource("RoomLeftShape")
+
+[node name="RoomRight" parent="." type="StaticBody3D"]
+position = Vector3(-51.5, 3.2, 0)
+
+[node name="Mesh" parent="RoomRight" type="MeshInstance3D"]
+mesh = SubResource("RoomRightMesh")
+
+[node name="Collision" parent="RoomRight" type="CollisionShape3D"]
+shape = SubResource("RoomRightShape")
+
+[node name="RoomBack" parent="." type="Node3D"]
+position = Vector3(-60, 3.5, -2.2)
+
+[node name="Mesh" parent="RoomBack" type="MeshInstance3D"]
+mesh = SubResource("RoomBackMesh")
+
+[node name="RoomSwitch" parent="." instance=ExtResource("Switch")]
+position = Vector3(-63.6, 0, 0)
+path = NodePath("../RoomPath")
+duration = 7.0
+
+[node name="RoomPath" parent="." type="Node3D"]
+
+[node name="RoomStep" parent="RoomPath" instance=ExtResource("Echo")]
+position = Vector3(-61.4, 1.9, 0)
+
+[node name="RoomCoin" parent="RoomPath" instance=ExtResource("Coin")]
+position = Vector3(-61.9, 2.6, 0)
+
+[node name="RoomCoin2" parent="RoomPath" instance=ExtResource("Coin")]
+position = Vector3(-60.9, 2.6, 0)
+
+[node name="RoomStep2" parent="RoomPath" instance=ExtResource("Echo")]
+position = Vector3(-58.8, 3.1, 0)
+
+[node name="RoomCoin3" parent="RoomPath" instance=ExtResource("Coin")]
+position = Vector3(-59.3, 3.8, 0)
+
+[node name="RoomCoin4" parent="RoomPath" instance=ExtResource("Coin")]
+position = Vector3(-58.3, 3.8, 0)
+
+[node name="RoomGold" parent="." instance=ExtResource("Gold")]
+position = Vector3(-61.8, 0.75, 0)
+
+[node name="RoomGold2" parent="." instance=ExtResource("Gold")]
+position = Vector3(-60.7, 0.75, 0)
+
+[node name="RoomGold3" parent="." instance=ExtResource("Gold")]
+position = Vector3(-59.6, 0.75, 0)
+
+[node name="RoomGold4" parent="." instance=ExtResource("Gold")]
+position = Vector3(-58.5, 0.75, 0)
+
+[node name="RoomGold5" parent="." instance=ExtResource("Gold")]
+position = Vector3(-57.4, 0.75, 0)
+
+[node name="RoomHopper" parent="." instance=ExtResource("Hopper")]
+position = Vector3(-59.2, 0, 0)
+limits = Vector2(-61.4, -57)
+
+[node name="RoomLantern" parent="." instance=ExtResource("Lantern")]
+position = Vector3(-56.2, 2.75, 0)
+coins = 6
+
+[node name="SunMedal1" parent="." instance=ExtResource("Medal")]
+position = Vector3(18.9, 4.2, 0)
+medal_id = "sol_1"
+
+[node name="SunMedal2" parent="." instance=ExtResource("Medal")]
+position = Vector3(-56.7, 4.4, 0)
+medal_id = "sol_2"
+
+[node name="SunMedal3" parent="." instance=ExtResource("Medal")]
+position = Vector3(98.8, 12.7, 0)
+medal_id = "sol_3"
+
+[node name="SunMedal4" parent="." instance=ExtResource("Medal")]
+position = Vector3(125, 11.7, 0)
+medal_id = "sol_4"
+
+[node name="SunMedal5" parent="." instance=ExtResource("Medal")]
+position = Vector3(181.4, 9.7, 0)
+medal_id = "sol_5"
 
 [node name="RollLine" parent="." instance=ExtResource("Crawler")]
 position = Vector3(56.6, 2.82, 0)
@@ -257,24 +432,21 @@ position = Vector3(112, 11.4, 0)
 position = Vector3(116.5, 10.3, 0)
 
 [node name="RunCoin4" parent="." instance=ExtResource("Coin")]
-position = Vector3(124.9, 11.2, 0)
-
-[node name="RunCoin5" parent="." instance=ExtResource("Coin")]
 position = Vector3(126.6, 9.3, 0)
 
-[node name="RunCoin6" parent="." instance=ExtResource("Coin")]
+[node name="RunCoin5" parent="." instance=ExtResource("Coin")]
 position = Vector3(127.4, 9.3, 0)
 
-[node name="RunCoin7" parent="." instance=ExtResource("Coin")]
+[node name="RunCoin6" parent="." instance=ExtResource("Coin")]
 position = Vector3(136.8, 9.6, 0)
 
-[node name="RunCoin8" parent="." instance=ExtResource("Coin")]
+[node name="RunCoin7" parent="." instance=ExtResource("Coin")]
 position = Vector3(145.6, 8.1, 0)
 
-[node name="RunCoin9" parent="." instance=ExtResource("Coin")]
+[node name="RunCoin8" parent="." instance=ExtResource("Coin")]
 position = Vector3(146.4, 8.1, 0)
 
-[node name="RunCoin10" parent="." instance=ExtResource("Coin")]
+[node name="RunCoin9" parent="." instance=ExtResource("Coin")]
 position = Vector3(148.1, 8.9, 0)
 
 [node name="Avalanche" parent="." instance=ExtResource("Avalanche")]

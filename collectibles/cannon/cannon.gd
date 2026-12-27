@@ -32,8 +32,7 @@ func capture(body: Node3D) -> void:
 		if body.cannon == self:
 			rider = body
 			ride_time = 0.0
-			if fixed_angle >= 0.0:
-				Audio.play(&"land", -5.0)
+			Audio.play(&"cannon_load")
 			update_visuals()
 
 func has_rider() -> bool:
@@ -78,8 +77,7 @@ func ready_to_autofire() -> bool:
 	return auto_fire > 0.0 and ride_time >= auto_fire
 
 func fire() -> Vector3:
-	if is_guided():
-		Audio.play(&"pound", -6.0)
+	Audio.play(&"cannon", -3.0)
 	shot_direction = 1.0
 	shot_age = 0.0
 	update_visuals()
@@ -90,6 +88,7 @@ func launch_barrel(barrel: RigidBody3D) -> void:
 	shot_direction = -1.0
 	shot_age = RECOIL_TIME
 	update_visuals()
+	Audio.play_near(&"cannon", global_position, -9.0)
 	barrel.source_cannon = self
 	barrel.global_position = muzzle.global_position
 	barrel.linear_velocity = muzzle.global_basis.y.normalized() * 4.8

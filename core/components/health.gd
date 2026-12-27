@@ -7,7 +7,7 @@ var crystal_guard := false
 func _physics_process(delta: float) -> void:
 	shield = maxf(0,shield-delta)
 func hit() -> bool:
-	if shield > 0:
+	if shield > 0 or get_parent().comet_time > 0.0:
 		return false
 	shield = immunity
 	if crystal_guard:

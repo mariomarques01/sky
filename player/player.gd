@@ -22,6 +22,12 @@ var gliding := false
 @onready var magnet := $CrystalMagnet as Area3D
 
 const WIND_FEATHER_DURATION := 6.0
+const COMET_DURATION := 9.0
+const Aura = preload("res://environment/effects/PowerAura.tscn")
+var comet_time := 0.0
+var comet_chain := 0
+var comet_aura: MeshInstance3D
+var travelling := false
 var wind_feather_time := 0.0
 
 const IMPACT_STOP_SECONDS := 0.05
@@ -143,6 +149,11 @@ func _ready() -> void:
 	impact_ring.ring.show()
 	RenderWarmup.stage(impact_ring, ImpactRing)
 	impact_ring.ring.hide()
+	comet_aura = Aura.instantiate() as MeshInstance3D
+	comet_aura.position = Vector3(0, .75, -.4)
+	add_child(comet_aura)
+	RenderWarmup.stage(comet_aura, Aura)
+	comet_aura.hide()
 	roll_burst = ImpactRing.instantiate() as Node3D
 	roll_burst.top_level = true
 	add_child(roll_burst)
@@ -218,8 +229,51 @@ func reset_moves() -> void:
 func is_striking() -> bool:
 	return is_rolling() or air_move == AirMotion.Move.GROUND_POUND
 
+func start_comet() -> void:
+	comet_time = COMET_DURATION
+	comet_chain = 0
+	Audio.start_theme(&"comet")
+
+func stop_comet() -> void:
+	comet_time = 0.0
+	comet_aura.hide()
+	Audio.stop_theme(&"comet")
+
+func update_comet(dt: float) -> void:
+	if comet_time <= 0.0:
+		return
+	comet_time -= dt
+	if comet_time <= 0.0:
+		stop_comet()
+		return
+	# The glow blinks in the last two seconds as a warning.
+	comet_aura.visible = comet_time > 2.0 or fposmod(comet_time, .24) > .1
+	var glow := comet_aura.get_active_material(0) as StandardMaterial3D
+	glow.albedo_color = Color.from_hsv(fposmod(comet_time * .9, 1.0), .6, 1.0, .95)
+	comet_aura.scale = Vector3.ONE * (1.85 + .14 * sin(comet_time * 16.0))
+
+func register_comet_hit(point: Vector3) -> void:
+	ComboPop.show_combo(get_parent(), point, comet_chain)
+	roll_burst.play(point, Vector3.UP, false, quality == 0, .22, 1.25)
+	impact.emit()
+	Audio.play(&"stomp", -3.0)
+	Audio.vibrate(18)
+
+## Hands the body over to a burrow until the trip ends.
+func begin_travel() -> void:
+	reset_moves()
+	velocity = Vector3.ZERO
+	sliding = false
+	travelling = true
+	set_physics_process(false)
+
+func end_travel() -> void:
+	travelling = false
+	health.shield = maxf(health.shield, 1.0)
+	set_physics_process(true)
+
 func hurt(source_x: float) -> void:
-	if recovery == 0 and not Game.is_hit_stopped() and health.hit():
+	if recovery == 0 and not travelling and not Game.is_hit_stopped() and health.hit():
 		stomp_chain = 0
 		impact.emit()
 		Audio.vibrate(45)
@@ -232,6 +286,9 @@ func hurt(source_x: float) -> void:
 			var away := signf(global_position.x - source_x)
 			velocity = Vector3(4 * (away if away != 0 else -facing), 4, 0)
 func die() -> void:
+	if comet_time > 0.0:
+		stop_comet()
+	Audio.play(&"fall", -2.0)
 	stomp_chain = 0
 	glide_time = GLIDE_DURATION
 	gliding = false
@@ -374,6 +431,7 @@ func _physics_process(dt: float) -> void:
 		return
 	jump_pressed = jump_pressed or jump_during_hit_stop
 	jump_during_hit_stop = false
+	update_comet(dt)
 	wind_feather_time = maxf(0.0, wind_feather_time - dt)
 	roll_pressed = roll_pressed or buffered_roll_time > 0.0
 	buffered_roll_time = maxf(0.0, buffered_roll_time - dt)

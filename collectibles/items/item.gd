@@ -1,6 +1,6 @@
 extends Area3D
 
-enum Effect { WIND_FEATHER, CRYSTAL_SHELL }
+enum Effect { WIND_FEATHER, CRYSTAL_SHELL, COMET }
 @export var effect: Effect
 var taken := false
 
@@ -18,4 +18,7 @@ func _collect(body: Node3D) -> void:
 		Effect.CRYSTAL_SHELL:
 			body.health.crystal_guard = true
 			Audio.play(&"crystal_shell")
+		Effect.COMET:
+			body.start_comet()
+			Audio.play(&"carrot")
 	queue_free()

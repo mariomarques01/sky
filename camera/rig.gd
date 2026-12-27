@@ -42,6 +42,7 @@ extends Camera3D
 var horizontal_lead := 0.0
 var vertical_reference := 0.0
 var shake := 0.0
+var snap_pending := false
 var reduced_shake := false
 var quality := 1
 var arena_locked := false
@@ -68,9 +69,15 @@ func _ready() -> void:
 	reduced_shake = bool(Save.data.get_value("video", "tremor_reduzido", false))
 	quality = clampi(int(Save.data.get_value("video", "perfil", 1)), 0, 2)
 	player.connect("impact", func() -> void: shake = shake_duration)
+	player.get_node("State").entered.connect(_on_player_state)
 	position = Vector3(player.position.x + framing_offset.x, framing_offset.y, framing_offset.z)
 	rotation.x = deg_to_rad(rest_pitch_degrees)
 	vertical_reference = player.position.y
+func _on_player_state(state: StringName) -> void:
+	# Cut straight to the checkpoint instead of panning back over the whole level.
+	if state == &"Respawn":
+		snap_pending = true
+
 func _process(dt: float) -> void:
 	var feet := (get_parent() as Node3D).to_local(player.get_global_transform_interpolated().origin)
 	var desired_lead := clampf(player.velocity.x * lead_per_speed, -max_horizontal_lead, max_horizontal_lead)
@@ -106,6 +113,16 @@ func _process(dt: float) -> void:
 			framing = defeat_target.get_global_transform_interpolated().origin + defeat_offset
 		goal = (get_parent() as Node3D).to_local(framing)
 		goal.z *= maxf(1.0, min_view_aspect / aspect)
+		if not is_instance_valid(defeat_target):
+			# Follow a player who backs out of the arena or jumps above the frame.
+			var half_height := goal.z * tan(deg_to_rad(fov * .5))
+			var half_width := maxf(half_height * aspect - 1.4, .5)
+			goal.x = clampf(goal.x, feet.x - half_width, feet.x + half_width)
+			goal.y = maxf(goal.y, feet.y + 2.6 - half_height)
+	if snap_pending:
+		snap_pending = false
+		if position.distance_to(goal) > 1.5:
+			position = goal
 	position.x = lerpf(position.x, goal.x, 1.0 - exp(-follow_response.x * dt))
 	position.y = lerpf(position.y, goal.y, 1.0 - exp(-follow_response.y * dt))
 	position.z = lerpf(position.z, goal.z, 1.0 - exp(-follow_response.z * dt))

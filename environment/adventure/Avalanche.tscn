@@ -45,3 +45,7 @@ mesh = SubResource("RockMesh")
 [node name="Band" type="MeshInstance3D" parent="Visual"]
 rotation = Vector3(0, 0, 0.6)
 mesh = SubResource("BandMesh")
+
+[node name="Rumble" type="AudioStreamPlayer" parent="."]
+volume_db = -12.0
+bus = &"SFX Seco"

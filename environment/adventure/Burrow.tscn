@@ -1,0 +1,69 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://environment/adventure/burrow.gd" id="Script"]
+
+[sub_resource type="BoxShape3D" id="Shape"]
+size = Vector3(1.0, 0.7, 1.2)
+
+[sub_resource type="StandardMaterial3D" id="Earth"]
+albedo_color = Color(0.46, 0.25, 0.13, 1)
+roughness = 0.95
+
+[sub_resource type="TorusMesh" id="Rim"]
+material = SubResource("Earth")
+inner_radius = 0.46
+outer_radius = 0.86
+rings = 18
+ring_segments = 7
+
+[sub_resource type="StandardMaterial3D" id="Dark"]
+shading_mode = 0
+albedo_color = Color(0.06, 0.03, 0.05, 1)
+
+[sub_resource type="CylinderMesh" id="Hole"]
+material = SubResource("Dark")
+top_radius = 0.56
+bottom_radius = 0.56
+height = 0.06
+radial_segments = 18
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="Leaf"]
+albedo_color = Color(0.95, 0.5, 0.13, 1)
+emission_enabled = true
+emission = Color(0.3, 0.12, 0.01, 1)
+
+[sub_resource type="CylinderMesh" id="CarrotMark"]
+material = SubResource("Leaf")
+top_radius = 0.1
+bottom_radius = 0.0
+height = 0.42
+radial_segments = 7
+rings = 1
+
+[node name="Burrow" type="Area3D"]
+script = ExtResource("Script")
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.35, 0)
+shape = SubResource("Shape")
+
+[node name="Rim" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.03, 0)
+scale = Vector3(1, 0.62, 0.8)
+mesh = SubResource("Rim")
+
+[node name="Hole" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.05, 0)
+scale = Vector3(1, 1, 0.8)
+mesh = SubResource("Hole")
+
+[node name="MarkLeft" type="MeshInstance3D" parent="."]
+position = Vector3(-0.62, 0.3, -0.42)
+rotation = Vector3(0, 0, 0.3)
+mesh = SubResource("CarrotMark")
+
+[node name="MarkRight" type="MeshInstance3D" parent="."]
+position = Vector3(0.62, 0.3, -0.42)
+rotation = Vector3(0, 0, -0.3)
+mesh = SubResource("CarrotMark")

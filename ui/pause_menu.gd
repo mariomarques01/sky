@@ -12,6 +12,8 @@ Parede · Encoste no ar e aperte Pulo
 Canhão · Aperte Pulo para disparar
 Lanterna · Bata a cabeça por baixo para tirar moedas
 Botão do Sol · Pise para revelar o caminho por alguns segundos
+Toca · Agache sobre a entrada
+Cenoura-Cometa · Derrote inimigos só de encostar por 9 segundos
 30 moedas · Um coração, ou uma Casca de Cristal com a vida cheia
 Cipó · Segure ↑ no ar para agarrar e aperte Pulo para soltar
 Impacto vertical · No ar, direcional para baixo / S ou ↓
@@ -177,6 +179,8 @@ func show_result() -> void:
 	result.text = "Tempo · %02d:%02d\nMoedas · %d\nRecorde de cristais dourados · %d\nTesouros · %s\nCenouras %s" % [
 		seconds / 60, seconds % 60, Game.counts[1], Save.data.get_value(Game.level.save_section, "recorde", 0), Game.treasure_progress(), Powers.carrot_progress()]
 	result.text += "\nEstrelas · %s" % Game.treasure_rating()
+	if Game.medal_total > 0:
+		result.text += "\nMedalhas do Sol · %s" % Game.medal_progress()
 	if Game.goal_bonus > 0:
 		result.text += "\nBônus de altura · +%d moedas" % Game.goal_bonus
 	result.show()

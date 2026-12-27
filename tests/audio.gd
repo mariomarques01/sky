@@ -27,7 +27,7 @@ func run_checks() -> void:
 		check(streams.size() >= COUNTS[effect], "%s tem todos os WAVs" % effect)
 		var valid_wavs := not streams.is_empty()
 		for stream: AudioStreamWAV in streams:
-			valid_wavs = valid_wavs and stream.mix_rate == 32000 and not stream.stereo 				and stream.format == AudioStreamWAV.FORMAT_16_BITS and stream.get_length() < .25
+			valid_wavs = valid_wavs and stream.mix_rate == 32000 and not stream.stereo 				and stream.format == AudioStreamWAV.FORMAT_16_BITS and stream.get_length() < .35
 		check(valid_wavs, "%s usa PCM mono de 32 kHz e 16 bits" % effect)
 		var previous: AudioStream
 		var different := true
@@ -46,8 +46,8 @@ func run_checks() -> void:
 		for stream: AudioStreamWAV in takes:
 			samples[stream.data.hex_encode()] = true
 		check(samples.size() == takes.size(), "%s tem PCM distinto em todas as tomadas" % effect)
-		check(takes.all(func(stream: AudioStreamWAV) -> bool: return stream.get_length() < .13),
-			"%s tem todas as tomadas abaixo de 130 ms" % effect)
+		check(takes.all(func(stream: AudioStreamWAV) -> bool: return stream.get_length() < .32),
+			"%s tem todas as tomadas abaixo de 320 ms" % effect)
 		var voice := play_and_inspect(effect)
 		check(voice.bus == &"SFX Seco" and voice.stream in Audio.effect_streams[effect],
 			"%s usa uma variante no bus seco" % effect)

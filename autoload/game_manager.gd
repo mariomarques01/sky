@@ -5,6 +5,7 @@ signal collected(kind: int)
 signal coin_reward(healed: bool)
 const COINS_PER_REWARD := 30
 signal finished
+signal medal_found(found: int, total: int)
 const LevelDefinition = preload("res://worlds/level_definition.gd")
 var level := LevelDefinition.new()
 var health := 3
@@ -32,6 +33,8 @@ func treasure_rating() -> String:
 var checkpoint := Vector3.ZERO
 var complete := false
 var goal_bonus := 0
+var medals: Dictionary[String, bool] = {}
+var medal_total := 0
 var run_time := 0.0
 var split_reference: Dictionary = {}
 var checkpoint_delta := NAN
@@ -77,6 +80,8 @@ func begin(level_treasures: Array[String] = [], definition: LevelDefinition = nu
 	sync_treasure_rating()
 	complete = false
 	goal_bonus = 0
+	medals.clear()
+	medal_total = 0
 	Powers.begin()
 	run_time = 0.0
 	splits.clear()
@@ -112,11 +117,33 @@ func collect(kind: int, completes_level := true, bonus := 0, amount := 1) -> voi
 	if kind == 2 and completes_level:
 		finish_level()
 
+func register_medal(_id: String) -> void:
+	medal_total += 1
+	changed.emit()
+
+func collect_medal(id: String) -> void:
+	if medals.has(id):
+		return
+	medals[id] = true
+	var best := int(Save.data.get_value(level.save_section, "medalhas", 0))
+	if medals.size() > best:
+		Save.write(level.save_section, "medalhas", medals.size())
+		Save.schedule_flush()
+	var all := medals.size() == medal_total
+	if all:
+		health = 3
+	Audio.play(&"reward" if all else &"medal")
+	changed.emit()
+	medal_found.emit(medals.size(), medal_total)
+
+func medal_progress() -> String:
+	return "%d/%d" % [medals.size(), medal_total]
+
 func grant_coin_reward() -> void:
 	var healed := health < 3
 	if healed:
 		health += 1
-	Audio.play(&"heal")
+	Audio.play(&"reward")
 	coin_reward.emit(healed)
 
 func sync_treasure_rating() -> void:

@@ -1,21 +1,18 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://environment/Crate.glb" id="CrateModel"]
+[ext_resource type="PackedScene" path="res://environment/Meadow.glb" id="Meadow"]
+[ext_resource type="Shader" path="res://shaders/dusk_stone.gdshader" id="Stone"]
 [ext_resource type="PackedScene" path="res://enemies/mushroom/Mushroom.tscn" id="Crawler"]
 [ext_resource type="Script" path="res://environment/movement/breakable.gd" id="Crate"]
 [ext_resource type="PackedScene" path="res://worlds/world_01/level_01/expansion/Checkpoint.tscn" id="Checkpoint"]
 
-[sub_resource type="StandardMaterial3D" id="PracticeIslandColor"]
-albedo_color = Color(0.30, 0.49, 0.32, 1)
-
-[sub_resource type="BoxMesh" id="PracticeIslandMesh"]
-size = Vector3(12, 1, 3)
-material = SubResource("PracticeIslandColor")
-
 [sub_resource type="BoxShape3D" id="PracticeIslandShape"]
 size = Vector3(12, 1, 3)
 
-[sub_resource type="StandardMaterial3D" id="LowRoofColor"]
-albedo_color = Color(0.30, 0.43, 0.45, 1)
+[sub_resource type="ShaderMaterial" id="LowRoofColor"]
+shader = ExtResource("Stone")
+shader_parameter/tint = Color(0.5, 0.52, 0.42, 1)
 
 [sub_resource type="BoxMesh" id="LowRoofMesh"]
 size = Vector3(7.3, 0.38, 2.1)
@@ -28,7 +25,7 @@ size = Vector3(7.3, 0.38, 2.1)
 albedo_color = Color(0.21, 0.60, 0.47, 1)
 
 [sub_resource type="BoxMesh" id="RollCrateMesh"]
-size = Vector3(0.65, 0.64, 0.95)
+size = Vector3(0.68, 0.13, 0.7)
 material = SubResource("RollCrateColor")
 
 [sub_resource type="BoxShape3D" id="RollCrateShape"]
@@ -42,8 +39,9 @@ position = Vector3(-12.7, -0.5, 0)
 [node name="Collision" type="CollisionShape3D" parent="PracticeIsland"]
 shape = SubResource("PracticeIslandShape")
 
-[node name="Mesh" type="MeshInstance3D" parent="PracticeIsland"]
-mesh = SubResource("PracticeIslandMesh")
+[node name="Mesh" parent="PracticeIsland" instance=ExtResource("Meadow")]
+position = Vector3(0, 0.485, 0)
+scale = Vector3(1.07, 0.8, 0.82)
 
 [node name="LowRoof" type="StaticBody3D" parent="."]
 position = Vector3(-12.7, 1.29, 0)
@@ -77,7 +75,13 @@ roll_only = true
 [node name="Collision" type="CollisionShape3D" parent="RollCrate"]
 shape = SubResource("RollCrateShape")
 
-[node name="Mesh" type="MeshInstance3D" parent="RollCrate"]
+[node name="Mesh" type="Node3D" parent="RollCrate"]
+
+[node name="Model" parent="RollCrate/Mesh" instance=ExtResource("CrateModel")]
+position = Vector3(0, -0.32, 0)
+scale = Vector3(0.72, 0.78, 0.78)
+
+[node name="Band" type="MeshInstance3D" parent="RollCrate/Mesh"]
 mesh = SubResource("RollCrateMesh")
 
 [node name="RollCheckpoint" instance=ExtResource("Checkpoint") parent="."]

@@ -75,6 +75,8 @@ func _physics_process(dt: float) -> void:
 	var previous_target := attack_target
 	for body: Node3D in get_overlapping_bodies():
 		if body.is_in_group("player"):
+			if body.comet_time > 0.0 and take_comet_hit(body):
+				return
 			if body.is_rolling():
 				if roll_vulnerable:
 					take_roll_hit(body)
@@ -192,6 +194,12 @@ func take_roll_hit(body: CharacterBody3D) -> void:
 		defeat(body, false)
 		body.register_roll_hit(global_position)
 
+func take_comet_hit(body: CharacterBody3D) -> bool:
+	body.comet_chain = mini(body.comet_chain + 1, 5)
+	defeat(body, false)
+	body.register_comet_hit(global_position)
+	return true
+
 func defeat(body: CharacterBody3D, stomp: bool, award_coin := true) -> void:
 	if defeated:
 		return
@@ -199,6 +207,8 @@ func defeat(body: CharacterBody3D, stomp: bool, award_coin := true) -> void:
 	var coins := 1
 	if stomp:
 		coins = body.stomp_enemy(Input.is_action_pressed("jump"))
+	elif body.is_in_group("player") and body.comet_time > 0.0:
+		coins = maxi(1, body.comet_chain)
 	elif body.is_in_group("player") and body.is_rolling():
 		coins = maxi(1, body.roll_chain)
 	if award_coin:

@@ -253,7 +253,7 @@ func _start_fury() -> void:
 	cooldown = FURY_TIME + .1
 	flash_material.albedo_color = Color("#c46bff")
 	_set_flash(true)
-	Audio.play(&"boss_warning")
+	Audio.play(&"boss_roar")
 
 func _advance_fury() -> void:
 	var glide := clampf(action_time / .45, 0.0, 1.0)
@@ -310,7 +310,7 @@ func _clear_helpers() -> void:
 func _start_ripple() -> void:
 	ripple = 0.0
 	wave_hit = false
-	Audio.play(&"pound", -4.0)
+	Audio.play(&"boss_land", -2.0)
 	target.impact.emit()
 
 func _update_ripple(dt: float) -> void:
@@ -403,6 +403,9 @@ func _on_player_state(state: StringName) -> void:
 	_set_flash(false)
 	_release_arena()
 	health_changed.emit(health)
+
+func take_comet_hit(_body: CharacterBody3D) -> bool:
+	return false
 
 func burst() -> void:
 	emit_defeat_particles()

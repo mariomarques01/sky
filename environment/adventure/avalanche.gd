@@ -13,11 +13,15 @@ var running := false
 var finished := false
 var delay := 0.0
 var fall_speed := 0.0
+const RUMBLE := preload("res://audio/sfx/rumble.wav")
+
+@onready var rumble := $Rumble as AudioStreamPlayer
 @onready var hitbox := $Hitbox as Area3D
 @onready var visual := $Visual as Node3D
 @onready var player := get_tree().get_first_node_in_group("player") as CharacterBody3D
 
 func _ready() -> void:
+	Audio.setup_loop(rumble, RUMBLE)
 	reset()
 	if player:
 		player.get_node("State").entered.connect(_on_player_state)
@@ -26,6 +30,7 @@ func reset() -> void:
 	running = false
 	finished = false
 	fall_speed = 0.0
+	rumble.stop()
 	position = Vector3(route[0].x, route[0].y + RADIUS, 0)
 	reset_physics_interpolation()
 	show()
@@ -42,7 +47,8 @@ func _physics_process(dt: float) -> void:
 		if player.recovery <= 0.0 and player.global_position.x >= trigger_x and player.global_position.x < finish_x:
 			running = true
 			delay = .55
-			Audio.play(&"boss_warning")
+			Audio.play(&"boss_land")
+			rumble.play()
 			player.impact.emit()
 		return
 	if delay > 0.0:
@@ -50,6 +56,8 @@ func _physics_process(dt: float) -> void:
 		visual.position.x = sin(delay * 70.0) * .05
 		return
 	visual.position.x = 0.0
+	var distance := absf(player.global_position.x - global_position.x)
+	rumble.volume_db = lerpf(-3.0, -22.0, clampf(distance / 13.0, 0.0, 1.0))
 	# Keep the pressure steady without leaving the screen or cornering the player.
 	var gap := player.global_position.x - global_position.x
 	var pace := speed * clampf(.72 + gap * .055, .8, 1.35)
@@ -60,6 +68,7 @@ func _physics_process(dt: float) -> void:
 		position.y -= fall_speed * dt
 		if position.y < -8.0:
 			finished = true
+			rumble.stop()
 			hide()
 		return
 	position.y = move_toward(position.y, height_at(position.x) + RADIUS, 9.0 * dt)

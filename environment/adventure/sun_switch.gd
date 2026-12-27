@@ -26,7 +26,7 @@ func _physics_process(dt: float) -> void:
 	var next_beat := ceili(remaining * (4.0 if remaining < 2.0 else 1.0))
 	if next_beat != beat:
 		beat = next_beat
-		Audio.play(&"ui", -10.0 if remaining > 2.0 else -5.0)
+		Audio.play(&"tick" if remaining > 2.0 else &"tock", -3.0)
 	# The path flickers near the end, while its collision stays solid.
 	echo.visible = remaining > 2.0 or fposmod(remaining, .25) > .08
 	if remaining <= 0.0:
@@ -38,7 +38,7 @@ func press() -> void:
 	beat = ceili(duration)
 	button.position.y = -.13
 	set_echo(true)
-	Audio.play(&"checkpoint", -4.0)
+	Audio.play(&"switch_on")
 	Audio.vibrate(24)
 
 func set_echo(enabled: bool) -> void:

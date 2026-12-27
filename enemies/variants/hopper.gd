@@ -33,6 +33,7 @@ func advance_patrol(dt: float) -> void:
 				direction = 1 if landing_x >= position.x else -1
 				phase = &"hop"
 				phase_time = 0.0
+				Audio.play_near(&"hop", global_position)
 		&"hop":
 			var progress := minf(phase_time / HOP_TIME, 1.0)
 			position.x = lerpf(start.x, landing_x, progress)

@@ -18,7 +18,7 @@ func _physics_process(dt: float) -> void:
 func launch(body: CharacterBody3D) -> void:
 	cooldown = .3
 	body.bounce(launch_speed)
-	Audio.play(&"triple_jump", -5.0)
+	Audio.play(&"spring")
 	Audio.vibrate(20)
 	var squash := create_tween()
 	visual.scale = Vector3(1.25, .45, 1.25)

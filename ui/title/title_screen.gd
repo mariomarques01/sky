@@ -152,6 +152,7 @@ func make_button(parent: Node, caption: String, action: Callable, art: Texture2D
 	return button
 
 func show_menu() -> void:
+	Audio.play_stage_music(null, preload("res://audio/music/title_loop.wav"))
 	backdrop.texture = MENU_ART
 	start_button.hide()
 	menu.show()

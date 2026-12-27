@@ -32,7 +32,7 @@ func _physics_process(dt: float) -> void:
 			player.hurt(global_position.x)
 	if fall >= 1.0:
 		landed = true
-		Audio.play(&"crate", -5.0)
+		Audio.play(&"shard")
 		var chips := Sparkles.new()
 		chips.tint = Color("#c88bff")
 		chips.burst_amount = 8

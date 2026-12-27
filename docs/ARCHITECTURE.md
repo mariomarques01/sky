@@ -20,7 +20,7 @@ O perfil Baixo usa nove fragmentos de madeira em vez de dezoito.
 A música usa dois players no bus Música. O Guardião troca o loop da fase
 pelo tema da luta e restaura o loop da fase na derrota, com fades cruzados
 de 0,5 s. A conclusão para a música e toca o jingle de vitória no bus SFX Seco.
-`procedural/bake_audio.py` faz a síntese. `procedural/import_samples.py` sobrepõe as amostras creditadas quando disponíveis.
+`procedural/bake_score.py` faz a síntese. `procedural/import_samples.py` sobrepõe as amostras creditadas quando disponíveis.
 
 `Game.hit_stop(0.05)` aplica a pausa de stomp, ground pound e acertos no Guardião.
 Um único temporizador ignora a escala do tempo e continua com o menu pausado.

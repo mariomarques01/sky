@@ -159,9 +159,9 @@ func check_touch_roll_impact() -> void:
 func check_audio() -> void:
 	var music := Audio.music.stream as AudioStreamWAV
 	check(Audio.voices.size() == 8 and Audio.music.bus == &"Música" and Audio.music.playing, "oito vozes de efeitos e música dedicada")
-	check(music.loop_mode == AudioStreamWAV.LOOP_DISABLED and is_equal_approx(music.get_length(), 4.8)
+	check(music.loop_mode == AudioStreamWAV.LOOP_DISABLED and absf(music.get_length() - 3.4783) < .001
 		and Audio.looping_track.loop_mode == AudioStreamWAV.LOOP_FORWARD
-		and is_equal_approx(Audio.looping_track.get_length(), 19.2), "intro única seguida por uma faixa em loop")
+		and absf(Audio.looping_track.get_length() - 41.7391) < .001, "intro única seguida por uma faixa em loop")
 	Audio.play(&"jump")
 	Audio.play(&"coin")
 	Audio.play(&"ui")

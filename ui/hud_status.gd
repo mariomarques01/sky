@@ -14,6 +14,7 @@ var status := TextureRect.new()
 var hearts: Array[TextureRect] = []
 var totals: Array[Label] = []
 var treasure_label := Label.new()
+var medal_label := Label.new()
 var active_items := HBoxContainer.new()
 var feather_icon := TextureRect.new()
 var feather_timer := Label.new()
@@ -66,9 +67,13 @@ func setup(menu_label: Label) -> void:
 	treasure_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	Style.label(treasure_label, 32, Color("#ecddff"))
 	Game.collected.connect(update_treasure_label)
+	status.add_child(medal_label)
+	medal_label.position = Vector2(164, 224)
+	medal_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	Style.label(medal_label, 32, Color("#ffd98a"))
 	status.add_child(active_items)
 	active_items.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	active_items.position = Vector2(164, 222)
+	active_items.position = Vector2(400, 222)
 	active_items.add_theme_constant_override("separation", 8)
 	feather_icon.texture = preload("res://collectibles/items/wind_feather.svg")
 	shell_icon.texture = preload("res://collectibles/items/crystal_shell.svg")
@@ -101,6 +106,8 @@ func update_items(player: CharacterBody3D) -> void:
 
 func update_treasure_label(_kind := 0) -> void:
 	treasure_label.text = "Tesouros · %s" % Game.treasure_progress()
+	medal_label.text = "Medalhas · %s" % Game.medal_progress()
+	medal_label.visible = Game.medal_total > 0
 
 func refresh() -> void:
 	power_menu.visible = not Game.complete and power_icons.get_child_count() > 0

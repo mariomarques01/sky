@@ -43,7 +43,7 @@ func hit(side: float) -> void:
 		spent = remaining <= 0
 		Game.collect(1, false)
 		toss_coin(side)
-	Audio.play(&"crate", -9.0)
+	Audio.play(&"lantern")
 	if spent:
 		var dull := (glow.get_active_material(0) as StandardMaterial3D).duplicate() as StandardMaterial3D
 		dull.albedo_color = SpentColor

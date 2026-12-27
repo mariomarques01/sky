@@ -64,7 +64,7 @@ moedas. Os tesouros persistentes rendem uma estrela por terço encontrado.
 O **Mapa das ilhas** abre ao escolher **Jogar** no menu principal e aparece de novo na conclusão da fase. Mostra os caminhos, as estrelas e as ilhas disponíveis. Conclua os Jardins Celestiais para abrir as **Ilhas do Ocaso** pelo mapa ou pelo botão **Próxima fase**. O Ocaso tem sete checkpoints, uma subida de parede, o caminho do Botão do Sol, a corrida da avalanche, a sequência de canhões, um slime que foge e volta ao seu ponto de origem, as cenouras de Salto Dourado e Orelhas Planadoras e um Guardião que começa pela investida. Pisões consecutivos antes de pousar rendem moedas crescentes, até cinco por inimigo.
 
 O menu de pausa permite reduzir o tremor da câmera. Os passos de grama, pedra
-e madeira usam sons procedurais temporários gerados por `procedural/bake_audio.py`.
+e madeira usam sons gerados por `procedural/bake_score.py`.
 
 ## Dicas e regras de combate
 
@@ -81,6 +81,9 @@ Para ativar a regra opcional de dano, defina `DAMAGE_CONSUMES_POWER = true` em `
 - **Flor-mola** lança o coelho quando ele passa ou cai sobre ela.
 - **Slime saltador** agacha antes de pular. Pisão e rolo o derrotam.
 - **Rolo em sequência**: cada alvo prolonga o rolo em 0,4 s, até a duração máxima, e rende uma moeda a mais que o anterior, até cinco.
+- **Tocas**: agache sobre a entrada para visitar uma sala secreta com moedas e uma medalha. A saída fica mais à frente na fase.
+- **Medalhas do Sol**: cinco por ilha. Juntar todas na mesma partida enche a vida e dá uma Casca de Cristal. O recorde fica salvo.
+- **Cenoura-Cometa**: por 9 segundos, o coelho não leva dano e derrota inimigos comuns só de encostar. O brilho pisca no fim. O Guardião não é afetado.
 - **30 moedas** recuperam um coração. Com a vida cheia, dão uma Casca de Cristal.
 - **Avalanche** (Ocaso): o pedregulho persegue o coelho e recomeça depois de uma queda.
 - **Canhões em sequência** (Ocaso): o primeiro espera Pulo e os seguintes disparam sozinhos.
@@ -89,13 +92,25 @@ Depois de cada golpe, o Guardião entra em **fúria**: volta ao centro, fica pro
 
 O jogo pausa sozinho quando perde o foco. `procedural/build_adventure.py` gera os trechos novos, e `tests/ocaso.tscn` percorre o Ocaso e vence os dois Guardiões com entradas de jogador.
 
-## Sons de pulo e coleta
+## Trilha e efeitos
 
-O pulo comum e os cristais têm três variações cada, e as moedas têm duas. O jogo sorteia as variações sem repetir a última. Moedas e cristais têm sequências independentes. Coletas do mesmo tipo em até 650 ms sobem pelos semitons 0, 2, 4, 7, 9 e 12 e mantêm o último tom até a sequência acabar. Os três efeitos usam o canal seco, e o pulo comum toca a −8 dB.
+`procedural/bake_score.py` sintetiza todas as músicas e quase todos os efeitos, com composições originais. A mesma paleta (marimba, kalimba, ocarina, baixo e percussão de mão) aparece nas músicas e nos efeitos. Todos usam o campo de ré maior e si menor, para combinar entre si. O vento e a cascata continuam com os WAVs anteriores.
 
-Para recriar apenas os três efeitos, rode `python3 audio/source/bake_short_effects.py`. Para substituir uma variação, coloque o WAV correspondente em `audio/source/`, por exemplo `jump_2.wav`. Registre sua licença e origem nos [créditos de áudio](docs/AUDIO_CREDITS.md) e rode `python3 procedural/import_samples.py`. O importador apara silêncio, aplica fades curtos e ajusta a intensidade antes de gravar PCM mono de 32 kHz e 16 bits em `audio/sfx/`. A pasta de fontes é ignorada pelo Godot. O jogo usa os WAVs numerados quando disponíveis e o WAV sem sufixo como fallback.
+| Momento | Arquivo em `audio/music/` |
+|---|---|
+| Menu | `title_loop.wav` |
+| Jardins Celestiais | `celestial_gardens_intro.wav` e `celestial_gardens_loop.wav` |
+| Ilhas do Ocaso | `dusk_isles_loop.wav` |
+| Perto do Guardião | Camada `*_percussion.wav` da ilha |
+| Guardião | `guardian_loop.wav` |
+| Toca secreta | `burrow_loop.wav` |
+| Cenoura-Cometa | `comet_loop.wav` |
 
-Para ouvir cada variação e as sequências das moedas e dos cristais, rode `godot tests/audio.tscn -- --listen`. Para verificar automaticamente a seleção, os formatos e os buses, rode `godot --headless tests/audio.tscn`.
+Os temas da toca e do cometa cobrem a música da fase, que continua do ponto em que estava. Pulo e cristal têm três variações e moeda tem duas. Moedas e cristais em sequência sobem pela escala pentatônica. Só os sons sem altura definida, como batidas e passos, variam de tom ao acaso.
+
+Rode `python3 procedural/bake_score.py`, com `sfx` ou `music` para refazer só uma parte, e reimporte o projeto. Para usar uma gravação, registre a licença nos [créditos de áudio](docs/AUDIO_CREDITS.md), coloque o WAV em `audio/source/` e rode `python3 procedural/import_samples.py`. Para ouvir as variações, rode `godot tests/audio.tscn -- --listen`.
+
+`tests/stress.tscn` joga as duas ilhas com entradas aleatórias repetíveis e acusa estados impossíveis. Use `-- --seeds=20 --seconds=20` para uma busca longa.
 
 ## Projeto
 
