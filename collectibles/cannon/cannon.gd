@@ -1,6 +1,12 @@
 extends Area3D
 
 @export var launch_speed := 14.0
+## Zero ou mais fixa a mira e mantém o arco do voo. Negativo conserva a mira oscilante.
+@export var fixed_angle := -1.0
+## Atraso do disparo automático. Zero aguarda o botão Pulo.
+@export var auto_fire := 0.0
+
+var ride_time := 0.0
 
 const RECOIL_TIME := 0.26
 const FLASH_TIME := 0.13
@@ -25,6 +31,9 @@ func capture(body: Node3D) -> void:
 		body.enter_cannon(self)
 		if body.cannon == self:
 			rider = body
+			ride_time = 0.0
+			if fixed_angle >= 0.0:
+				Audio.play(&"land", -5.0)
 			update_visuals()
 
 func has_rider() -> bool:
@@ -32,10 +41,13 @@ func has_rider() -> bool:
 
 func _physics_process(dt: float) -> void:
 	clock += dt
+	ride_time += dt
 	shot_age = minf(shot_age + dt, RECOIL_TIME)
 	update_visuals()
 
 func aim_angle() -> float:
+	if fixed_angle >= 0.0:
+		return deg_to_rad(fixed_angle)
 	return deg_to_rad(45.0 + 30.0 * sin(clock * 1.8))
 
 func update_visuals() -> void:
@@ -59,7 +71,15 @@ func launch_velocity() -> Vector3:
 	var direction := global_transform.basis * Vector3(cos(aim_angle()), sin(aim_angle()), 0)
 	return direction.normalized() * launch_speed
 
+func is_guided() -> bool:
+	return fixed_angle >= 0.0
+
+func ready_to_autofire() -> bool:
+	return auto_fire > 0.0 and ride_time >= auto_fire
+
 func fire() -> Vector3:
+	if is_guided():
+		Audio.play(&"pound", -6.0)
 	shot_direction = 1.0
 	shot_age = 0.0
 	update_visuals()

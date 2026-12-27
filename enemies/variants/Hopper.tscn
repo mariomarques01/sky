@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://enemies/mushroom/Mushroom.tscn" id="base"]
+[ext_resource type="Script" path="res://enemies/variants/hopper.gd" id="script"]
+[ext_resource type="PackedScene" path="res://enemies/mushroom/GrumpyGloop.glb" id="Slime"]
+
+[sub_resource type="StandardMaterial3D" id="Spring"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+albedo_color = Color(0.05, 0.42, 0.12, 1)
+
+[node name="Hopper" instance=ExtResource("base")]
+script = ExtResource("script")
+spore_tint = Color(0.62, 1, 0.55, 1)
+blink_eye = Vector4(0, 0, 0, 0)
+
+[node name="Slime" parent="Visual" index="0" instance=ExtResource("Slime")]
+position = Vector3(0, 0.3612, 0)
+scale = Vector3(0.6, 0.6, 0.6)

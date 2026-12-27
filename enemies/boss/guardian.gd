@@ -4,7 +4,26 @@ const AirMotion = preload("res://player/states/air_motion.gd")
 
 signal health_changed(current: int)
 
-enum Action { WINDUP, ATTACK, RECOVER }
+enum Action { WINDUP, ATTACK, RECOVER, FURY }
+enum Attack { JUMP, CHARGE, WAVES }
+
+const Shard = preload("res://enemies/boss/FallingShard.tscn")
+const Heart = preload("res://worlds/world_01/level_01/expansion/RecoveryHeart.tscn")
+# Each list repeats until the Guardian loses another point.
+const PATTERNS := {
+	3: [Attack.JUMP, Attack.JUMP],
+	2: [Attack.CHARGE, Attack.CHARGE, Attack.JUMP],
+	1: [Attack.WAVES, Attack.JUMP, Attack.WAVES, Attack.CHARGE],
+}
+const REVERSE_PATTERNS := {
+	3: [Attack.CHARGE, Attack.CHARGE],
+	2: [Attack.JUMP, Attack.JUMP, Attack.CHARGE],
+	1: [Attack.WAVES, Attack.CHARGE, Attack.JUMP, Attack.CHARGE],
+}
+const FURY_TIME := 2.3
+const SHARD_WARNING := .8
+const RIPPLE_REACH := 2.6
+const RIPPLE_SPEED := 5.2
 
 const MAX_HEALTH := 3
 const GUARDIAN_MUSIC := preload("res://audio/music/guardian_loop.wav")
@@ -17,7 +36,7 @@ const CHARGE_WINDUP := .55
 const WAVE_WINDUP := .57
 const JUMP_TIME := .66
 const CHARGE_TIME := .55
-const RECOVERY_TIME := .4
+const RECOVERY_TIME := .55
 const ARENA_RADIUS := 3.5
 const WAVE_TIME := 1.0
 const WAVE_SPEED := 8.0
@@ -26,6 +45,8 @@ const WAVE_SPEED := 8.0
 @export var reverse_opening := false
 @export var stomp_after_charge := false
 @export var activation_distance := 7.0
+## Ajudante que surge em cada fúria.
+@export var summon: PackedScene
 
 var stage_loop: AudioStreamWAV
 var health := MAX_HEALTH
@@ -47,6 +68,13 @@ var right_wave := MeshInstance3D.new()
 var left_wave := MeshInstance3D.new()
 var wave_hit := false
 var charge_recovery := false
+var attack := Attack.JUMP
+var step := 0
+var fury_start := Vector3.ZERO
+var shards_left := 0
+var ripple := -1.0
+var helpers: Array[Node] = []
+var heart_given := false
 
 @onready var origin := position
 @onready var target := get_tree().get_first_node_in_group("player") as CharacterBody3D
@@ -97,7 +125,9 @@ func advance_patrol(dt: float) -> void:
 		if camera:
 			camera.lock_arena(global_position)
 		health_changed.emit(health)
+		step = 0
 		_start_windup()
+	_update_ripple(dt)
 	cooldown = maxf(0.0, cooldown - dt)
 	_advance_attack(dt)
 
@@ -106,16 +136,19 @@ func animate_motion(dt: float) -> void:
 	var tilt := 0.0
 	if active:
 		match action:
+			Action.FURY:
+				squash = .10 * sin(action_time * 34.0)
+				tilt = .09 * sin(action_time * 27.0)
 			Action.WINDUP:
 				squash = .24 * clampf(action_time / _windup_duration(), 0.0, 1.0)
-				if health == 1:
+				if attack == Attack.WAVES:
 					squash *= 1.45
 				elif _jump_phase():
 					tilt = -.16 * signf(target.global_position.x - global_position.x)
 				else:
 					tilt = .23 * signf(target.global_position.x - global_position.x)
 			Action.ATTACK:
-				if health == 1:
+				if attack == Attack.WAVES:
 					squash = .23 * exp(-action_time * 9.0)
 				elif _jump_phase():
 					squash = -.18 * sin(PI * clampf(action_time / _attack_duration(), 0.0, 1.0))
@@ -132,13 +165,15 @@ func animate_motion(dt: float) -> void:
 func _advance_attack(dt: float) -> void:
 	action_time += dt
 	match action:
+		Action.FURY:
+			_advance_fury()
 		Action.WINDUP:
 			if action_time >= _windup_duration() - .0001:
 				_start_attack()
 		Action.ATTACK:
 			var duration := _attack_duration()
 			var progress := clampf(action_time / duration, 0.0, 1.0)
-			if health == 1:
+			if attack == Attack.WAVES:
 				_update_waves()
 			else:
 				position.x = lerpf(attack_start_x, attack_end_x, progress)
@@ -146,22 +181,26 @@ func _advance_attack(dt: float) -> void:
 					position.y = origin.y + (6.4 if alternate_attack else 7.2) * progress * (1.0 - progress)
 			if action_time >= duration:
 				waves.hide()
+				if attack == Attack.JUMP:
+					_start_ripple()
 				action = Action.RECOVER
 				action_time = 0.0
-				charge_recovery = stomp_after_charge and health > 1 and not _jump_phase()
+				# Every jump pair, charge or wave leaves a visible opening in the harder fight.
+				charge_recovery = stomp_after_charge and (attack != Attack.JUMP or alternate_attack)
 				if charge_recovery:
 					flash_material.albedo_color = Color("#50ead8")
 					_set_flash(true)
 		Action.RECOVER:
 			if action_time >= (1.25 if charge_recovery else RECOVERY_TIME):
-				alternate_attack = not alternate_attack
+				step += 1
+				alternate_attack = step % 2 == 1
 				_start_windup()
 
 func _windup_duration() -> float:
-	return WAVE_WINDUP if health == 1 else (JUMP_WINDUP if _jump_phase() else CHARGE_WINDUP)
+	return WAVE_WINDUP if attack == Attack.WAVES else (JUMP_WINDUP if _jump_phase() else CHARGE_WINDUP)
 
 func _attack_duration() -> float:
-	if health == 1:
+	if attack == Attack.WAVES:
 		return WAVE_TIME
 	if _jump_phase():
 		return JUMP_TIME * (.92 if alternate_attack else 1.0)
@@ -169,12 +208,14 @@ func _attack_duration() -> float:
 
 func _start_windup() -> void:
 	charge_recovery = false
+	var pattern: Array = (REVERSE_PATTERNS if reverse_opening else PATTERNS)[health]
+	attack = pattern[step % pattern.size()]
 	_set_flash(false)
 	action = Action.WINDUP
 	action_time = 0.0
 	waves.hide()
 	Audio.play(&"boss_warning")
-	flash_material.albedo_color = Color("#71dbff") if health == 1 else (
+	flash_material.albedo_color = Color("#71dbff") if attack == Attack.WAVES else (
 		Color("#ffe58b") if _jump_phase() else Color("#ff6748"))
 	_set_flash(true)
 
@@ -183,7 +224,7 @@ func _start_attack() -> void:
 	action_time = 0.0
 	_set_flash(false)
 	attack_start_x = position.x
-	if health == 1:
+	if attack == Attack.WAVES:
 		wave_hit = false
 		waves.show()
 		_update_waves()
@@ -197,10 +238,97 @@ func _start_attack() -> void:
 			attack_end_x = origin.x - (attack_end_x - origin.x)
 
 func _jump_phase() -> bool:
-	return health == (2 if reverse_opening else MAX_HEALTH)
+	return attack == Attack.JUMP
+
+func _start_fury() -> void:
+	action = Action.FURY
+	action_time = 0.0
+	fury_start = position
+	shards_left = 4 if health == 2 else 6
+	step = 0
+	alternate_attack = false
+	charge_recovery = false
+	waves.hide()
+	ripple = -1.0
+	cooldown = FURY_TIME + .1
+	flash_material.albedo_color = Color("#c46bff")
+	_set_flash(true)
+	Audio.play(&"boss_warning")
+
+func _advance_fury() -> void:
+	var glide := clampf(action_time / .45, 0.0, 1.0)
+	position.x = lerpf(fury_start.x, origin.x, glide)
+	position.y = origin.y + 1.8 * 4.0 * glide * (1.0 - glide)
+	var total := 4 if health == 2 else 6
+	var interval := .3 if health == 2 else .22
+	while shards_left > 0 and action_time >= .5 + interval * (total - shards_left):
+		_drop_shard(total - shards_left)
+		shards_left -= 1
+	if action_time >= FURY_TIME:
+		_summon_helper()
+		_give_heart()
+		cooldown = 0.0
+		_start_windup()
+
+func _drop_shard(index: int) -> void:
+	var shard := Shard.instantiate() as Node3D
+	# Every other shard tracks the player; the rest leave readable gaps.
+	var x := origin.x + (ARENA_RADIUS + .4) * (-1.0 if index % 4 == 1 else 1.0) * (.55 if index > 3 else 1.0)
+	if index % 2 == 0:
+		x = (get_parent() as Node3D).to_local(target.global_position).x
+	shard.position = Vector3(clampf(x, origin.x - ARENA_RADIUS - .8, origin.x + ARENA_RADIUS + .8), origin.y, 0)
+	shard.warning = SHARD_WARNING
+	get_parent().add_child(shard)
+	helpers.append(shard)
+
+func _summon_helper() -> void:
+	if summon == null:
+		return
+	var helper := summon.instantiate() as Node3D
+	var side := -signf(target.global_position.x - global_position.x)
+	helper.position = Vector3(origin.x + ARENA_RADIUS * (side if side != 0 else 1.0), origin.y, 0)
+	helper.limits = Vector2(origin.x - ARENA_RADIUS - .5, origin.x + ARENA_RADIUS + .5)
+	helper.add_to_group(&"arena_helper")
+	get_parent().add_child(helper)
+	helpers.append(helper)
+
+func _give_heart() -> void:
+	if heart_given or Game.health > 1:
+		return
+	heart_given = true
+	var heart := Heart.instantiate() as Node3D
+	heart.position = origin + Vector3(-ARENA_RADIUS, .8, 0)
+	get_parent().add_child(heart)
+	helpers.append(heart)
+
+func _clear_helpers() -> void:
+	for helper in helpers:
+		if is_instance_valid(helper):
+			helper.queue_free()
+	helpers.clear()
+
+func _start_ripple() -> void:
+	ripple = 0.0
+	wave_hit = false
+	Audio.play(&"pound", -4.0)
+	target.impact.emit()
+
+func _update_ripple(dt: float) -> void:
+	if ripple < 0.0:
+		return
+	ripple += RIPPLE_SPEED * dt
+	if ripple >= RIPPLE_REACH or attack != Attack.JUMP:
+		ripple = -1.0
+		if attack != Attack.WAVES or action != Action.ATTACK:
+			waves.hide()
+		return
+	waves.show()
+	_place_waves(ripple)
 
 func _update_waves() -> void:
-	var distance := action_time * WAVE_SPEED * (.87 if alternate_attack else 1.0)
+	_place_waves(action_time * WAVE_SPEED * (.87 if alternate_attack else 1.0))
+
+func _place_waves(distance: float) -> void:
 	right_wave.position = Vector3(distance, .17, 0)
 	left_wave.position = Vector3(-distance, .17, 0)
 	if wave_hit or not is_instance_valid(target) or target.recovery > 0.0:
@@ -224,6 +352,11 @@ func contact_player(body: CharacterBody3D) -> void:
 	if stomp_after_charge and not charge_recovery:
 		stomp = false
 	var pound: bool = body.air_move == AirMotion.Move.GROUND_POUND and body.velocity.y < 0.0
+	if action == Action.FURY:
+		# The shield tosses the player up instead of trapping them inside the Guardian.
+		if stomp or pound:
+			body.bounce()
+		return
 	if body.is_rolling() or not (stomp or pound):
 		if action == Action.ATTACK:
 			body.hurt(global_position.x)
@@ -236,6 +369,8 @@ func contact_player(body: CharacterBody3D) -> void:
 	health_changed.emit(health)
 	if health == 0:
 		waves.hide()
+		ripple = -1.0
+		_clear_helpers()
 		_set_flash(false)
 		if camera:
 			camera.focus_defeat(visual)
@@ -245,10 +380,8 @@ func contact_player(body: CharacterBody3D) -> void:
 	Audio.play(&"boss_hit")
 	if stomp:
 		body.stomp_enemy(Input.is_action_pressed("jump"))
-	cooldown = .85
 	clock = 0.0
-	position.y = origin.y
-	_start_windup()
+	_start_fury()
 
 func _on_player_state(state: StringName) -> void:
 	if state != &"Death" or not active or defeated:
@@ -257,6 +390,10 @@ func _on_player_state(state: StringName) -> void:
 	charge_recovery = false
 	health = MAX_HEALTH
 	alternate_attack = false
+	step = 0
+	ripple = -1.0
+	heart_given = false
+	_clear_helpers()
 	cooldown = 0.0
 	clock = 0.0
 	action = Action.WINDUP

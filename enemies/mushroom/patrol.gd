@@ -188,6 +188,7 @@ func contact_player(body: CharacterBody3D) -> void:
 
 func take_roll_hit(body: CharacterBody3D) -> void:
 	if not defeated and roll_vulnerable:
+		body.roll_chain = mini(body.roll_chain + 1, 5)
 		defeat(body, false)
 		body.register_roll_hit(global_position)
 
@@ -198,6 +199,8 @@ func defeat(body: CharacterBody3D, stomp: bool, award_coin := true) -> void:
 	var coins := 1
 	if stomp:
 		coins = body.stomp_enemy(Input.is_action_pressed("jump"))
+	elif body.is_in_group("player") and body.is_rolling():
+		coins = maxi(1, body.roll_chain)
 	if award_coin:
 		Game.collect(1, false, 0, coins)
 	var t := create_tween()
@@ -223,6 +226,11 @@ func emit_defeat_particles() -> void:
 	defeat_particles.reset_physics_interpolation()
 	defeat_particles.show()
 	defeat_particles.restart()
+
+func take_crush() -> void:
+	if not defeated:
+		defeated = true
+		burst()
 
 func take_rolling_stone_hit(stone: CharacterBody3D) -> void:
 	defeat(stone, false)

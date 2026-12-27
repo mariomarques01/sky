@@ -205,6 +205,12 @@ func hit_boss(boss: Area3D) -> void:
 	boss.contact_player(player)
 	player.reset_moves()
 
+func wait_for_fury(boss: Area3D) -> void:
+	for frame in 220:
+		if boss.action != boss.Action.FURY:
+			return
+		await frames(1)
+
 func wait_for_impact() -> void:
 	for frame in 8:
 		if not Game.is_hit_stopped():
@@ -236,8 +242,17 @@ func check_boss(phase_loop: AudioStreamWAV) -> void:
 	player.sliding = false
 	hit_boss(boss)
 	check(boss.health == 2 and bar.value == 2 and Game.is_hit_stopped(), "golpe no chefe atualiza o HUD e pausa a física")
-	var attack_start: Vector3 = boss.position
+	var health_before: int = Game.health
+	check(boss.action == boss.Action.FURY and boss.flashing, "acerto dispara a fúria")
 	await wait_for_impact()
+	await frames(50)
+	var shards := arena.get_children().filter(func(node: Node) -> bool: return node is Node3D and node.has_node("Shard"))
+	check(shards.size() >= 1 and Game.health == health_before, "fúria avisa onde os cristais vão cair antes do dano")
+	hit_boss(boss)
+	check(boss.health == 2, "Guardião fica protegido durante a fúria")
+	await wait_for_fury(boss)
+	var attack_start: Vector3 = boss.position
+	check(attack_start.is_equal_approx(boss.origin), "fúria termina no centro da arena")
 	await frames(26)
 	check(boss.action == boss.Action.WINDUP and boss.position.is_equal_approx(attack_start),
 		"chefe fica parado durante a antecipação da investida")
@@ -280,11 +295,12 @@ func check_boss(phase_loop: AudioStreamWAV) -> void:
 	await frames(2)
 	check(boss.active and bar.visible and bar.value == 3, "voltar à arena inicia outra luta com vida cheia")
 	hit_boss(boss)
-	await frames(60)
+	await wait_for_fury(boss)
 	hit_boss(boss)
-	check(boss.health == 1 and bar.value == 1 and boss.flashing, "terceira fase inicia com flash de ondas")
+	check(boss.health == 1 and bar.value == 1 and boss.flashing, "terceira fase inicia com a fúria")
+	player.position = boss.origin + Vector3.LEFT * 6
+	await wait_for_fury(boss)
 	attack_start = boss.position
-	await wait_for_impact()
 	await frames(26)
 	check(boss.position.is_equal_approx(attack_start) and boss.action == boss.Action.WINDUP,
 		"chefe fica parado durante a antecipação das ondas")

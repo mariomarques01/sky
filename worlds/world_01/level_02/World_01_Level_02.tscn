@@ -17,25 +17,44 @@
 
 [ext_resource type="PackedScene" path="res://enemies/variants/flyer.tscn" id="Flyer"]
 
+[ext_resource type="PackedScene" path="res://worlds/world_01/level_02/sections/DuskPath.tscn" id="DuskPath"]
+[ext_resource type="PackedScene" path="res://worlds/world_01/level_02/sections/DuskSky.tscn" id="DuskSky"]
+[ext_resource type="PackedScene" path="res://environment/Meadow.glb" id="Meadow"]
+[ext_resource type="PackedScene" path="res://enemies/variants/Hopper.tscn" id="Hopper"]
+[ext_resource type="Shader" path="res://shaders/dusk_stone.gdshader" id="Stone"]
+
+[sub_resource type="ProceduralSkyMaterial" id="DuskSkyMaterial"]
+sky_top_color = Color(0.17, 0.12, 0.38, 1)
+sky_horizon_color = Color(0.98, 0.55, 0.42, 1)
+sky_curve = 0.16
+ground_horizon_color = Color(0.92, 0.47, 0.45, 1)
+ground_bottom_color = Color(0.29, 0.17, 0.42, 1)
+ground_curve = 0.12
+
+[sub_resource type="Sky" id="DuskSkyDome"]
+sky_material = SubResource("DuskSkyMaterial")
+
 [sub_resource type="Environment" id="Dusk"]
-background_mode = 1
-background_color = Color(0.095, 0.082, 0.24, 1)
-ambient_light_source = 3
-ambient_light_color = Color(0.65, 0.70, 1, 1)
-ambient_light_energy = 0.8
-
-[sub_resource type="StandardMaterial3D" id="ArrivalColor"]
-albedo_color = Color(0.24, 0.26, 0.46, 1)
-
-[sub_resource type="BoxMesh" id="ArrivalMesh"]
-size = Vector3(15, 2, 3.6)
-material = SubResource("ArrivalColor")
+background_mode = 2
+sky = SubResource("DuskSkyDome")
+tonemap_mode = 2
+fog_enabled = true
+fog_mode = 1
+fog_depth_begin = 16.0
+fog_depth_end = 70.0
+fog_density = 0.5
+fog_sky_affect = 0.12
+fog_light_color = Color(0.82, 0.5, 0.56, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.82, 0.74, 1, 1)
+ambient_light_energy = 0.62
 
 [sub_resource type="BoxShape3D" id="ArrivalShape"]
 size = Vector3(15, 2, 3.6)
 
-[sub_resource type="StandardMaterial3D" id="LowRoofColor"]
-albedo_color = Color(0.30, 0.43, 0.45, 1)
+[sub_resource type="ShaderMaterial" id="LowRoofColor"]
+shader = ExtResource("Stone")
+shader_parameter/tint = Color(0.5, 0.42, 0.6, 1)
 
 [sub_resource type="BoxMesh" id="LowRoofMesh"]
 size = Vector3(7.3, 0.38, 2.1)
@@ -54,18 +73,12 @@ material = SubResource("RollCrateColor")
 [sub_resource type="BoxShape3D" id="RollCrateShape"]
 size = Vector3(0.65, 0.64, 0.95)
 
-[sub_resource type="StandardMaterial3D" id="WallApproachColor"]
-albedo_color = Color(0.24, 0.26, 0.46, 1)
-
-[sub_resource type="BoxMesh" id="WallApproachMesh"]
-size = Vector3(5.3, 2, 3.6)
-material = SubResource("WallApproachColor")
-
 [sub_resource type="BoxShape3D" id="WallApproachShape"]
 size = Vector3(5.3, 2, 3.6)
 
-[sub_resource type="StandardMaterial3D" id="GripWallColor"]
-albedo_color = Color(0.39, 0.33, 0.61, 1)
+[sub_resource type="ShaderMaterial" id="GripWallColor"]
+shader = ExtResource("Stone")
+shader_parameter/tint = Color(0.62, 0.42, 0.56, 1)
 
 [sub_resource type="BoxMesh" id="GripWallMesh"]
 size = Vector3(1, 3.7, 3)
@@ -74,22 +87,8 @@ material = SubResource("GripWallColor")
 [sub_resource type="BoxShape3D" id="GripWallShape"]
 size = Vector3(1, 3.7, 3)
 
-[sub_resource type="StandardMaterial3D" id="WallLandingColor"]
-albedo_color = Color(0.24, 0.26, 0.46, 1)
-
-[sub_resource type="BoxMesh" id="WallLandingMesh"]
-size = Vector3(8.45, 2.3, 3.5)
-material = SubResource("WallLandingColor")
-
 [sub_resource type="BoxShape3D" id="WallLandingShape"]
 size = Vector3(8.45, 2.3, 3.5)
-
-[sub_resource type="StandardMaterial3D" id="LastIslandColor"]
-albedo_color = Color(0.24, 0.26, 0.46, 1)
-
-[sub_resource type="BoxMesh" id="LastIslandMesh"]
-size = Vector3(14, 2, 4)
-material = SubResource("LastIslandColor")
 
 [sub_resource type="BoxShape3D" id="LastIslandShape"]
 size = Vector3(14, 2, 4)
@@ -117,8 +116,9 @@ environment = SubResource("Dusk")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(-40, -38, 0)
-light_color = Color(1, 0.65, 0.48, 1)
-light_energy = 1.05
+light_color = Color(1, 0.76, 0.6, 1)
+light_energy = 1.25
+shadow_enabled = true
 
 [node name="Arrival" type="StaticBody3D" parent="."]
 position = Vector3(4.8, -1, 0)
@@ -126,8 +126,9 @@ position = Vector3(4.8, -1, 0)
 [node name="Collision" type="CollisionShape3D" parent="Arrival"]
 shape = SubResource("ArrivalShape")
 
-[node name="Mesh" type="MeshInstance3D" parent="Arrival"]
-mesh = SubResource("ArrivalMesh")
+[node name="Mesh" parent="Arrival" instance=ExtResource("Meadow")]
+position = Vector3(0, 0.985, 0)
+scale = Vector3(1.33, 0.8, 0.913)
 
 [node name="LowRoof" type="StaticBody3D" parent="."]
 position = Vector3(5.7, 1.29, 0)
@@ -173,8 +174,9 @@ position = Vector3(15.8, -1, 0)
 [node name="Collision" type="CollisionShape3D" parent="WallApproach"]
 shape = SubResource("WallApproachShape")
 
-[node name="Mesh" type="MeshInstance3D" parent="WallApproach"]
-mesh = SubResource("WallApproachMesh")
+[node name="Mesh" parent="WallApproach" instance=ExtResource("Meadow")]
+position = Vector3(0, 0.985, 0)
+scale = Vector3(0.487, 0.68, 0.913)
 
 [node name="WallStep" type="StaticBody3D" parent="."]
 position = Vector3(16.45, 0.46, 0)
@@ -200,8 +202,9 @@ position = Vector3(23.675, 1.05, 0)
 [node name="Collision" type="CollisionShape3D" parent="WallLanding"]
 shape = SubResource("WallLandingShape")
 
-[node name="Mesh" type="MeshInstance3D" parent="WallLanding"]
-mesh = SubResource("WallLandingMesh")
+[node name="Mesh" parent="WallLanding" instance=ExtResource("Meadow")]
+position = Vector3(0, 1.135, 0)
+scale = Vector3(0.7609, 0.72, 0.8913)
 
 [node name="WallCheckpoint" instance=ExtResource("Checkpoint") parent="."]
 position = Vector3(24, 2.65, 0)
@@ -237,27 +240,33 @@ persistent_id = "ocaso_muralha"
 [node name="WindWalk" instance=ExtResource("WindWalk") parent="."]
 position = Vector3(-74.7, -0.53, 0)
 
+[node name="DuskPath" parent="." instance=ExtResource("DuskPath")]
+
+[node name="DuskSky" parent="." instance=ExtResource("DuskSky")]
+
 [node name="LastIsland" type="StaticBody3D" parent="."]
-position = Vector3(56, 1.82, 0)
+position = Vector3(194.5, 5.4, 0)
 
 [node name="Collision" type="CollisionShape3D" parent="LastIsland"]
 shape = SubResource("LastIslandShape")
 
-[node name="Mesh" type="MeshInstance3D" parent="LastIsland"]
-mesh = SubResource("LastIslandMesh")
+[node name="Mesh" parent="LastIsland" instance=ExtResource("Meadow")]
+position = Vector3(0, 0.985, 0)
+scale = Vector3(1.243, 0.92, 1)
 
 [node name="ArenaCheckpoint" instance=ExtResource("Checkpoint") parent="."]
-position = Vector3(50.1, 3.27, 0)
+position = Vector3(188.6, 6.85, 0)
 
 [node name="ArenaTreasure" instance=ExtResource("Chest") parent="."]
-position = Vector3(51.4, 2.82, 0)
+position = Vector3(189.9, 6.4, 0)
 persistent_id = "ocaso_arena"
 
 [node name="Guardian" instance=ExtResource("Guardian") parent="."]
-position = Vector3(57.5, 2.82, 0)
+position = Vector3(196, 6.4, 0)
 reverse_opening = true
 stomp_after_charge = true
 activation_distance = 5.5
+summon = ExtResource("Hopper")
 finish_beacon = ExtResource("Goal")
 
 [node name="Player" instance=ExtResource("Player") parent="."]
@@ -265,7 +274,8 @@ position = Vector3(-1.5, 0.12, 0)
 
 [node name="CameraRig" type="Camera3D" parent="."]
 script = ExtResource("Camera")
-bounds = Vector2(-2, 63)
+bounds = Vector2(-2, 200)
+elevation_weight = 0.96
 fov = 39
 current = true
 

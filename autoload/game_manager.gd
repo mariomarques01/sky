@@ -2,6 +2,8 @@ extends Node
 signal changed
 signal checkpoint_activated
 signal collected(kind: int)
+signal coin_reward(healed: bool)
+const COINS_PER_REWARD := 30
 signal finished
 const LevelDefinition = preload("res://worlds/level_definition.gd")
 var level := LevelDefinition.new()
@@ -99,13 +101,23 @@ func collect(kind: int, completes_level := true, bonus := 0, amount := 1) -> voi
 			return
 		goal_bonus = bonus
 		counts[1] += goal_bonus
+	var rewards_before := floori(counts[1] / float(COINS_PER_REWARD))
 	counts[kind] += amount
+	if kind == 1 and floori(counts[1] / float(COINS_PER_REWARD)) > rewards_before:
+		grant_coin_reward()
 	Audio.play(&"coin" if kind == 1 else &"crystal")
 	changed.emit()
 	sync_treasure_rating()
 	collected.emit(kind)
 	if kind == 2 and completes_level:
 		finish_level()
+
+func grant_coin_reward() -> void:
+	var healed := health < 3
+	if healed:
+		health += 1
+	Audio.play(&"heal")
+	coin_reward.emit(healed)
 
 func sync_treasure_rating() -> void:
 	var stars := treasure_stars()

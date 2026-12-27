@@ -100,8 +100,9 @@ static func update_pole(player: CharacterBody3D, axis: float, dt: float, jump_pr
 	player.visual.update_pose(&"Climb", player.facing, absf(climb_speed), dt, player.health.shield)
 
 static func update_cannon(player: CharacterBody3D, jump_pressed: bool) -> void:
-	if not jump_pressed:
+	if not jump_pressed and not player.cannon.ready_to_autofire():
 		return
+	player.guided_flight = player.cannon.is_guided()
 	player.velocity = player.cannon.fire()
 	player.cannon = null
 	player.facing = signf(player.velocity.x)

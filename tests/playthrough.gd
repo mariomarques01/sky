@@ -370,8 +370,12 @@ func _ready() -> void:
 	await check_touch_movement(pad)
 	player.position = Vector3(-3, .12, 0)
 	player.velocity = Vector3.ZERO
-	player.stop_roll()
 	await frames(10)
+	check(player.is_rolling(), "rolo pedido um pouco antes do pouso começa ao tocar o chão")
+	player.reset_moves()
+	player.velocity = Vector3.ZERO
+	player.position = Vector3(-3, .02, 0)
+	await frames(2)
 	check(not Input.is_action_pressed("jump") and not Input.is_action_pressed("right"),"liberação dos dedos")
 	var toggle := InputEventAction.new()
 	toggle.action = &"touch_toggle"

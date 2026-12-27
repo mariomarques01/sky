@@ -61,7 +61,7 @@ estiver ocupado, a cenoura concede seu poder na hora.
 
 Depois do Guardião, atravesse a meta luminosa mais alto para ganhar até nove
 moedas. Os tesouros persistentes rendem uma estrela por terço encontrado.
-O **Mapa das ilhas** abre ao escolher **Jogar** no menu principal e aparece de novo na conclusão da fase. Mostra os caminhos, as estrelas e as ilhas disponíveis. Conclua os Jardins Celestiais para abrir as **Ilhas do Ocaso** pelo mapa ou pelo botão **Próxima fase**. O Ocaso tem quatro checkpoints, uma subida de parede, um slime que foge e volta ao seu ponto de origem, as cenouras de Salto Dourado e Orelhas Planadoras e um Guardião que começa pela investida. Pisões consecutivos antes de pousar rendem moedas crescentes, até cinco por inimigo.
+O **Mapa das ilhas** abre ao escolher **Jogar** no menu principal e aparece de novo na conclusão da fase. Mostra os caminhos, as estrelas e as ilhas disponíveis. Conclua os Jardins Celestiais para abrir as **Ilhas do Ocaso** pelo mapa ou pelo botão **Próxima fase**. O Ocaso tem sete checkpoints, uma subida de parede, o caminho do Botão do Sol, a corrida da avalanche, a sequência de canhões, um slime que foge e volta ao seu ponto de origem, as cenouras de Salto Dourado e Orelhas Planadoras e um Guardião que começa pela investida. Pisões consecutivos antes de pousar rendem moedas crescentes, até cinco por inimigo.
 
 O menu de pausa permite reduzir o tremor da câmera. Os passos de grama, pedra
 e madeira usam sons procedurais temporários gerados por `procedural/bake_audio.py`.
@@ -73,6 +73,21 @@ As dicas contextuais de rolo, parede, borda, cipó, impacto vertical e planeio a
 O rolo dura 1,95 s e recarrega em 0,45 s. Rastejantes e voadores ao alcance podem ser derrotados com rolo ou pisão. Espinhos e Cascos de Pedra exigem impacto vertical. O Guardião mantém três pontos de vida, com cores e poses de antecipação próprias para salto, investida e ondas.
 
 Para ativar a regra opcional de dano, defina `DAMAGE_CONSUMES_POWER = true` em `core/components/health.gd`. A Casca de Cristal absorve o golpe primeiro. Depois, o dano remove o poder ativo adquirido mais recentemente antes de descontar um coração. A cenoura na reserva fica guardada.
+
+## Mecânicas da aventura
+
+- **Lanternas** soltam moedas, ou um coração, com uma cabeçada por baixo ou um impacto vertical por cima.
+- **Botão do Sol** revela plataformas de luz por alguns segundos. O tique acelera quando o tempo está acabando.
+- **Flor-mola** lança o coelho quando ele passa ou cai sobre ela.
+- **Slime saltador** agacha antes de pular. Pisão e rolo o derrotam.
+- **Rolo em sequência**: cada alvo prolonga o rolo em 0,4 s, até a duração máxima, e rende uma moeda a mais que o anterior, até cinco.
+- **30 moedas** recuperam um coração. Com a vida cheia, dão uma Casca de Cristal.
+- **Avalanche** (Ocaso): o pedregulho persegue o coelho e recomeça depois de uma queda.
+- **Canhões em sequência** (Ocaso): o primeiro espera Pulo e os seguintes disparam sozinhos.
+
+Depois de cada golpe, o Guardião entra em **fúria**: volta ao centro, fica protegido e derruba cristais sobre as marcas vermelhas. Ao cair dos saltos, ele solta ondas curtas. Com um ponto de vida, ele mistura ondas, saltos e investidas. No Ocaso, ele chama um slime saltador a cada fúria, e o pisão só funciona quando ele brilha em verde.
+
+O jogo pausa sozinho quando perde o foco. `procedural/build_adventure.py` gera os trechos novos, e `tests/ocaso.tscn` percorre o Ocaso e vence os dois Guardiões com entradas de jogador.
 
 ## Sons de pulo e coleta
 

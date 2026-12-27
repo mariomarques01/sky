@@ -56,6 +56,8 @@ static func try_jump(player: CharacterBody3D, axis: float, wants_crouch: bool) -
 		AirMotion.Move.GOLDEN_JUMP: player.jumps = 3
 		AirMotion.Move.DOUBLE_JUMP: player.jumps = 2
 		_: player.jumps = 1
+	player.guided_flight = false
+	player.buffered_roll_time = 0.0
 	player.sliding = false
 	player.skid_direction = 0
 	player.wall_time = 0

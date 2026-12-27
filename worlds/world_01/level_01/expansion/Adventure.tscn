@@ -1,0 +1,103 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://environment/adventure/LanternBlock.tscn" id="Lantern"]
+[ext_resource type="PackedScene" path="res://environment/adventure/SunSwitch.tscn" id="Switch"]
+[ext_resource type="PackedScene" path="res://environment/adventure/EchoPlatform.tscn" id="Echo"]
+[ext_resource type="PackedScene" path="res://collectibles/Coin.tscn" id="Coin"]
+[ext_resource type="PackedScene" path="res://enemies/variants/Hopper.tscn" id="Hopper"]
+[ext_resource type="PackedScene" path="res://environment/adventure/SpringFlower.tscn" id="Spring"]
+[ext_resource type="PackedScene" path="res://worlds/world_01/level_01/expansion/RecoveryHeart.tscn" id="Heart"]
+[ext_resource type="PackedScene" path="res://enemies/mushroom/Mushroom.tscn" id="Crawler"]
+
+[node name="Adventure" type="Node3D"]
+
+[node name="StartLantern" parent="." instance=ExtResource("Lantern")]
+position = Vector3(12.3, 3.4, 0)
+coins = 3
+
+[node name="SunSwitch" parent="." instance=ExtResource("Switch")]
+position = Vector3(56.4, 2.3, 0)
+path = NodePath("../SunPath")
+duration = 9.0
+
+[node name="SunPath" parent="." type="Node3D"]
+
+[node name="Step" parent="SunPath" instance=ExtResource("Echo")]
+position = Vector3(58.9, 4.4, 0)
+
+[node name="StepCoin" parent="SunPath" instance=ExtResource("Coin")]
+position = Vector3(58.4, 5.2, 0)
+
+[node name="StepCoin2" parent="SunPath" instance=ExtResource("Coin")]
+position = Vector3(59.4, 5.2, 0)
+
+[node name="Step2" parent="SunPath" instance=ExtResource("Echo")]
+position = Vector3(61.5, 5.6, 0)
+
+[node name="StepCoin3" parent="SunPath" instance=ExtResource("Coin")]
+position = Vector3(61, 6.4, 0)
+
+[node name="StepCoin4" parent="SunPath" instance=ExtResource("Coin")]
+position = Vector3(62, 6.4, 0)
+
+[node name="Step3" parent="SunPath" instance=ExtResource("Echo")]
+position = Vector3(64.1, 6.8, 0)
+
+[node name="StepCoin5" parent="SunPath" instance=ExtResource("Coin")]
+position = Vector3(63.6, 7.6, 0)
+
+[node name="StepCoin6" parent="SunPath" instance=ExtResource("Coin")]
+position = Vector3(64.6, 7.6, 0)
+
+[node name="BigLantern" parent="SunPath" instance=ExtResource("Lantern")]
+position = Vector3(64.1, 9.55, 0)
+coins = 8
+
+[node name="TempleHopper" parent="." instance=ExtResource("Hopper")]
+position = Vector3(65.2, 2.3, 0)
+limits = Vector2(64, 66.4)
+
+[node name="MeadowSpring" parent="." instance=ExtResource("Spring")]
+position = Vector3(67.3, 2.3, 0)
+
+[node name="SpringCoin" parent="." instance=ExtResource("Coin")]
+position = Vector3(67.7, 4.7, 0)
+
+[node name="SpringCoin2" parent="." instance=ExtResource("Coin")]
+position = Vector3(68.6, 5.7, 0)
+
+[node name="SpringCoin3" parent="." instance=ExtResource("Coin")]
+position = Vector3(69.6, 6, 0)
+
+[node name="SpringCoin4" parent="." instance=ExtResource("Coin")]
+position = Vector3(70.6, 5.7, 0)
+
+[node name="SpringCoin5" parent="." instance=ExtResource("Coin")]
+position = Vector3(71.5, 4.7, 0)
+
+[node name="CorridorLantern" parent="." instance=ExtResource("Lantern")]
+position = Vector3(177.4, 6.2, 0)
+prize = ExtResource("Heart")
+
+[node name="RollLine" parent="." instance=ExtResource("Crawler")]
+position = Vector3(181.9, 2.73, 0)
+limits = Vector2(181.6, 182.2)
+speed = 0.4
+
+[node name="RollLine2" parent="." instance=ExtResource("Crawler")]
+position = Vector3(183.3, 2.73, 0)
+limits = Vector2(183, 183.6)
+speed = 0.4
+
+[node name="RollLine3" parent="." instance=ExtResource("Crawler")]
+position = Vector3(184.7, 2.73, 0)
+limits = Vector2(184.4, 185)
+speed = 0.4
+
+[node name="EntranceLantern" parent="." instance=ExtResource("Lantern")]
+position = Vector3(188.4, 5.48, 0)
+coins = 5
+
+[node name="GuardianLantern" parent="." instance=ExtResource("Lantern")]
+position = Vector3(210.4, 6.65, 0)
+prize = ExtResource("Heart")

@@ -1,0 +1,90 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://environment/adventure/spring_flower.gd" id="Script"]
+
+[sub_resource type="CylinderShape3D" id="Shape"]
+radius = 0.5
+height = 0.36
+
+[sub_resource type="StandardMaterial3D" id="Leaf"]
+albedo_color = Color(0.2, 0.62, 0.28, 1)
+roughness = 0.8
+
+[sub_resource type="CylinderMesh" id="Stem"]
+material = SubResource("Leaf")
+top_radius = 0.2
+bottom_radius = 0.42
+height = 0.2
+radial_segments = 10
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="Petal"]
+albedo_color = Color(1, 0.36, 0.55, 1)
+emission_enabled = true
+emission = Color(0.3, 0.04, 0.1, 1)
+roughness = 0.6
+
+[sub_resource type="SphereMesh" id="PetalMesh"]
+material = SubResource("Petal")
+radius = 0.24
+height = 0.2
+radial_segments = 10
+rings = 5
+
+[sub_resource type="StandardMaterial3D" id="Core"]
+albedo_color = Color(1, 0.82, 0.25, 1)
+emission_enabled = true
+emission = Color(0.35, 0.22, 0.02, 1)
+
+[sub_resource type="CylinderMesh" id="CoreMesh"]
+material = SubResource("Core")
+top_radius = 0.3
+bottom_radius = 0.26
+height = 0.12
+radial_segments = 14
+rings = 1
+
+[node name="SpringFlower" type="Area3D"]
+script = ExtResource("Script")
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.2, 0)
+shape = SubResource("Shape")
+
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="Stem" type="MeshInstance3D" parent="Visual"]
+position = Vector3(0, 0.1, 0)
+mesh = SubResource("Stem")
+
+[node name="Core" type="MeshInstance3D" parent="Visual"]
+position = Vector3(0, 0.33, 0)
+mesh = SubResource("CoreMesh")
+
+[node name="Petal0" type="MeshInstance3D" parent="Visual"]
+position = Vector3(0.380, 0.25, 0.000)
+mesh = SubResource("PetalMesh")
+
+[node name="Petal1" type="MeshInstance3D" parent="Visual"]
+position = Vector3(0.237, 0.25, 0.297)
+mesh = SubResource("PetalMesh")
+
+[node name="Petal2" type="MeshInstance3D" parent="Visual"]
+position = Vector3(-0.085, 0.25, 0.370)
+mesh = SubResource("PetalMesh")
+
+[node name="Petal3" type="MeshInstance3D" parent="Visual"]
+position = Vector3(-0.342, 0.25, 0.165)
+mesh = SubResource("PetalMesh")
+
+[node name="Petal4" type="MeshInstance3D" parent="Visual"]
+position = Vector3(-0.342, 0.25, -0.165)
+mesh = SubResource("PetalMesh")
+
+[node name="Petal5" type="MeshInstance3D" parent="Visual"]
+position = Vector3(-0.085, 0.25, -0.370)
+mesh = SubResource("PetalMesh")
+
+[node name="Petal6" type="MeshInstance3D" parent="Visual"]
+position = Vector3(0.237, 0.25, -0.297)
+mesh = SubResource("PetalMesh")

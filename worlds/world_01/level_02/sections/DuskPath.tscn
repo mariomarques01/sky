@@ -1,0 +1,393 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://shaders/dusk_stone.gdshader" id="Stone"]
+[ext_resource type="PackedScene" path="res://worlds/world_01/level_01/expansion/FloatingPlatform.tscn" id="Island"]
+[ext_resource type="PackedScene" path="res://environment/adventure/LanternBlock.tscn" id="Lantern"]
+[ext_resource type="PackedScene" path="res://enemies/mushroom/Mushroom.tscn" id="Crawler"]
+[ext_resource type="PackedScene" path="res://worlds/world_01/level_01/expansion/Checkpoint.tscn" id="Checkpoint"]
+[ext_resource type="PackedScene" path="res://environment/adventure/SunSwitch.tscn" id="Switch"]
+[ext_resource type="PackedScene" path="res://environment/adventure/EchoPlatform.tscn" id="Echo"]
+[ext_resource type="PackedScene" path="res://collectibles/Coin.tscn" id="Coin"]
+[ext_resource type="PackedScene" path="res://worlds/world_01/level_01/expansion/RecoveryHeart.tscn" id="Heart"]
+[ext_resource type="PackedScene" path="res://enemies/variants/Hopper.tscn" id="Hopper"]
+[ext_resource type="PackedScene" path="res://environment/adventure/SpringFlower.tscn" id="Spring"]
+[ext_resource type="PackedScene" path="res://worlds/world_01/level_01/expansion/MovingPlatform.tscn" id="Moving"]
+[ext_resource type="PackedScene" path="res://enemies/variants/flyer.tscn" id="Flyer"]
+[ext_resource type="Script" path="res://environment/movement/falling_platform.gd" id="Falling"]
+[ext_resource type="PackedScene" path="res://worlds/world_01/level_01/expansion/SurpriseCrate.tscn" id="Crate"]
+[ext_resource type="PackedScene" path="res://environment/adventure/Avalanche.tscn" id="Avalanche"]
+[ext_resource type="PackedScene" path="res://collectibles/cannon/Cannon.tscn" id="Cannon"]
+
+[sub_resource type="ShaderMaterial" id="RoofStone"]
+shader = ExtResource("Stone")
+shader_parameter/tint = Color(0.52, 0.4, 0.6, 1)
+
+[sub_resource type="BoxShape3D" id="FallSensor"]
+size = Vector3(2, 0.32, 1.5)
+
+[sub_resource type="BoxMesh" id="RoofMesh"]
+size = Vector3(5, 0.38, 2.6)
+material = SubResource("RoofStone")
+
+[sub_resource type="BoxShape3D" id="RoofShape"]
+size = Vector3(5, 0.38, 2.6)
+
+[node name="DuskPath" type="Node3D"]
+
+[node name="LanternGarden" parent="." instance=ExtResource("Island")]
+position = Vector3(56, 2.82, 0)
+dimensions = Vector3(11, 3.4, 4)
+meadow = true
+
+[node name="Lantern" parent="." instance=ExtResource("Lantern")]
+position = Vector3(53.1, 5.57, 0)
+coins = 1
+
+[node name="Lantern2" parent="." instance=ExtResource("Lantern")]
+position = Vector3(54, 5.57, 0)
+coins = 5
+
+[node name="Lantern3" parent="." instance=ExtResource("Lantern")]
+position = Vector3(54.9, 5.57, 0)
+coins = 1
+
+[node name="RollLine" parent="." instance=ExtResource("Crawler")]
+position = Vector3(56.6, 2.82, 0)
+limits = Vector2(56.3, 56.9)
+speed = 0.4
+
+[node name="RollLine2" parent="." instance=ExtResource("Crawler")]
+position = Vector3(58, 2.82, 0)
+limits = Vector2(57.7, 58.3)
+speed = 0.4
+
+[node name="RollLine3" parent="." instance=ExtResource("Crawler")]
+position = Vector3(59.4, 2.82, 0)
+limits = Vector2(59.1, 59.7)
+speed = 0.4
+
+[node name="SwitchIsland" parent="." instance=ExtResource("Island")]
+position = Vector3(66.15, 2.82, 0)
+dimensions = Vector3(5.9, 3.4, 4)
+meadow = true
+
+[node name="SwitchCheckpoint" parent="." instance=ExtResource("Checkpoint")]
+position = Vector3(64.4, 3.27, 0)
+
+[node name="SunSwitch" parent="." instance=ExtResource("Switch")]
+position = Vector3(67.6, 2.82, 0)
+path = NodePath("../SunPath")
+duration = 8.0
+
+[node name="SunPath" parent="." type="Node3D"]
+
+[node name="Step" parent="SunPath" instance=ExtResource("Echo")]
+position = Vector3(71.2, 3.3, 0)
+
+[node name="StepCoin" parent="SunPath" instance=ExtResource("Coin")]
+position = Vector3(71.2, 4.1, 0)
+
+[node name="Step2" parent="SunPath" instance=ExtResource("Echo")]
+position = Vector3(74, 4.1, 0)
+
+[node name="StepCoin2" parent="SunPath" instance=ExtResource("Coin")]
+position = Vector3(74, 4.9, 0)
+
+[node name="Step3" parent="SunPath" instance=ExtResource("Echo")]
+position = Vector3(76.8, 3.9, 0)
+
+[node name="StepCoin3" parent="SunPath" instance=ExtResource("Coin")]
+position = Vector3(76.8, 4.7, 0)
+
+[node name="Step4" parent="SunPath" instance=ExtResource("Echo")]
+position = Vector3(79.6, 3.4, 0)
+
+[node name="StepCoin4" parent="SunPath" instance=ExtResource("Coin")]
+position = Vector3(79.6, 4.2, 0)
+
+[node name="SpringIsland" parent="." instance=ExtResource("Island")]
+position = Vector3(85.6, 3.2, 0)
+dimensions = Vector3(8.8, 3.4, 4)
+meadow = true
+
+[node name="ClimbLantern" parent="." instance=ExtResource("Lantern")]
+position = Vector3(84.1, 5.95, 0)
+prize = ExtResource("Heart")
+
+[node name="ClimbHopper" parent="." instance=ExtResource("Hopper")]
+position = Vector3(84.8, 3.2, 0)
+limits = Vector2(82.9, 86.7)
+
+[node name="ClimbSpring" parent="." instance=ExtResource("Spring")]
+position = Vector3(88.9, 3.2, 0)
+launch_speed = 14.0
+
+[node name="ClimbCoin" parent="." instance=ExtResource("Coin")]
+position = Vector3(89.2, 5, 0)
+
+[node name="ClimbCoin2" parent="." instance=ExtResource("Coin")]
+position = Vector3(89.8, 6.4, 0)
+
+[node name="ClimbCoin3" parent="." instance=ExtResource("Coin")]
+position = Vector3(90.5, 7.6, 0)
+
+[node name="ClimbLedge" parent="." instance=ExtResource("Island")]
+position = Vector3(91.8, 6.6, 0)
+dimensions = Vector3(2.8, 1.8, 3)
+meadow = true
+
+[node name="ClimbLift" parent="." instance=ExtResource("Moving")]
+position = Vector3(95.5, 8, 0)
+dimensions = Vector3(2.3, 1.2, 3)
+travel = Vector3(0, 1.1, 0)
+period = 4.4
+
+[node name="ClimbRest" parent="." instance=ExtResource("Island")]
+position = Vector3(98.8, 9.4, 0)
+dimensions = Vector3(2.4, 1.8, 3)
+meadow = true
+
+[node name="ClimbFlyer" parent="." instance=ExtResource("Flyer")]
+position = Vector3(98.8, 11.4, 0)
+amplitude = Vector2(1.1, 0.3)
+
+[node name="FallStep" parent="." instance=ExtResource("Moving")]
+position = Vector3(101.6, 9.9, 0)
+script = ExtResource("Falling")
+dimensions = Vector3(1.7, 0.85, 2)
+
+[node name="Sensor" parent="FallStep" type="Area3D"]
+position = Vector3(0, 0.14, 0)
+collision_layer = 0
+
+[node name="Collision" parent="FallStep/Sensor" type="CollisionShape3D"]
+shape = SubResource("FallSensor")
+
+[node name="FallStep2" parent="." instance=ExtResource("Moving")]
+position = Vector3(104, 10.3, 0)
+script = ExtResource("Falling")
+dimensions = Vector3(1.7, 0.85, 2)
+
+[node name="Sensor" parent="FallStep2" type="Area3D"]
+position = Vector3(0, 0.14, 0)
+collision_layer = 0
+
+[node name="Collision" parent="FallStep2/Sensor" type="CollisionShape3D"]
+shape = SubResource("FallSensor")
+
+[node name="BoulderPerch" parent="." instance=ExtResource("Island")]
+position = Vector3(103.8, 14.6, 0)
+dimensions = Vector3(2.5, 1.5, 2.6)
+meadow = true
+
+[node name="RunStart" parent="." instance=ExtResource("Island")]
+position = Vector3(110.5, 10.6, 0)
+dimensions = Vector3(9.8, 3.4, 4)
+meadow = true
+
+[node name="RunCheckpoint" parent="." instance=ExtResource("Checkpoint")]
+position = Vector3(107.2, 11.05, 0)
+
+[node name="RunCrawler" parent="." instance=ExtResource("Crawler")]
+position = Vector3(113.6, 10.6, 0)
+limits = Vector2(113.2, 114)
+speed = 0.5
+
+[node name="RunDrop" parent="." instance=ExtResource("Island")]
+position = Vector3(119.6, 9.5, 0)
+dimensions = Vector3(8.8, 3.4, 4)
+meadow = true
+
+[node name="RunCrate" parent="." instance=ExtResource("Crate")]
+position = Vector3(118.6, 9.5, 0)
+
+[node name="RunCrawler2" parent="." instance=ExtResource("Crawler")]
+position = Vector3(120.9, 9.5, 0)
+limits = Vector2(120.6, 121.2)
+speed = 0.4
+
+[node name="RunCrawler3" parent="." instance=ExtResource("Crawler")]
+position = Vector3(122.3, 9.5, 0)
+limits = Vector2(122, 122.6)
+speed = 0.4
+
+[node name="RunTunnel" parent="." instance=ExtResource("Island")]
+position = Vector3(130.9, 8.5, 0)
+dimensions = Vector3(10.1, 3.4, 4)
+meadow = true
+
+[node name="TunnelRoof" parent="." type="StaticBody3D"]
+position = Vector3(130.6, 9.79, 0)
+
+[node name="Mesh" parent="TunnelRoof" type="MeshInstance3D"]
+mesh = SubResource("RoofMesh")
+
+[node name="Collision" parent="TunnelRoof" type="CollisionShape3D"]
+shape = SubResource("RoofShape")
+
+[node name="RunCrawler4" parent="." instance=ExtResource("Crawler")]
+position = Vector3(129.6, 8.5, 0)
+limits = Vector2(129.3, 129.9)
+speed = 0.4
+
+[node name="RunCrawler5" parent="." instance=ExtResource("Crawler")]
+position = Vector3(131.2, 8.5, 0)
+limits = Vector2(130.9, 131.5)
+speed = 0.4
+
+[node name="RunEnd" parent="." instance=ExtResource("Island")]
+position = Vector3(142.4, 7.3, 0)
+dimensions = Vector3(9.1, 3.4, 4)
+meadow = true
+
+[node name="RunCrate2" parent="." instance=ExtResource("Crate")]
+position = Vector3(140.6, 7.3, 0)
+
+[node name="RunHopper" parent="." instance=ExtResource("Hopper")]
+position = Vector3(143.8, 7.3, 0)
+limits = Vector2(142.3, 145.3)
+
+[node name="RunCoin" parent="." instance=ExtResource("Coin")]
+position = Vector3(111, 11.4, 0)
+
+[node name="RunCoin2" parent="." instance=ExtResource("Coin")]
+position = Vector3(112, 11.4, 0)
+
+[node name="RunCoin3" parent="." instance=ExtResource("Coin")]
+position = Vector3(116.5, 10.3, 0)
+
+[node name="RunCoin4" parent="." instance=ExtResource("Coin")]
+position = Vector3(124.9, 11.2, 0)
+
+[node name="RunCoin5" parent="." instance=ExtResource("Coin")]
+position = Vector3(126.6, 9.3, 0)
+
+[node name="RunCoin6" parent="." instance=ExtResource("Coin")]
+position = Vector3(127.4, 9.3, 0)
+
+[node name="RunCoin7" parent="." instance=ExtResource("Coin")]
+position = Vector3(136.8, 9.6, 0)
+
+[node name="RunCoin8" parent="." instance=ExtResource("Coin")]
+position = Vector3(145.6, 8.1, 0)
+
+[node name="RunCoin9" parent="." instance=ExtResource("Coin")]
+position = Vector3(146.4, 8.1, 0)
+
+[node name="RunCoin10" parent="." instance=ExtResource("Coin")]
+position = Vector3(148.1, 8.9, 0)
+
+[node name="Avalanche" parent="." instance=ExtResource("Avalanche")]
+route = PackedVector2Array(103.7, 14.6, 105, 14.6, 105.2, 10.6, 115.3, 10.6, 115.8, 9.5, 124, 9.5, 126, 8.5, 127.5, 8.5, 128.2, 9.98, 133.1, 9.98, 133.8, 8.5, 136, 8.5, 137.9, 7.3, 147.3, 7.3)
+trigger_x = 110.2
+finish_x = 149.2
+speed = 4.4
+
+[node name="SafeIsland" parent="." instance=ExtResource("Island")]
+position = Vector3(152.7, 6.6, 0)
+dimensions = Vector3(7, 3.4, 4)
+meadow = true
+
+[node name="SafeCheckpoint" parent="." instance=ExtResource("Checkpoint")]
+position = Vector3(150.7, 7.05, 0)
+
+[node name="SafeLantern" parent="." instance=ExtResource("Lantern")]
+position = Vector3(152.7, 9.35, 0)
+prize = ExtResource("Heart")
+
+[node name="FirstCannon" parent="." instance=ExtResource("Cannon")]
+position = Vector3(155, 7.22, 0)
+launch_speed = 15.0
+fixed_angle = 50.0
+auto_fire = 0.0
+
+[node name="StarCoin" parent="." instance=ExtResource("Coin")]
+position = Vector3(157.8, 10.29, 0)
+
+[node name="StarCoin2" parent="." instance=ExtResource("Coin")]
+position = Vector3(159, 10.72, 0)
+
+[node name="StarCoin3" parent="." instance=ExtResource("Coin")]
+position = Vector3(160.3, 10.76, 0)
+
+[node name="StarCoin4" parent="." instance=ExtResource("Coin")]
+position = Vector3(161.6, 10.42, 0)
+
+[node name="StarCoin5" parent="." instance=ExtResource("Coin")]
+position = Vector3(162.8, 9.682, 0)
+
+[node name="StarCoin6" parent="." instance=ExtResource("Coin")]
+position = Vector3(164.1, 8.56, 0)
+
+[node name="SecondCannonBase" parent="." instance=ExtResource("Island")]
+position = Vector3(164.3, 7.08, 0)
+dimensions = Vector3(2.2, 1.5, 2.2)
+meadow = true
+
+[node name="SecondCannon" parent="." instance=ExtResource("Cannon")]
+position = Vector3(164.3, 7.7, 0)
+launch_speed = 15.0
+fixed_angle = 60.0
+auto_fire = 0.4
+
+[node name="StarCoin7" parent="." instance=ExtResource("Coin")]
+position = Vector3(166.5, 11.2, 0)
+
+[node name="StarCoin8" parent="." instance=ExtResource("Coin")]
+position = Vector3(167.5, 11.83, 0)
+
+[node name="StarCoin9" parent="." instance=ExtResource("Coin")]
+position = Vector3(168.4, 12.07, 0)
+
+[node name="StarCoin10" parent="." instance=ExtResource("Coin")]
+position = Vector3(169.4, 11.92, 0)
+
+[node name="StarCoin11" parent="." instance=ExtResource("Coin")]
+position = Vector3(170.4, 11.38, 0)
+
+[node name="StarCoin12" parent="." instance=ExtResource("Coin")]
+position = Vector3(171.4, 10.45, 0)
+
+[node name="ThirdCannonBase" parent="." instance=ExtResource("Island")]
+position = Vector3(172.1, 7.48, 0)
+dimensions = Vector3(2.2, 1.5, 2.2)
+meadow = true
+
+[node name="ThirdCannon" parent="." instance=ExtResource("Cannon")]
+position = Vector3(172.1, 8.1, 0)
+launch_speed = 15.0
+fixed_angle = 46.0
+auto_fire = 0.4
+
+[node name="StarCoin13" parent="." instance=ExtResource("Coin")]
+position = Vector3(175.1, 10.96, 0)
+
+[node name="StarCoin14" parent="." instance=ExtResource("Coin")]
+position = Vector3(176.5, 11.3, 0)
+
+[node name="StarCoin15" parent="." instance=ExtResource("Coin")]
+position = Vector3(177.8, 11.26, 0)
+
+[node name="StarCoin16" parent="." instance=ExtResource("Coin")]
+position = Vector3(179.2, 10.82, 0)
+
+[node name="StarCoin17" parent="." instance=ExtResource("Coin")]
+position = Vector3(180.5, 9.995, 0)
+
+[node name="StarCoin18" parent="." instance=ExtResource("Coin")]
+position = Vector3(181.9, 8.781, 0)
+
+[node name="Antechamber" parent="." instance=ExtResource("Island")]
+position = Vector3(183.2, 6.4, 0)
+dimensions = Vector3(8.8, 3.4, 4)
+meadow = true
+
+[node name="GuardianLantern" parent="." instance=ExtResource("Lantern")]
+position = Vector3(184.4, 9.15, 0)
+prize = ExtResource("Heart")
+
+[node name="HallCoin" parent="." instance=ExtResource("Coin")]
+position = Vector3(186, 7.2, 0)
+
+[node name="HallCoin2" parent="." instance=ExtResource("Coin")]
+position = Vector3(187, 7.2, 0)

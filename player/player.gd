@@ -13,6 +13,8 @@ const ImpactRing = preload("res://environment/effects/ImpactRing.tscn")
 var impact_ring: Node3D
 var roll_burst: Node3D
 
+const ComboPop = preload("res://environment/adventure/combo_pop.gd")
+const ROLL_CHAIN_TIME := .4
 const GroundDust = preload("res://environment/effects/GroundDust.tscn")
 const GLIDE_DURATION := 2.5
 var glide_time := GLIDE_DURATION
@@ -49,6 +51,9 @@ var jumps := 0
 @export var roll_recharge := .45
 var roll_remaining := 0.0
 var roll_cooldown := 0.0
+var roll_chain := 0
+# A guided cannon keeps its arc until the next cannon, a jump or a landing.
+var guided_flight := false
 @onready var roll_streaks: CPUParticles3D = $RollStreaks
 @onready var roll_audio: AudioStreamPlayer = $RollAudio
 var stun := 0.0
@@ -191,6 +196,7 @@ func enter_cannon(barrel: Node3D) -> void:
 	states.enter(&"Cannon")
 
 func reset_moves() -> void:
+	guided_flight = false
 	jump_during_hit_stop = false
 	buffered_roll_time = 0.0
 	stop_roll()
@@ -247,6 +253,7 @@ func bounce(launch_speed := 0.0) -> void:
 	jumps = 1
 func stomp_enemy(held: bool) -> int:
 	stomp_chain = mini(stomp_chain + 1, 5)
+	ComboPop.show_combo(get_parent(), global_position, stomp_chain)
 	bounce(jump_speed * 1.12 if held else 0.0)
 	Game.hit_stop(IMPACT_STOP_SECONDS)
 	impact.emit()
@@ -260,6 +267,8 @@ func jump_capacity() -> int:
 func update_horizontal(axis: float, dt: float, grounded: bool) -> void:
 	if air_move in [AirMotion.Move.GROUND_POUND, AirMotion.Move.POUND_WINDUP]:
 		velocity.x = 0
+	elif guided_flight:
+		return
 	elif grounded and slope_slide and coyote > 0:
 		var downslope := get_floor_normal().x
 		velocity.x = clampf((velocity.x + downslope * 40.0 * dt) * exp(-2.5 * dt), -10, 10)
@@ -321,6 +330,7 @@ func is_rolling() -> bool:
 
 func start_roll() -> void:
 	roll_remaining = roll_duration
+	roll_chain = 0
 	slope_slide = false
 	sliding = false
 	skid_direction = 0.0
@@ -336,6 +346,9 @@ func start_roll() -> void:
 	Audio.vibrate(16)
 
 func register_roll_hit(point: Vector3) -> void:
+	# Each target keeps the roll alive, up to its full duration.
+	roll_remaining = minf(roll_duration, roll_remaining + ROLL_CHAIN_TIME)
+	ComboPop.show_combo(get_parent(), point, roll_chain)
 	Game.hit_stop(ROLL_HIT_STOP_SECONDS)
 	impact.emit()
 	roll_burst.play(point, get_floor_normal() if is_on_floor() else Vector3.UP, false, quality == 0, .22, 1.25)
@@ -354,10 +367,10 @@ func stop_roll() -> void:
 func _physics_process(dt: float) -> void:
 	var roll_pressed := Input.is_action_just_pressed("roll")
 	var jump_pressed := Input.is_action_just_pressed("jump")
+	if roll_pressed:
+		buffered_roll_time = ROLL_BUFFER_WINDOW
 	if Game.is_hit_stopped():
 		jump_during_hit_stop = jump_during_hit_stop or jump_pressed
-		if roll_pressed:
-			buffered_roll_time = ROLL_BUFFER_WINDOW
 		return
 	jump_pressed = jump_pressed or jump_during_hit_stop
 	jump_during_hit_stop = false
@@ -439,7 +452,7 @@ func _physics_process(dt: float) -> void:
 		if air_move not in [AirMotion.Move.POUND_WINDUP, AirMotion.Move.GROUND_POUND]:
 			if buffered > 0 and (coyote > 0 or jumps < jump_capacity() or wall_time > 0):
 				Airborne.try_jump(self, axis, wants_crouch)
-			if Input.is_action_just_released("jump") and velocity.y > 2 and air_move not in [AirMotion.Move.TRIPLE_JUMP, AirMotion.Move.BACKFLIP, AirMotion.Move.SIDE_FLIP]:
+			if Input.is_action_just_released("jump") and velocity.y > 2 and not guided_flight and air_move not in [AirMotion.Move.TRIPLE_JUMP, AirMotion.Move.BACKFLIP, AirMotion.Move.SIDE_FLIP]:
 				velocity.y *= .52
 			if wants_roll and velocity.y <= 0.0 and air_move == AirMotion.Move.NONE:
 				start_roll()
@@ -462,6 +475,10 @@ func _physics_process(dt: float) -> void:
 	var stepped := floor_before and not is_rolling() and air_move == AirMotion.Move.NONE and pre_velocity.y <= 0 and Grounded.try_step_up(self, dt)
 	var feet_before := global_position
 	move_and_slide()
+	if pre_velocity.y > 0.0 and is_on_ceiling():
+		hit_ceiling()
+	if is_on_floor() or is_on_wall():
+		guided_flight = false
 	if stepped:
 		apply_floor_snap()
 	if not is_on_wall():
@@ -499,6 +516,15 @@ func _physics_process(dt: float) -> void:
 	update_footsteps(next, absf(global_position.x - feet_before.x))
 	states.enter(next)
 	$Visual.update_pose(next,facing,absf(velocity.x),dt,health.shield,velocity.y,landing)
+
+func hit_ceiling() -> void:
+	for index in get_slide_collision_count():
+		var contact := get_slide_collision(index)
+		var block := contact.get_collider() as Node
+		if contact.get_normal().y < -.5 and is_instance_valid(block) and block.has_method("take_head_hit"):
+			block.take_head_hit(self)
+			Audio.vibrate(14)
+			return
 
 func update_footsteps(state: StringName, distance: float) -> void:
 	if state not in [&"Walk", &"Run"] or absf(velocity.x) < .65:

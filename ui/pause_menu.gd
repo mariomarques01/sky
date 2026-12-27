@@ -10,6 +10,9 @@ Rolar · Rolo / X
 Agachar ou deslizar ao correr · Direcional para baixo / S ou ↓
 Parede · Encoste no ar e aperte Pulo
 Canhão · Aperte Pulo para disparar
+Lanterna · Bata a cabeça por baixo para tirar moedas
+Botão do Sol · Pise para revelar o caminho por alguns segundos
+30 moedas · Um coração, ou uma Casca de Cristal com a vida cheia
 Cipó · Segure ↑ no ar para agarrar e aperte Pulo para soltar
 Impacto vertical · No ar, direcional para baixo / S ou ↓
 Reserva · Toque no item / R

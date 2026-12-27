@@ -217,19 +217,23 @@ func run() -> void:
 	player.velocity.y = -5.0
 	boss.contact_player(player)
 	check(boss.health == 2 and player.velocity.y > 0.0, "pisão na recuperação causa dano e ressalto")
-	for frame in 90:
-		if boss.cooldown <= 0.0 or boss.defeated:
-			break
-		await frames(1)
+	check(boss.action == boss.Action.FURY, "acerto dispara a fúria do Guardião")
+	player.position = boss.origin + Vector3(-7.0, 1.5, 0)
+	player.velocity = Vector3.ZERO
+	await wait_for_fury(boss)
+	check(tree.get_nodes_in_group("arena_helper").size() == 1, "fúria do Ocaso chama um ajudante")
 	for expected in [1, 0]:
 		player.air_move = AirMotion.Move.GROUND_POUND
 		player.velocity.y = -6.0
 		boss.contact_player(player)
 		player.reset_moves()
 		check(boss.health == expected, "golpe reduz a vida do Guardião do Ocaso")
-		player.position = boss.origin + Vector3(-5.5, 1.5, 0)
+		player.position = boss.origin + Vector3(-7.0, 1.5, 0)
 		player.velocity = Vector3.ZERO
-		await frames(90)
+		if expected > 0:
+			await wait_for_fury(boss)
+		else:
+			await frames(90)
 	var finish_beacon := world.get_node_or_null("GuardianCrystal") as Area3D
 	check(finish_beacon != null, "Guardião do Ocaso entrega a meta")
 	if finish_beacon:
@@ -242,6 +246,12 @@ func run() -> void:
 		"conclusão e recorde do Ocaso são gravados pela meta")
 	await test_splits()
 	tree.quit(failures)
+
+func wait_for_fury(boss: Area3D) -> void:
+	for frame in 240:
+		if not is_instance_valid(boss) or boss.action != boss.Action.FURY:
+			return
+		await frames(1)
 
 func test_splits() -> void:
 	var level := Game.LevelDefinition.new()

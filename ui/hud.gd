@@ -21,6 +21,9 @@ const CONTEXT_HINTS := {
 	&"ledge": ["Toque Pulo para subir da borda", "Espaço ou W para subir da borda", "Botão inferior para subir da borda"],
 	&"vine": ["Direcional para cima para agarrar o cipó", "Seta para cima para agarrar o cipó", "Direcional para cima para agarrar o cipó"],
 	&"pound": ["Direcional para baixo no ar para impacto vertical", "S ou seta para baixo no ar para impacto vertical", "Direcional para baixo no ar para impacto vertical"],
+	&"lantern": ["Pule e bata a cabeça na lanterna", "Pule e bata a cabeça na lanterna", "Pule e bata a cabeça na lanterna"],
+	&"switch": ["Pise no Botão do Sol e corra!", "Pise no Botão do Sol e corra!", "Pise no Botão do Sol e corra!"],
+	&"cannon": ["Toque Pulo para disparar", "Espaço ou W para disparar", "Botão inferior para disparar"],
 	&"glide": ["Segure Pulo ao cair para planar", "Segure Espaço ou W ao cair para planar", "Segure o botão inferior ao cair para planar"],
 }
 var safe := Control.new()
@@ -50,6 +53,7 @@ func _ready() -> void:
 	status_view.setup(pause_menu.power_menu)
 	Powers.revoked.connect(show_power_loss)
 	Powers.carrot_eaten.connect(show_power_notice)
+	Game.coin_reward.connect(show_coin_reward)
 	safe.add_child(pause_button)
 	pause_button.texture_normal = PAUSE
 	pause_button.ignore_texture_size = true
@@ -92,6 +96,8 @@ func _ready() -> void:
 			boss_bar.offset_bottom = 90
 			boss_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			boss_bar.show_percentage = false
+			boss_bar.add_theme_stylebox_override("background", Style.panel(Color("#2a1830"), Color("#e4a545"), 10))
+			boss_bar.add_theme_stylebox_override("fill", Style.panel(Color("#d8325a"), Color("#ffcf7a"), 10))
 			boss_bar.max_value = candidate.MAX_HEALTH
 			boss_bar.hide()
 			candidate.health_changed.connect(update_boss_health.bind(candidate))
@@ -192,6 +198,20 @@ func show_power_notice(power: StringName) -> void:
 	var details: Array = Powers.DETAILS[power]
 	show_notice("%s\n%s" % [details[0], details[1]], 3.0)
 
+func show_coin_reward(healed: bool) -> void:
+	if healed:
+		show_notice("%d moedas · +1 coração" % Game.COINS_PER_REWARD, 1.8)
+	else:
+		player.health.crystal_guard = true
+		show_notice("%d moedas · Casca de Cristal" % Game.COINS_PER_REWARD, 1.8)
+
+func _notification(what: int) -> void:
+	if what not in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT]:
+		return
+	# A call or a notification should never cost the player a heart.
+	if is_node_ready() and is_inside_tree() and not Game.complete and not get_tree().paused:
+		toggle_pause()
+
 func show_checkpoint() -> void:
 	var delta := Game.checkpoint_delta
 	var message := "Checkpoint ativado"
@@ -222,6 +242,12 @@ func show_context_hints() -> void:
 	if player.air_move in [AirMotion.Move.POUND_WINDUP, AirMotion.Move.GROUND_POUND] and context_hint(&"pound"):
 		return
 	if not hint_seen(&"pound") and near_hint_target(&"slam_target", 1.7) and context_hint(&"pound"):
+		return
+	if is_instance_valid(player.cannon) and context_hint(&"cannon"):
+		return
+	if not hint_seen(&"switch") and near_hint_target(&"sun_switch", 3.0) and context_hint(&"switch"):
+		return
+	if not hint_seen(&"lantern") and near_hint_target(&"lantern", 3.3) and context_hint(&"lantern"):
 		return
 	if not hint_seen(&"vine") and near_hint_target(&"swing_vine", 2.0) and context_hint(&"vine"):
 		return

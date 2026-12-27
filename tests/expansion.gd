@@ -333,8 +333,14 @@ func test_final_trail(hud: Node, lookout_time: float) -> void:
 		boss.contact_player(player)
 		player.reset_moves()
 		check(boss.health == expected, "Guardião da trilha perde um ponto de vida")
-		await frames(58)
-	await frames(8)
+		if expected > 0:
+			for frame in 220:
+				if boss.action != boss.Action.FURY:
+					break
+				await frames(1)
+			Game.cancel_hit_stop()
+		else:
+			await frames(66)
 	var crystal := trail.get_node_or_null("GuardianCrystal") as Area3D
 	player.set_physics_process(true)
 	if crystal:
@@ -608,7 +614,7 @@ func _ready() -> void:
 		"travessia a pé pelo piso contínuo das ruínas")
 	while player.is_rolling():
 		await frames(1)
-	check(await run_to(42.2, 160), "volta ao ponto de salto da passagem secreta")
+	check(await run_to(42.2, 260), "volta ao ponto de salto da passagem secreta")
 	await frames(12)
 	await jump_to(ruins.get_node("HiddenShelf"), true, 24)
 	check(Save.data.get_value(Game.level.treasure_section, "ruins_alcove", false), "coleta na passagem secreta")
