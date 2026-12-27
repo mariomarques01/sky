@@ -21,6 +21,7 @@
 [ext_resource type="PackedScene" path="res://worlds/world_01/level_01/expansion/SurpriseCrate.tscn" id="Crate"]
 [ext_resource type="PackedScene" path="res://environment/adventure/Avalanche.tscn" id="Avalanche"]
 [ext_resource type="PackedScene" path="res://collectibles/cannon/Cannon.tscn" id="Cannon"]
+[ext_resource type="PackedScene" path="res://enemies/variants/StoneShell.tscn" id="Shell"]
 
 [sub_resource type="ShaderMaterial" id="RoofStone"]
 shader = ExtResource("Stone")
@@ -563,3 +564,7 @@ position = Vector3(186, 7.2, 0)
 
 [node name="HallCoin2" parent="." instance=ExtResource("Coin")]
 position = Vector3(187, 7.2, 0)
+
+[node name="SpringShell" parent="." instance=ExtResource("Shell")]
+position = Vector3(87, 3.2, 0)
+limits = Vector2(86.6, 87.4)

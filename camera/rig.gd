@@ -124,6 +124,11 @@ func _process(dt: float) -> void:
 		if position.distance_to(goal) > 1.5:
 			position = goal
 	position.x = lerpf(position.x, goal.x, 1.0 - exp(-follow_response.x * dt))
+	if arena_locked and not is_instance_valid(defeat_target):
+		# A long jump out of the arena is faster than the smoothing.
+		var edge := position.z * tan(deg_to_rad(fov * .5)) * aspect - .7
+		if edge > 1.0:
+			position.x = clampf(position.x, feet.x - edge, feet.x + edge)
 	position.y = lerpf(position.y, goal.y, 1.0 - exp(-follow_response.y * dt))
 	position.z = lerpf(position.z, goal.z, 1.0 - exp(-follow_response.z * dt))
 	var pitch := rest_pitch_degrees

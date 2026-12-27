@@ -1,5 +1,22 @@
 # Relatório de validação
 
+## Disparada, giro, casco e luta do Guardião
+
+`tests/moves.tscn` compara a altura do salto comum e da disparada, confirma
+um giro por salto, o quique sem dano nos espinhos e o dano quando o coelho
+não gira. Também fecha e chuta um casco, conta três inimigos derrubados em
+sequência, espera o ricochete ferir o jogador e para o casco com um pisão.
+Cinco pisões no ar rendem um único coração. O polegar que desliza do rolo ao
+pulo mantém a disparada.
+
+Quadros nativos de 1280x590 da luta nas duas ilhas mostram rosto, textura e
+volume em todos os avisos. A barra fica entre os controles, sobre a rocha.
+
+`web/pack-loader.js` estende a tela até a altura do aparelho quando o app
+instalado no iPhone informa uma página mais curta. Verificado no Chromium com
+essas medidas simuladas (440x897 em uma tela de 440x956). Falta confirmar em
+um iPhone.
+
 ## Ataques, quinas, carregamento e interface
 
 `tests/combat.tscn` coloca rastejante, espinhos, casco e voador diante do
@@ -58,7 +75,7 @@ sem impedir a coleta da cenoura nem a travessia padrão.
 Para repetir a suíte com saves isolados:
 
 ```sh
-for cena in route playthrough expansion enemies movement powers islands ocaso adventure combat audio; do
+for cena in route playthrough expansion enemies movement powers islands ocaso adventure combat moves audio; do
   XDG_DATA_HOME="$(mktemp -d)" godot --headless "tests/$cena.tscn" || exit 1
 done
 ```

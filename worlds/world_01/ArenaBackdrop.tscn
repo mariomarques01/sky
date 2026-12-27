@@ -1,0 +1,102 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://environment/Horizon.glb" id="Horizon"]
+[ext_resource type="PackedScene" path="res://environment/Arch.glb" id="Arch"]
+[ext_resource type="Shader" path="res://shaders/cloud.gdshader" id="CloudShader"]
+
+[sub_resource type="ShaderMaterial" id="Cloud"]
+shader = ExtResource("CloudShader")
+
+[sub_resource type="QuadMesh" id="CloudPlane"]
+size = Vector2(1, 1)
+
+[node name="ArenaBackdrop" type="Node3D"]
+
+[node name="Island0" parent="." instance=ExtResource("Horizon")]
+position = Vector3(-9.5, -1.2, -15)
+scale = Vector3(0.95, 0.95, 0.95)
+
+[node name="Arch0" parent="." instance=ExtResource("Arch")]
+position = Vector3(-9.5, -1.2, -15)
+scale = Vector3(0.522, 0.522, 0.522)
+
+[node name="Island1" parent="." instance=ExtResource("Horizon")]
+position = Vector3(9.8, -0.2, -17)
+scale = Vector3(1.05, 1.05, 1.05)
+
+[node name="Arch1" parent="." instance=ExtResource("Arch")]
+position = Vector3(9.8, -0.2, -17)
+scale = Vector3(0.578, 0.578, 0.578)
+
+[node name="Island2" parent="." instance=ExtResource("Horizon")]
+position = Vector3(3.4, 5.2, -40)
+scale = Vector3(1.35, 1.35, 1.35)
+
+[node name="Arch2" parent="." instance=ExtResource("Arch")]
+position = Vector3(3.4, 5.2, -40)
+scale = Vector3(0.743, 0.743, 0.743)
+
+[node name="Island3" parent="." instance=ExtResource("Horizon")]
+position = Vector3(-20, 4.4, -29)
+scale = Vector3(1.2, 1.2, 1.2)
+
+[node name="Arch3" parent="." instance=ExtResource("Arch")]
+position = Vector3(-20, 4.4, -29)
+scale = Vector3(0.66, 0.66, 0.66)
+
+[node name="Island4" parent="." instance=ExtResource("Horizon")]
+position = Vector3(21, 5.0, -30)
+scale = Vector3(1.1, 1.1, 1.1)
+
+[node name="Arch4" parent="." instance=ExtResource("Arch")]
+position = Vector3(21, 5.0, -30)
+scale = Vector3(0.605, 0.605, 0.605)
+
+[node name="Cloud0" type="MeshInstance3D" parent="."]
+position = Vector3(-7, 6.4, -24)
+scale = Vector3(9, 2.6, 1)
+cast_shadow = 0
+mesh = SubResource("CloudPlane")
+material_override = SubResource("Cloud")
+
+[node name="Cloud1" type="MeshInstance3D" parent="."]
+position = Vector3(8.5, 8.2, -26)
+scale = Vector3(12, 3.2, 1)
+cast_shadow = 0
+mesh = SubResource("CloudPlane")
+material_override = SubResource("Cloud")
+
+[node name="Cloud2" type="MeshInstance3D" parent="."]
+position = Vector3(-17, 10.5, -34)
+scale = Vector3(15, 4.2, 1)
+cast_shadow = 0
+mesh = SubResource("CloudPlane")
+material_override = SubResource("Cloud")
+
+[node name="Cloud3" type="MeshInstance3D" parent="."]
+position = Vector3(17, 3.0, -23)
+scale = Vector3(8, 2.2, 1)
+cast_shadow = 0
+mesh = SubResource("CloudPlane")
+material_override = SubResource("Cloud")
+
+[node name="Cloud4" type="MeshInstance3D" parent="."]
+position = Vector3(0, -2.6, -20)
+scale = Vector3(17, 3.2, 1)
+cast_shadow = 0
+mesh = SubResource("CloudPlane")
+material_override = SubResource("Cloud")
+
+[node name="Cloud5" type="MeshInstance3D" parent="."]
+position = Vector3(-14, -1.8, -12)
+scale = Vector3(9, 2.0, 1)
+cast_shadow = 0
+mesh = SubResource("CloudPlane")
+material_override = SubResource("Cloud")
+
+[node name="Cloud6" type="MeshInstance3D" parent="."]
+position = Vector3(13, -2.4, -11)
+scale = Vector3(8, 1.8, 1)
+cast_shadow = 0
+mesh = SubResource("CloudPlane")
+material_override = SubResource("Cloud")

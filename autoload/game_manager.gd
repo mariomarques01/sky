@@ -3,6 +3,7 @@ signal changed
 signal checkpoint_activated
 signal collected(kind: int)
 signal coin_reward(healed: bool)
+signal chain_reward(healed: bool)
 const COINS_PER_REWARD := 30
 signal finished
 signal medal_found(found: int, total: int)
@@ -136,11 +137,20 @@ func medal_progress() -> String:
 	return "%d/%d" % [medals.size(), medal_total]
 
 func grant_coin_reward() -> void:
+	coin_reward.emit(_heal_one())
+
+## Five enemies in a row without landing, or with a single kicked stone.
+func grant_chain_reward() -> void:
+	var healed := _heal_one()
+	changed.emit()
+	chain_reward.emit(healed)
+
+func _heal_one() -> bool:
 	var healed := health < 3
 	if healed:
 		health += 1
 	Audio.play(&"reward")
-	coin_reward.emit(healed)
+	return healed
 
 func sync_treasure_rating() -> void:
 	var stars := treasure_stars()

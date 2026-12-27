@@ -16,6 +16,7 @@ RES = {
     "Spring": ADV + "SpringFlower.tscn", "Switch": ADV + "SunSwitch.tscn",
     "Echo": ADV + "EchoPlatform.tscn", "Avalanche": ADV + "Avalanche.tscn",
     "Hopper": "res://enemies/variants/Hopper.tscn", "Crawler": "res://enemies/mushroom/Mushroom.tscn",
+    "Shell": "res://enemies/variants/StoneShell.tscn",
     "Flyer": "res://enemies/variants/flyer.tscn", "Coin": "res://collectibles/Coin.tscn",
     "Gold": "res://collectibles/Sunstone.tscn", "Cannon": "res://collectibles/cannon/Cannon.tscn",
     "Burrow": ADV + "Burrow.tscn", "Medal": "res://collectibles/SunMedal.tscn",
@@ -155,6 +156,7 @@ def garden():
         s.enemy("Crawler", "RollLine", x, 2.73, .3, speed=.4)
     s.lantern("EntranceLantern", 188.4, 2.73, 5)
     s.lantern("GuardianLantern", 210.4, 3.9, prize="Heart")
+    s.enemy("Shell", "BowlingShell", 177.7, 3.45, .15, chase_margin=.3)
     s.write("worlds/world_01/level_01/expansion/Adventure.tscn")
 
 
@@ -247,6 +249,7 @@ def dusk_path():
     s.island("Antechamber", 178.8, 187.6, 6.4)
     s.lantern("GuardianLantern", 184.4, 6.4, prize="Heart")
     s.coins("HallCoin", [(186 + i, 7.2) for i in range(2)])
+    s.enemy("Shell", "SpringShell", 87, 3.2, .4)
     s.write("worlds/world_01/level_02/sections/DuskPath.tscn")
 
 

@@ -12,6 +12,7 @@
 [ext_resource type="PackedScene" path="res://collectibles/SunMedal.tscn" id="Medal"]
 [ext_resource type="PackedScene" path="res://enemies/mushroom/Mushroom.tscn" id="Crawler"]
 [ext_resource type="PackedScene" path="res://worlds/world_01/level_01/expansion/RecoveryHeart.tscn" id="Heart"]
+[ext_resource type="PackedScene" path="res://enemies/variants/StoneShell.tscn" id="Shell"]
 
 [sub_resource type="ShaderMaterial" id="RoomEarth"]
 shader = ExtResource("Stone")
@@ -294,3 +295,8 @@ coins = 5
 [node name="GuardianLantern" parent="." instance=ExtResource("Lantern")]
 position = Vector3(210.4, 6.65, 0)
 prize = ExtResource("Heart")
+
+[node name="BowlingShell" parent="." instance=ExtResource("Shell")]
+position = Vector3(177.7, 3.45, 0)
+limits = Vector2(177.5, 177.8)
+chase_margin = 0.3

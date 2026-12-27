@@ -62,6 +62,9 @@ const EFFECTS := {
 	&"alert": preload("res://audio/sfx/alert.wav"),
 	&"pounce": preload("res://audio/sfx/pounce.wav"),
 	&"hop": preload("res://audio/sfx/hop.wav"),
+	&"dash": preload("res://audio/sfx/dash.wav"),
+	&"spin": preload("res://audio/sfx/spin.wav"),
+	&"kick": preload("res://audio/sfx/kick.wav"),
 	&"boss_roar": preload("res://audio/sfx/boss_roar.wav"),
 	&"boss_land": preload("res://audio/sfx/boss_land.wav"),
 	&"shard": preload("res://audio/sfx/shard.wav"),
@@ -185,7 +188,8 @@ func reset_pickup_chains() -> void:
 	pickup_chains.clear()
 	last_pickup_msec.clear()
 
-func play(effect: StringName, volume_db := 0.0) -> void:
+## `chain` raises the pitch one step at a time, like a run of coins.
+func play(effect: StringName, volume_db := 0.0, chain := 0) -> void:
 	if not effect_streams.has(effect):
 		return
 	var impact_db := float(IMPACT_DUCK_DB.get(effect, 0.0))
@@ -212,18 +216,20 @@ func play(effect: StringName, volume_db := 0.0) -> void:
 		voice.pitch_scale = pow(2.0, PICKUP_STEPS[step] / 12.0)
 	else:
 		voice.pitch_scale = randf_range(0.94, 1.06) if effect in VARIED_EFFECTS else 1.0
+	if chain > 0:
+		voice.pitch_scale = pow(2.0, PICKUP_STEPS[mini(chain, PICKUP_STEPS.size() - 1)] / 12.0)
 	voice.volume_db = volume_db + (JUMP_GAIN_DB if effect == &"jump" else 0.0)
 	voice.stream = _choose_effect_stream(effect)
 	voice.play()
 
 ## Skips sounds the player could not relate to anything on the screen.
-func play_near(effect: StringName, point: Vector3, volume_db := 0.0) -> void:
+func play_near(effect: StringName, point: Vector3, volume_db := 0.0, chain := 0) -> void:
 	var listener := get_tree().get_first_node_in_group("player") as Node3D
 	if not listener:
 		return
 	var distance := listener.global_position.distance_to(point)
 	if distance < HEARING_DISTANCE:
-		play(effect, volume_db - 12.0 * smoothstep(4.0, HEARING_DISTANCE, distance))
+		play(effect, volume_db - 12.0 * smoothstep(4.0, HEARING_DISTANCE, distance), chain)
 
 ## A theme covers the stage music, which keeps its place underneath.
 func start_theme(id: StringName) -> void:

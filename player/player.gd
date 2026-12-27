@@ -76,6 +76,16 @@ const CHAIN_WINDOW := .25
 const WALL_WINDOW := .233
 const POUND_WINDUP := .5
 const CORNER_SLIP := .24
+## Holding the roll button on the run turns it into a sprint, as long as it stays held.
+const SPRINT_SPEED := 6.4
+const SPRINT_JUMP := 1.09
+const SPIN_LIFT := 3.4
+const SPIN_BOUNCE := .92
+const SPIN_GUARD := .3
+const CHAIN_REWARD := 5
+var sprinting := false
+var spin_ready := true
+var spin_guard := 0.0
 
 var air_move: AirMotion.Move = AirMotion.Move.NONE
 var chain_stage := 0
@@ -210,6 +220,8 @@ func enter_cannon(barrel: Node3D) -> void:
 	states.enter(&"Cannon")
 
 func reset_moves() -> void:
+	sprinting = false
+	spin_ready = true
 	guided_flight = false
 	jump_during_hit_stop = false
 	buffered_roll_time = 0.0
@@ -312,14 +324,67 @@ func bounce(launch_speed := 0.0) -> void:
 	air_move = AirMotion.Move.BOUNCE
 	jumps = 1
 func stomp_enemy(held: bool) -> int:
-	stomp_chain = mini(stomp_chain + 1, 5)
+	var before := stomp_chain
+	stomp_chain = mini(stomp_chain + 1, CHAIN_REWARD)
 	ComboPop.show_combo(get_parent(), global_position, stomp_chain)
+	# The fifth enemy in a row is worth a heart, once for each time in the air.
+	if before < CHAIN_REWARD and stomp_chain == CHAIN_REWARD:
+		Game.grant_chain_reward()
 	bounce(jump_speed * 1.12 if held else 0.0)
 	Game.hit_stop(IMPACT_STOP_SECONDS)
 	impact.emit()
-	Audio.play(&"stomp")
+	Audio.play(&"stomp", 0.0, stomp_chain - 1)
 	Audio.vibrate(28)
 	return stomp_chain
+
+func is_spinning() -> bool:
+	return air_move == AirMotion.Move.SPIN
+
+## A twirl gives a little lift and one safe bounce after another, even on spikes.
+func start_spin() -> void:
+	air_move = AirMotion.Move.SPIN
+	spin_ready = false
+	buffered_roll_time = 0.0
+	ground_jump_stage = 0
+	wall_time = 0.0
+	velocity.y = maxf(velocity.y, SPIN_LIFT)
+	Audio.play(&"spin")
+	Audio.vibrate(12)
+	roll_burst.play(global_position + Vector3.UP * .3, Vector3.UP, false, quality == 0, .24, 1.5)
+
+func spin_bounce() -> void:
+	velocity.y = jump_speed * (1.1 if Input.is_action_pressed("jump") else SPIN_BOUNCE)
+	jumps = 1
+	spin_ready = true
+	spin_guard = SPIN_GUARD
+	air_move = AirMotion.Move.SPIN
+	Game.hit_stop(ROLL_HIT_STOP_SECONDS)
+	impact.emit()
+	roll_burst.play(global_position, Vector3.UP, false, quality == 0, .26, 1.7)
+	Audio.play(&"kick")
+	Audio.vibrate(20)
+
+## Pressing roll close to the ground still rolls on landing.
+func near_ground() -> bool:
+	if velocity.y > 0.0:
+		return false
+	var reach := .2 - velocity.y * ROLL_BUFFER_WINDOW
+	return not surface_between(global_position + Vector3.UP * .1, global_position + Vector3.DOWN * reach).is_empty()
+
+func update_sprint(axis: float, grounded: bool) -> void:
+	var wants := Input.is_action_pressed("roll") and axis * facing > .5 and stun <= 0.0 \
+		and not is_rolling() and not sliding and not slope_slide and not crouched and skid_direction == 0.0
+	if not wants or (not sprinting and not grounded):
+		sprinting = false
+	elif not sprinting and absf(velocity.x) >= run_speed * .8:
+		sprinting = true
+		Audio.play(&"dash")
+		Audio.vibrate(14)
+		roll_burst.play(global_position, get_floor_normal(), false, quality == 0, .25, 1.7)
+		emit_ground_dust(Vector3(-facing, .4, 0).normalized(), 10)
+	if sprinting:
+		roll_streaks.direction = Vector3(-facing, 0, 0)
+	roll_streaks.emitting = is_rolling() or sprinting
 
 func jump_capacity() -> int:
 	return 3 if Powers.has(&"salto_dourado") else 2
@@ -349,7 +414,7 @@ func update_horizontal(axis: float, dt: float, grounded: bool) -> void:
 			rate *= lerpf(1.0, .55, clampf(absf(velocity.x) / run_speed, 0.0, 1.0))
 		if not grounded and air_move == AirMotion.Move.LONG_JUMP:
 			rate = 3.4
-		velocity.x = move_toward(velocity.x, axis * (crouch_speed if crouched else run_speed),
+		velocity.x = move_toward(velocity.x, axis * (crouch_speed if crouched else (SPRINT_SPEED if sprinting else run_speed)),
 			rate * dt * (1.0 if grounded else air_control))
 
 func emit_ground_dust(direction: Vector3, particles: int) -> void:
@@ -390,6 +455,7 @@ func is_rolling() -> bool:
 
 func start_roll() -> void:
 	roll_remaining = roll_duration
+	sprinting = false
 	roll_chain = 0
 	slope_slide = false
 	sliding = false
@@ -422,11 +488,13 @@ func stop_roll() -> void:
 	roll_remaining = 0.0
 	roll_cooldown = roll_recharge
 	roll_streaks.emitting = false
+	sprinting = false
 	roll_audio.stop()
 
 func _physics_process(dt: float) -> void:
 	var roll_pressed := Input.is_action_just_pressed("roll")
 	var jump_pressed := Input.is_action_just_pressed("jump")
+	var roll_tapped := roll_pressed
 	if roll_pressed:
 		buffered_roll_time = ROLL_BUFFER_WINDOW
 	if Game.is_hit_stopped():
@@ -477,6 +545,7 @@ func _physics_process(dt: float) -> void:
 	slope_slide = not is_rolling() and floor_before and get_floor_angle() > deg_to_rad(15.0 if slope_slide else 38.0)
 	if floor_before and not (air_move == AirMotion.Move.BOUNCE and velocity.y > 0):
 		stomp_chain = 0
+		spin_ready = true
 		coyote = grace
 		jumps = 0
 	else:
@@ -487,6 +556,7 @@ func _physics_process(dt: float) -> void:
 		buffered = maxf(0.0, buffered - dt)
 	stun = maxf(0,stun-dt)
 	landing = maxf(0,landing-dt)
+	spin_guard = maxf(0.0, spin_guard - dt)
 	chain_time = maxf(0, chain_time - dt)
 	wall_time = maxf(0, wall_time - dt)
 	var raw_axis := Input.get_axis("left", "right")
@@ -513,16 +583,22 @@ func _physics_process(dt: float) -> void:
 		if air_move not in [AirMotion.Move.POUND_WINDUP, AirMotion.Move.GROUND_POUND]:
 			if buffered > 0 and (coyote > 0 or jumps < jump_capacity() or wall_time > 0):
 				Airborne.try_jump(self, axis, wants_crouch)
-			if Input.is_action_just_released("jump") and velocity.y > 2 and not guided_flight and air_move not in [AirMotion.Move.TRIPLE_JUMP, AirMotion.Move.BACKFLIP, AirMotion.Move.SIDE_FLIP]:
+			if Input.is_action_just_released("jump") and velocity.y > 2 and not guided_flight and air_move not in [AirMotion.Move.TRIPLE_JUMP, AirMotion.Move.BACKFLIP, AirMotion.Move.SIDE_FLIP, AirMotion.Move.SPIN]:
 				velocity.y *= .52
 			if wants_roll and velocity.y <= 0.0 and air_move == AirMotion.Move.NONE:
 				start_roll()
 				buffered_roll_time = 0.0
+			elif roll_tapped and spin_ready and not floor_before and coyote <= 0.0 and not guided_flight \
+				and not gliding and not near_ground():
+				start_spin()
 		if is_rolling():
 			var steering := facing * raw_axis * .12
 			velocity.x = move_toward(velocity.x, facing * roll_speed * (1.0 + steering), 34.0 * dt)
 		else:
+			update_sprint(raw_axis, floor_before)
 			update_horizontal(axis, dt, floor_before)
+	else:
+		sprinting = false
 	Airborne.update_vertical(self, dt)
 	velocity.z = 0
 	Airborne.update_glide(self, dt, floor_before)

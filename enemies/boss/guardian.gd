@@ -29,6 +29,18 @@ const MAX_HEALTH := 3
 const GUARDIAN_MUSIC := preload("res://audio/music/guardian_loop.wav")
 const REWARD := preload("res://collectibles/Aether.tscn")
 const CameraRig = preload("res://camera/rig.gd")
+const TELEGRAPH := preload("res://enemies/boss/telegraph.gdshader")
+const SHOCKWAVE := preload("res://enemies/boss/shockwave.gdshader")
+const STAR_FONT := preload("res://ui/fonts/text.ttf")
+const FACING := .44
+const STARS := 4
+const TINTS := {
+	Attack.JUMP: Color("#ffd55e"),
+	Attack.CHARGE: Color("#ff5a34"),
+	Attack.WAVES: Color("#5fd4ff"),
+}
+const FURY_TINT := Color("#ff5ce0")
+const OPENING_TINT := Color("#50ead8")
 const MUSIC_FADE := .5
 const HIT_STOP := .05
 const JUMP_WINDUP := .52
@@ -59,10 +71,11 @@ var attack_start_x := 0.0
 var attack_end_x := 0.0
 var camera: CameraRig
 var crystal: Area3D
-var flash_material := StandardMaterial3D.new()
-var mesh_parts: Array[MeshInstance3D] = []
-var original_materials: Array[Material] = []
+var telegraph := ShaderMaterial.new()
 var flashing := false
+var glow := 0.0
+var hit_glow := 0.0
+var stars := Node3D.new()
 var waves := Node3D.new()
 var right_wave := MeshInstance3D.new()
 var left_wave := MeshInstance3D.new()
@@ -81,14 +94,12 @@ var heart_given := false
 
 func _ready() -> void:
 	super._ready()
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3(.44, .25, 1.0)
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.albedo_color = Color("#71dbff")
-	mesh.material = material
+	var mesh := wave_mesh()
 	right_wave.mesh = mesh
 	left_wave.mesh = mesh
+	left_wave.scale.x = -1.0
+	right_wave.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	left_wave.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	waves.add_child(right_wave)
 	waves.add_child(left_wave)
 	waves.hide()
@@ -105,12 +116,61 @@ func _ready() -> void:
 	if markers:
 		RenderWarmup.stage(markers, finish_beacon)
 	Audio.prepare_music_loop(GUARDIAN_MUSIC)
-	flash_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	for part in visual.find_children("*", "MeshInstance3D", true, false):
-		mesh_parts.append(part)
-		original_materials.append(part.material_override)
+	telegraph.shader = TELEGRAPH
+	# The blink overlay already sits on the model, so the glow is its next pass.
+	blink_material.next_pass = telegraph
+	build_stars()
 	if target:
 		target.get_node("State").entered.connect(_on_player_state)
+
+## A crest that curls forward, drawn from the ground up along the depth of the arena.
+static func wave_mesh() -> ArrayMesh:
+	var profile := [Vector2(-.34, -.10), Vector2(-.16, .06), Vector2(-.03, .22), Vector2(.10, .34), Vector2(.25, .37), Vector2(.33, .28)]
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const SLICES := 10
+	for slice in SLICES:
+		for step in profile.size() - 1:
+			for corner: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 0), Vector2i(1, 1), Vector2i(0, 1)]:
+				var across := float(slice + corner.x) / SLICES
+				var up := step + corner.y
+				var point: Vector2 = profile[up]
+				# The middle runs ahead, which bends the wave into a crescent.
+				var bow := .22 * (1.0 - pow(across * 2.0 - 1.0, 2.0))
+				tool.set_uv(Vector2(across, float(up) / (profile.size() - 1)))
+				tool.set_normal(Vector3.BACK)
+				tool.add_vertex(Vector3(point.x + bow - .15, point.y, lerpf(-.85, .85, across)))
+	var material := ShaderMaterial.new()
+	material.shader = SHOCKWAVE
+	tool.set_material(material)
+	return tool.commit()
+
+## Stars spin over the head while a stomp works.
+func build_stars() -> void:
+	add_child(stars)
+	stars.position.y = 1.62
+	for index in STARS:
+		var star := Label3D.new()
+		star.text = "★"
+		star.font = STAR_FONT
+		star.font_size = 80
+		star.outline_size = 22
+		star.pixel_size = .0032
+		star.modulate = Color("#ffe06a")
+		star.outline_modulate = Color("#7a3d12")
+		star.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		stars.add_child(star)
+	stars.hide()
+
+func spin_stars(dt: float) -> void:
+	# On the harder fight only the marked openings count.
+	stars.visible = active and not defeated and action == Action.RECOVER and (charge_recovery or not stomp_after_charge)
+	if not stars.visible:
+		return
+	stars.rotation.y += dt * 5.2
+	for index in STARS:
+		var angle := TAU * index / STARS
+		stars.get_child(index).position = Vector3(cos(angle) * .52, .06 * sin(clock * 9.0 + angle * 2.0), sin(angle) * .52)
 
 func advance_patrol(dt: float) -> void:
 	if not active:
@@ -161,6 +221,23 @@ func animate_motion(dt: float) -> void:
 	var blend := minf(dt * 16.0, 1.0)
 	visual.scale = visual.scale.lerp(pose, blend)
 	visual.rotation.z = lerpf(visual.rotation.z, tilt, blend)
+	# Shiver before an attack, sway when dizzy.
+	var charge := clampf(action_time / _windup_duration(), 0.0, 1.0) if active and action == Action.WINDUP else 0.0
+	visual.position.x = .035 * charge * charge * sin(clock * 74.0)
+	var look := 0.0
+	if active and is_instance_valid(target):
+		look = FACING * signf(target.global_position.x - global_position.x)
+		if action == Action.ATTACK and attack == Attack.CHARGE:
+			look = FACING * 1.5 * signf(attack_end_x - attack_start_x)
+		elif stars.visible:
+			look = .3 * sin(clock * 5.0)
+	visual.rotation.y = lerp_angle(visual.rotation.y, look, 1.0 - exp(-10.0 * dt))
+	var pulse := .82 + .18 * sin(clock * 26.0)
+	glow = move_toward(glow, 1.0 if flashing else 0.0, dt * 7.0)
+	hit_glow = maxf(0.0, hit_glow - dt * 4.5)
+	telegraph.set_shader_parameter("strength", glow * pulse * (1.25 if action == Action.FURY else .75 + .45 * charge))
+	telegraph.set_shader_parameter("hit", hit_glow)
+	spin_stars(dt)
 
 func _advance_attack(dt: float) -> void:
 	action_time += dt
@@ -188,7 +265,7 @@ func _advance_attack(dt: float) -> void:
 				# Every jump pair, charge or wave leaves a visible opening in the harder fight.
 				charge_recovery = stomp_after_charge and (attack != Attack.JUMP or alternate_attack)
 				if charge_recovery:
-					flash_material.albedo_color = Color("#50ead8")
+					tint_glow(OPENING_TINT)
 					_set_flash(true)
 		Action.RECOVER:
 			if action_time >= (1.25 if charge_recovery else RECOVERY_TIME):
@@ -215,8 +292,7 @@ func _start_windup() -> void:
 	action_time = 0.0
 	waves.hide()
 	Audio.play(&"boss_warning")
-	flash_material.albedo_color = Color("#71dbff") if attack == Attack.WAVES else (
-		Color("#ffe58b") if _jump_phase() else Color("#ff6748"))
+	tint_glow(TINTS[attack])
 	_set_flash(true)
 
 func _start_attack() -> void:
@@ -226,6 +302,7 @@ func _start_attack() -> void:
 	attack_start_x = position.x
 	if attack == Attack.WAVES:
 		wave_hit = false
+		waves.scale = Vector3.ONE
 		waves.show()
 		_update_waves()
 		return
@@ -251,7 +328,7 @@ func _start_fury() -> void:
 	waves.hide()
 	ripple = -1.0
 	cooldown = FURY_TIME + .1
-	flash_material.albedo_color = Color("#c46bff")
+	tint_glow(FURY_TINT)
 	_set_flash(true)
 	Audio.play(&"boss_roar")
 
@@ -323,6 +400,7 @@ func _update_ripple(dt: float) -> void:
 			waves.hide()
 		return
 	waves.show()
+	waves.scale = Vector3(1.0, .72, .8)
 	_place_waves(ripple)
 
 func _update_waves() -> void:
@@ -339,11 +417,10 @@ func _place_waves(distance: float) -> void:
 		target.hurt(global_position.x)
 
 func _set_flash(enabled: bool) -> void:
-	if flashing == enabled:
-		return
 	flashing = enabled
-	for index in mesh_parts.size():
-		mesh_parts[index].material_override = flash_material if enabled else original_materials[index]
+
+func tint_glow(color: Color) -> void:
+	telegraph.set_shader_parameter("tint", color)
 
 func contact_player(body: CharacterBody3D) -> void:
 	if not active or defeated or body.recovery > 0.0:
@@ -365,6 +442,7 @@ func contact_player(body: CharacterBody3D) -> void:
 		return
 	Game.hit_stop(HIT_STOP)
 	health -= 1
+	hit_glow = 1.0
 	alternate_attack = false
 	health_changed.emit(health)
 	if health == 0:
@@ -407,7 +485,11 @@ func _on_player_state(state: StringName) -> void:
 func take_comet_hit(_body: CharacterBody3D) -> bool:
 	return false
 
+func take_rolling_stone_hit(_stone: CharacterBody3D) -> void:
+	pass
+
 func burst() -> void:
+	stars.hide()
 	emit_defeat_particles()
 	visual.hide()
 	var effects := create_tween()

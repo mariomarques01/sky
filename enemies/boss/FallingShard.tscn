@@ -1,43 +1,75 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://enemies/boss/falling_shard.gd" id="Script"]
+[ext_resource type="Shader" path="res://enemies/boss/crystal.gdshader" id="CrystalShader"]
+[ext_resource type="Shader" path="res://enemies/boss/landing_mark.gdshader" id="MarkShader"]
+[ext_resource type="Shader" path="res://enemies/boss/beam.gdshader" id="BeamShader"]
 
-[sub_resource type="StandardMaterial3D" id="Warn"]
-transparency = 1
-shading_mode = 0
-albedo_color = Color(1, 0.25, 0.3, 0.8)
+[sub_resource type="ShaderMaterial" id="Warn"]
+resource_local_to_scene = true
+shader = ExtResource("MarkShader")
 
-[sub_resource type="TorusMesh" id="Ring"]
+[sub_resource type="PlaneMesh" id="Disc"]
 material = SubResource("Warn")
-inner_radius = 0.38
-outer_radius = 0.52
-rings = 20
-ring_segments = 4
+size = Vector2(1.25, 1.25)
 
-[sub_resource type="StandardMaterial3D" id="Crystal"]
-albedo_color = Color(0.62, 0.2, 0.95, 1)
-emission_enabled = true
-emission = Color(0.35, 0.06, 0.55, 1)
-roughness = 0.3
+[sub_resource type="ShaderMaterial" id="Glow"]
+resource_local_to_scene = true
+render_priority = -1
+shader = ExtResource("BeamShader")
+
+[sub_resource type="QuadMesh" id="Column"]
+material = SubResource("Glow")
+size = Vector2(0.62, 9)
+
+[sub_resource type="ShaderMaterial" id="Crystal"]
+shader = ExtResource("CrystalShader")
 
 [sub_resource type="CylinderMesh" id="Spike"]
 material = SubResource("Crystal")
-top_radius = 0.36
+top_radius = 0.34
 bottom_radius = 0.0
-height = 1.25
-radial_segments = 5
+height = 1.05
+radial_segments = 6
 rings = 1
+cap_top = false
+
+[sub_resource type="CylinderMesh" id="Crown"]
+material = SubResource("Crystal")
+top_radius = 0.0
+bottom_radius = 0.34
+height = 0.5
+radial_segments = 6
+rings = 1
+cap_bottom = false
 
 [node name="FallingShard" type="Node3D"]
 script = ExtResource("Script")
 
 [node name="Mark" type="MeshInstance3D" parent="."]
-position = Vector3(0, 0.06, 0)
+position = Vector3(0, 0.13, 0)
 cast_shadow = 0
-mesh = SubResource("Ring")
+mesh = SubResource("Disc")
+
+[node name="Beam" type="MeshInstance3D" parent="."]
+position = Vector3(0, 4.6, -0.35)
+cast_shadow = 0
+mesh = SubResource("Column")
 
 [node name="Shard" type="Node3D" parent="."]
 
 [node name="Mesh" type="MeshInstance3D" parent="Shard"]
-position = Vector3(0, 0.62, 0)
+position = Vector3(0, 0.55, 0)
 mesh = SubResource("Spike")
+
+[node name="Crown" type="MeshInstance3D" parent="Shard/Mesh"]
+position = Vector3(0, 0.775, 0)
+mesh = SubResource("Crown")
+
+[node name="Splinter" type="MeshInstance3D" parent="Shard/Mesh"]
+transform = Transform3D(0.42, 0.12, 0, -0.12, 0.42, 0, 0, 0, 0.45, 0.24, 0.5, 0.12)
+mesh = SubResource("Spike")
+
+[node name="SplinterCrown" type="MeshInstance3D" parent="Shard/Mesh/Splinter"]
+position = Vector3(0, 0.775, 0)
+mesh = SubResource("Crown")

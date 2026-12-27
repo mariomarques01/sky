@@ -101,19 +101,31 @@ func handle_touch(event: InputEvent) -> void:
 			stick_finger = -1
 			update_stick(stick_center)
 			handled = true
-		elif jump_fingers.erase(event.index):
-			set_action(&"jump", 0.0 if jump_fingers.is_empty() else 1.0)
-			handled = true
 		elif event.index == roll_finger:
+			if jump_fingers.erase(event.index):
+				set_action(&"jump", 0.0 if jump_fingers.is_empty() else 1.0)
 			roll_finger = -1
 			set_action(&"roll", 0.0)
+			handled = true
+		elif jump_fingers.erase(event.index):
+			set_action(&"jump", 0.0 if jump_fingers.is_empty() else 1.0)
 			handled = true
 	elif event is InputEventScreenDrag:
 		var point: Vector2 = event.position - global_position
 		if event.index == stick_finger:
 			update_stick(point)
 			handled = true
-		elif jump_fingers.has(event.index) or event.index == roll_finger:
+		elif event.index == roll_finger:
+			# Tilting the same thumb onto Jump keeps the sprint going.
+			var over_jump := point.distance_to(jump_center) <= 65 * unit
+			if over_jump != jump_fingers.has(event.index):
+				if over_jump:
+					jump_fingers[event.index] = true
+				else:
+					jump_fingers.erase(event.index)
+				set_action(&"jump", 0.0 if jump_fingers.is_empty() else 1.0)
+			handled = true
+		elif jump_fingers.has(event.index):
 			handled = true
 	if handled:
 		get_viewport().set_input_as_handled()

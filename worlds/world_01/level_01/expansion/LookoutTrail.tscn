@@ -12,7 +12,12 @@
 
 [ext_resource type="PackedScene" path="res://collectibles/FinishBeacon.tscn" id="FinishBeacon"]
 
+[ext_resource type="PackedScene" path="res://worlds/world_01/ArenaBackdrop.tscn" id="ArenaBackdrop"]
+
 [node name="LookoutTrail" type="Node3D"]
+
+[node name="ArenaBackdrop" parent="." instance=ExtResource("ArenaBackdrop")]
+position = Vector3(219, 3.9, 0)
 
 [node name="Entrance" parent="." instance=ExtResource("Island")]
 position = Vector3(191.3, 2.73, 0)

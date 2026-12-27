@@ -77,11 +77,12 @@ Golpes válidos ainda podem derrotá-los durante a antecipação. Ao fim da
 animação de derrota, cada inimigo libera oito partículas de CPU de vida curta.
 O impacto vertical também atinge espinhos próximos pelo sinal `ground_pound`.
 O Casco de Pedra pertence a `slam_target` e recebe `take_ground_pound(player)`
-só quando o jogador aterrissa com impacto vertical no raio de 1,45. Outros
+só quando o jogador aterrissa com impacto vertical no raio de 1,45. O pisão
+chama `tuck`, e um novo contato chama `kick` na Pedra Rolante. Outros
 alvos do grupo preservam a chamada `take_movement_hit`. O barril usa um
 RigidBody3D restrito ao plano e uma Area3D para distinguir o rolo do contato que causa dano.
 
-O Guardião alterna saltos, investidas e ondas de chão conforme perde seus três pontos de vida. No Ocaso, as duas primeiras fases se invertem. Cada ataque começa com um aviso sonoro, uma cor contínua e uma pose própria. As repetições alternam o alcance do salto, a duração da investida ou a velocidade das ondas. Pisão e impacto vertical causam dano. O contato durante o ataque machuca o jogador mesmo durante o rolo. Após um acerto, o Guardião fica invulnerável por 0,85 s. O HUD recebe `health_changed` e exibe a barra durante a luta. A câmera enquadra a arena e aproxima o Guardião na derrota.
+O Guardião alterna saltos, investidas e ondas de chão conforme perde seus três pontos de vida. No Ocaso, as duas primeiras fases se invertem. Cada ataque começa com um aviso sonoro, um brilho de contorno (`telegraph.gdshader`, como segundo passe da piscada) e uma pose própria. O brilho preserva a textura e o rosto. As repetições alternam o alcance do salto, a duração da investida ou a velocidade das ondas. Pisão e impacto vertical causam dano. O contato durante o ataque machuca o jogador mesmo durante o rolo. Após um acerto, o Guardião fica invulnerável por 0,85 s. O HUD recebe `health_changed` e exibe `ui/boss_bar.gd` durante a luta, com uma gema por golpe, entre os controles e abaixo da ação. A câmera enquadra a arena e aproxima o Guardião na derrota.
 
 A morte do jogador restaura vida, posição, ataque e materiais do Guardião
 no mesmo nó. Ela também libera câmera, HUD e música para o retorno ao

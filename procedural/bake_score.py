@@ -530,6 +530,9 @@ def effects():
     # New sounds go last: the noise of every earlier one depends on the order.
     save("sfx/alert.wav", mix((0, marimba(hz("B4"), .12, 1.3)), (.06, marimba(hz("F#5"), .2, 1.3))), .36)
     save("sfx/pounce.wav", mix((0, conga(196) * .5), (.01, hop(hz("B2"), hz("F#4"), .2, .5, .14, .8))), .42)
+    save("sfx/dash.wav", mix((0, thump(170, 90, .08, .3)), (.0, hop(hz("D4"), hz("A5"), .22, .5, .05, .7))), .40)
+    save("sfx/spin.wav", mix(*[(i * .055, hop(hz(n), hz(n) * 1.3, .08, .4, .15)) for i, n in enumerate(["A4", "D5", "F#5"])]), .38)
+    save("sfx/kick.wav", mix((0, conga(330, True) * .7), (0, thump(320, 130, .07, .3)), (.015, wood(988) * .4)), .50)
 
 
 if __name__ == "__main__":

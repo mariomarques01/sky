@@ -9,6 +9,8 @@ const EXTRAS := [
 	"res://enemies/mushroom/GrumpyGloop.glb",
 	"res://enemies/mushroom/slime_blink.gdshader",
 	"res://enemies/boss/FallingShard.tscn",
+	"res://enemies/boss/telegraph.gdshader",
+	"res://enemies/boss/shockwave.gdshader",
 	"res://environment/Horizon.glb",
 	"res://environment/Meadow.glb",
 	"res://environment/Blossoms.glb",

@@ -51,7 +51,7 @@ def package(output: Path, version: str) -> None:
         <link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
         <script src="pwa-client.js" defer></script>
         <style>
-            html, body {{ position: fixed; inset: 0; width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none; }}
+            html, body {{ position: fixed; inset: 0; width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none; background: #142536; }}
             #canvas {{ position: fixed; inset: 0; width: 100%; height: 100%; height: 100dvh; }}
             #canvas.skybound-rotated {{ transform-origin: top left; transform: translateX(100vw) rotate(90deg); }}
             #skybound-safe-area {{

@@ -42,7 +42,7 @@ static func try_jump(player: CharacterBody3D, axis: float, wants_crouch: bool) -
 		player.air_move = AirMotion.Move.SIDE_FLIP
 	else:
 		player.ground_jump_stage = 1
-		player.velocity.y = player.jump_speed
+		player.velocity.y = player.jump_speed * (player.SPRINT_JUMP if player.sprinting else 1.0)
 		if player.chain_time > 0 and player.chain_stage == 1 and speed >= 1.0:
 			player.ground_jump_stage = 2
 			player.velocity.y = player.jump_speed * 1.18

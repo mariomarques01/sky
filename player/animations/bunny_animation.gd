@@ -209,7 +209,7 @@ func update_pose(next: StringName, facing: float, speed: float, dt: float, shiel
 		pose_action(next, speed, dt, vertical_speed)
 
 	if next == &"Run":
-		pitch("Spine", 12.0 * clampf(speed / 7.0, 0.0, 1.0))
+		pitch("Spine", 12.0 * clampf(speed / 7.0, 0.0, 1.0) + 13.0 * smoothstep(5.2, 6.2, speed))
 
 	var blend_duration := BLEND_TIME
 	if next in [&"Jump", &"Landing", &"Hurt"] and not roll_exit:
@@ -232,6 +232,8 @@ func update_pose(next: StringName, facing: float, speed: float, dt: float, shiel
 			spin.x = TAU * smoothstep(0.0, .54, pose_time)
 		&"Backflip":
 			spin.x = -TAU * smoothstep(0.0, .6, pose_time)
+		&"Spin":
+			spin.y = pose_time * 23.0
 		&"PoundWindup":
 			spin.x = TAU * smoothstep(0.0, .5, pose_time)
 	explorer.quaternion = spin_from.slerp(Quaternion.from_euler(spin), weight)
@@ -340,6 +342,11 @@ func pose_action(next: StringName, speed: float, dt: float, vertical_speed: floa
 			arms = Vector2(-115.0, -98.0).lerp(Vector2(-32.0, 14.0), 1.0 - tuck)
 			feet[0] = Vector3(0, .30, .24) * tuck
 			feet[1] = Vector3(0, .22, .13) * tuck
+		&"Spin":
+			lean = 6.0
+			arms = Vector2(-96.0, -96.0)
+			feet[0] = Vector3(0, .13, .05)
+			feet[1] = Vector3(0, .20, -.04)
 		&"Glide":
 			lean = 31.0
 			arms = Vector2(-49.0, -49.0)

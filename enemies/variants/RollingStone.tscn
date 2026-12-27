@@ -1,16 +1,28 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://enemies/variants/rolling_stone.gd" id="Stone"]
-[sub_resource type="StandardMaterial3D" id="Slate"]
-albedo_color = Color(0.34, 0.48, 0.56, 1)
-roughness = 0.94
+[ext_resource type="Shader" path="res://enemies/variants/shell.gdshader" id="ShellShader"]
+
+[sub_resource type="ShaderMaterial" id="Plates"]
+shader = ExtResource("ShellShader")
 
 [sub_resource type="SphereMesh" id="FacetedStone"]
 radius = 0.432
-height = 0.804
-radial_segments = 7
-rings = 3
-material = SubResource("Slate")
+height = 0.8
+radial_segments = 16
+rings = 8
+material = SubResource("Plates")
+
+[sub_resource type="StandardMaterial3D" id="Rim"]
+albedo_color = Color(0.86, 0.60, 0.24, 1)
+roughness = 0.7
+
+[sub_resource type="TorusMesh" id="Edge"]
+material = SubResource("Rim")
+inner_radius = 0.38
+outer_radius = 0.47
+rings = 20
+ring_segments = 6
 
 [sub_resource type="SphereShape3D" id="StoneShape"]
 radius = 0.432
@@ -31,8 +43,11 @@ shape = SubResource("StoneShape")
 position = Vector3(0, 0.432, 0)
 
 [node name="Stone" type="MeshInstance3D" parent="Visual"]
-rotation = Vector3(0.16, 0.23, 0.22)
+rotation = Vector3(0.5, 0.0, 0.3)
 mesh = SubResource("FacetedStone")
+
+[node name="Edge" type="MeshInstance3D" parent="Visual/Stone"]
+mesh = SubResource("Edge")
 
 [node name="Contact" type="Area3D" parent="."]
 position = Vector3(0, 0.432, 0)

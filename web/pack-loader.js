@@ -13,9 +13,21 @@ const skyboundPack = (() => {
     return mobile && (skyboundMobile || !desktop) ? "index.mobile.pck" : "index.pck";
 })();
 
+// Installed on an iPhone, the page can end one status bar short of the screen.
+// The canvas then runs past the reported height, so no empty strip is left.
+function screenHeight() {
+    const { innerWidth, innerHeight, screen } = window;
+    const installed = navigator.standalone === true;
+    const longest = Math.max(screen.width, screen.height);
+    const missing = longest - innerHeight;
+    return installed && innerHeight > innerWidth && missing > 0 && missing <= 120 ? longest : innerHeight;
+}
+
 function setupMobileLandscape(canvas) {
     function resize() {
-        const { innerWidth, innerHeight, devicePixelRatio } = window;
+        const { innerWidth, devicePixelRatio } = window;
+        const innerHeight = screenHeight();
+        document.documentElement.style.height = `${innerHeight}px`;
         const rotated = innerHeight > innerWidth;
         const width = rotated ? innerHeight : innerWidth;
         const height = rotated ? innerWidth : innerHeight;
