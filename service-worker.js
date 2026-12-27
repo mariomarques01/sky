@@ -1,5 +1,7 @@
-const VERSION = "e014926c37a1dbbf362268ad3cefacaedb4707d2";
-const PRECACHE = ["releases/e014926c37a1dbbf362268ad3cefacaedb4707d2/index.apple-touch-icon.png", "releases/e014926c37a1dbbf362268ad3cefacaedb4707d2/index.audio.position.worklet.js", "releases/e014926c37a1dbbf362268ad3cefacaedb4707d2/index.audio.worklet.js", "releases/e014926c37a1dbbf362268ad3cefacaedb4707d2/index.html", "releases/e014926c37a1dbbf362268ad3cefacaedb4707d2/index.icon.png", "releases/e014926c37a1dbbf362268ad3cefacaedb4707d2/index.js", "releases/e014926c37a1dbbf362268ad3cefacaedb4707d2/index.pck.gz", "releases/e014926c37a1dbbf362268ad3cefacaedb4707d2/index.png", "releases/e014926c37a1dbbf362268ad3cefacaedb4707d2/index.wasm", "releases/e014926c37a1dbbf362268ad3cefacaedb4707d2/loading.css", "releases/e014926c37a1dbbf362268ad3cefacaedb4707d2/pack-loader.js", "releases/e014926c37a1dbbf362268ad3cefacaedb4707d2/pwa-client.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
+const VERSION = "24c12f7e8c1b28c33f0ac914b91bf3fcfd9fa95e";
+const PRECACHE = ["releases/24c12f7e8c1b28c33f0ac914b91bf3fcfd9fa95e/index.apple-touch-icon.png", "releases/24c12f7e8c1b28c33f0ac914b91bf3fcfd9fa95e/index.apple-touch-icon.png.import", "releases/24c12f7e8c1b28c33f0ac914b91bf3fcfd9fa95e/index.audio.position.worklet.js", "releases/24c12f7e8c1b28c33f0ac914b91bf3fcfd9fa95e/index.audio.worklet.js", "releases/24c12f7e8c1b28c33f0ac914b91bf3fcfd9fa95e/index.html", "releases/24c12f7e8c1b28c33f0ac914b91bf3fcfd9fa95e/index.icon.png", "releases/24c12f7e8c1b28c33f0ac914b91bf3fcfd9fa95e/index.icon.png.import", "releases/24c12f7e8c1b28c33f0ac914b91bf3fcfd9fa95e/index.js", "releases/24c12f7e8c1b28c33f0ac914b91bf3fcfd9fa95e/index.mobile.pck.gz", "releases/24c12f7e8c1b28c33f0ac914b91bf3fcfd9fa95e/index.pck.gz", "releases/24c12f7e8c1b28c33f0ac914b91bf3fcfd9fa95e/index.png.import", "releases/24c12f7e8c1b28c33f0ac914b91bf3fcfd9fa95e/index.wasm", "releases/24c12f7e8c1b28c33f0ac914b91bf3fcfd9fa95e/loading.css", "releases/24c12f7e8c1b28c33f0ac914b91bf3fcfd9fa95e/loading.webp", "releases/24c12f7e8c1b28c33f0ac914b91bf3fcfd9fa95e/pack-loader.js", "releases/24c12f7e8c1b28c33f0ac914b91bf3fcfd9fa95e/pwa-client.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
+// The page names the only pack this device needs, so the other is never downloaded.
+const PACK = new URL(self.location.href).searchParams.get("pack");
 const scope = new URL(self.registration.scope);
 const cachePrefix = `skybound:${scope.pathname}:`;
 const cacheName = cachePrefix + VERSION;
@@ -9,7 +11,8 @@ self.addEventListener("install", (event) => {
     event.waitUntil((async () => {
         const cache = await caches.open(cacheName);
         // Activate only after the entire playable release is available.
-        await cache.addAll(PRECACHE.map((path) => new URL(path, scope).href));
+        const wanted = PRECACHE.filter((path) => !path.endsWith(".pck.gz") || path.endsWith(`/${PACK}.gz`));
+        await cache.addAll(wanted.map((path) => new URL(path, scope).href));
         await self.skipWaiting();
     })());
 });
