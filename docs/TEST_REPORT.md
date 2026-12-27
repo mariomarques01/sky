@@ -1,12 +1,10 @@
 # Relatório de validação
 
-## Disparada, giro, casco e luta do Guardião
+## Disparada, giro e luta do Guardião
 
 `tests/moves.tscn` compara a altura do salto comum e da disparada, confirma
 um giro por salto, o quique sem dano nos espinhos e o dano quando o coelho
-não gira. Também fecha e chuta um casco, conta três inimigos derrubados em
-sequência, espera o ricochete ferir o jogador e para o casco com um pisão.
-Cinco pisões no ar rendem um único coração. O polegar que desliza do rolo ao
+não gira. Cinco pisões no ar rendem um único coração. O polegar que desliza do rolo ao
 pulo mantém a disparada.
 
 Quadros nativos de 1280x590 da luta nas duas ilhas mostram rosto, textura e
@@ -19,7 +17,7 @@ um iPhone.
 
 ## Ataques, quinas, carregamento e interface
 
-`tests/combat.tscn` coloca rastejante, espinhos, casco e voador diante do
+`tests/combat.tscn` coloca rastejante, espinhos e voador diante do
 coelho e verifica o aviso, o bote, o acerto e o descanso. Também confirma
 que o pisão vence o bote e que o inimigo não salta para fora da plataforma.
 Quatro quinas, de 2,2 a 3,0 m, exigem que o coelho se segure, suba e
@@ -91,8 +89,7 @@ e sons sintetizados, assim como o bônus de raspão no barril.
 `movement` cobre a coleta dos dois itens, o fim do planeio, a sustentação
 extra na corrente e a perda do escudo após um golpe. `enemies` verifica
 que o segundo salto limpo sobre o mesmo barril rende zero cristais
-adicionais e que a Pedra Rolante acionada pelo rolo quebra uma caixa e
-derrota uma patrulha. `expansion` chega à Caixa da Pluma pelo salto duplo,
+adicionais. `expansion` chega à Caixa da Pluma pelo salto duplo,
 confere a recompensa das duas caixas e verifica o HUD e o resultado.
 O denominador conta os nove tesouros únicos da fase, incluindo o baú
 e os prêmios já coletados no save.
@@ -234,7 +231,7 @@ o impacto de 50 ms e comparam o ápice com o botão de pulo solto e segurado.
 
 `tests/expansion.tscn` verifica a remoção das duas placas de combate na
 entrada do Mirante e a presença das demais. O percurso usa impacto vertical
-nos espinhos e salta sobre o Casco de Pedra, com o Flyer ativo e sem perder
+nos espinhos, com o Flyer ativo e sem perder
 vida no desafio combinado.
 
 ## Caminho dos Ventos, Ruínas das Cascatas e Corredor de Espinhos
@@ -242,7 +239,7 @@ vida no desafio combinado.
 `tests/expansion.tscn` percorre do mirante à nova arena com as ações do
 jogador. O teste usa as plataformas móveis e o poste, pisa na plataforma
 que cai, pega o coração e coleta os três novos tesouros. Também derruba
-espinhos e um Casco de Pedra com impacto vertical, usa o caminho alto do
+espinhos com impacto vertical, usa o caminho alto do
 corredor e atravessa a rampa dos barris e o vão do canhão.
 
 Uma tentativa adicional espera a plataforma da cascata cair e voltar, e
@@ -272,8 +269,7 @@ O ritmo da fase não foi medido com jogadores em aparelhos.
 `tests/enemies.tscn` verifica os flashes e a pausa antes de saltos e investidas,
 a câmera e o HUD, a derrota e a sequência cristal–jingle. O teste simula a
 morte por contato com o Guardião, confirma o respawn e reativa o mesmo chefe.
-Também verifica que o Casco de Pedra resiste a pisão e rolo e morre com o
-impacto vertical. `tests/expansion.tscn` confirma que atravessar a última ilha
+`tests/expansion.tscn` confirma que atravessar a última ilha
 sem o cristal mantém a fase em andamento.
 
 ## Revisão dos saltos e das caixas

@@ -139,7 +139,7 @@ func medal_progress() -> String:
 func grant_coin_reward() -> void:
 	coin_reward.emit(_heal_one())
 
-## Five enemies in a row without landing, or with a single kicked stone.
+## Five enemies in a row without landing.
 func grant_chain_reward() -> void:
 	var healed := _heal_one()
 	changed.emit()

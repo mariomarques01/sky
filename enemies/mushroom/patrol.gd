@@ -305,9 +305,7 @@ func defeat(body: CharacterBody3D, stomp: bool, award_coin := true) -> void:
 		return
 	defeated = true
 	var coins := 1
-	if not body.is_in_group("player") and "chain" in body:
-		coins = maxi(1, body.chain)
-	elif stomp:
+	if stomp:
 		coins = body.stomp_enemy(Input.is_action_pressed("jump"))
 	elif body.is_in_group("player") and body.comet_time > 0.0:
 		coins = maxi(1, body.comet_chain)
@@ -343,8 +341,3 @@ func take_crush() -> void:
 	if not defeated:
 		defeated = true
 		burst()
-
-func take_rolling_stone_hit(stone: CharacterBody3D) -> void:
-	if not defeated:
-		stone.register_hit(global_position)
-		defeat(stone, false)

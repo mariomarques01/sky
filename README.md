@@ -35,13 +35,12 @@ Pressione agachar no ar para preparar um impacto vertical. No chão, role para a
 Depois do mirante, siga os cristais dourados pelo **Caminho dos Ventos**,
 pelas **Ruínas das Cascatas** e pelo **Corredor de Espinhos**. Espere as
 plataformas móveis, suba pelo poste e prepare o impacto vertical com o
-direcional para baixo no ar para derrotar espinhos e Cascos de Pedra. Os
+direcional para baixo no ar para derrotar espinhos. Os
 três trechos têm um tesouro único. O do corredor fica na rota alta opcional.
 O Caminho dos Ventos tem um checkpoint na ilha de descanso, entre a
 plataforma móvel e a subida para as Cascatas.
 
-No Mirante, combine impacto vertical e salto para passar pelos espinhos e
-pelo Casco de Pedra. Na trilha final, pule os barris e use o canhão ou o cipó. Passe pelo
+No Mirante, combine impacto vertical e salto para passar pelos espinhos. Na trilha final, pule os barris e use o canhão ou o cipó. Passe pelo
 checkpoint na ilha de chegada antes de enfrentar o Guardião. O clarão e o som anunciam o próximo ataque. Desvie dos saltos e das investidas e pule sobre as ondas da última fase. Acerte o Guardião com pisão ou impacto vertical. Recolha o cristal da vitória para concluir a ilha.
 
 O resultado mostra o tempo de jogo e as moedas. O relógio para durante a
@@ -70,13 +69,13 @@ e madeira usam sons gerados por `procedural/bake_score.py`.
 
 ## Dicas e regras de combate
 
-As dicas contextuais de rolo, disparada, giro, casco, parede, borda, cipó, impacto vertical e planeio aparecem na primeira oportunidade de cada ilha. O texto acompanha o uso de toque, teclado ou controle.
+As dicas contextuais de rolo, disparada, giro, parede, borda, cipó, impacto vertical e planeio aparecem na primeira oportunidade de cada ilha. O texto acompanha o uso de toque, teclado ou controle.
 
 Pule em direção a uma quina para o coelho se segurar. Mantendo o direcional, ele sobe sozinho e continua a corrida. Uma borda pouco acima dos pés é vencida sem parar, e a quina de um bloco no alto desvia o pulo em vez de interrompê-lo.
 
 Inimigos percebem o coelho a cerca de 5 m: mostram um "!", correm atrás e agacham antes de dar o bote. Voadores mergulham. Depois do bote eles ficam parados por um instante, a melhor hora para atacar. O pisão vence o bote. Eles não saltam para fora da plataforma.
 
-O rolo dura 1,95 s e recarrega em 0,45 s. Rastejantes e voadores ao alcance podem ser derrotados com rolo ou pisão. Espinhos só caem com impacto vertical ou com um casco chutado. O Guardião mantém três pontos de vida, com cores e poses de antecipação próprias para salto, investida e ondas.
+O rolo dura 1,95 s e recarrega em 0,45 s. Rastejantes e voadores ao alcance podem ser derrotados com rolo ou pisão. Espinhos só caem com impacto vertical. O Guardião mantém três pontos de vida, com cores e poses de antecipação próprias para salto, investida e ondas.
 
 Para ativar a regra opcional de dano, defina `DAMAGE_CONSUMES_POWER = true` em `core/components/health.gd`. A Casca de Cristal absorve o golpe primeiro. Depois, o dano remove o poder ativo adquirido mais recentemente antes de descontar um coração. A cenoura na reserva fica guardada.
 
@@ -89,8 +88,7 @@ Para ativar a regra opcional de dano, defina `DAMAGE_CONSUMES_POWER = true` em `
 - **Rolo em sequência**: cada alvo prolonga o rolo em 0,4 s, até a duração máxima, e rende uma moeda a mais que o anterior, até cinco.
 - **Disparada**: segurar o rolo mantém o coelho em 6,4 de velocidade depois que o rolo termina, ou assim que ele corre durante a recarga. O salto da disparada sobe cerca de 19% mais. Soltar, virar ou agachar encerra.
 - **Giro**: o rolo no ar dá um pequeno impulso, uma vez por salto. Girando, o coelho quica nos espinhos sem se ferir, e cada quique devolve o giro.
-- **Casco de Pedra**: um pisão o fecha por 5 s. Encostar nele o chuta. O casco quebra caixas, bate em lanternas, ricocheteia até três vezes e derruba inimigos em sequência. Pisar nele o faz parar, e ele fere quem estiver na frente.
-- **Sequência perfeita**: o quinto inimigo pisado sem tocar o chão, ou derrubado pelo mesmo casco, dá um coração. Com a vida cheia, dá uma Casca de Cristal. O som sobe a cada acerto.
+- **Sequência perfeita**: o quinto inimigo pisado sem tocar o chão dá um coração. Com a vida cheia, dá uma Casca de Cristal. O som sobe a cada acerto.
 - **Tocas**: agache sobre a entrada para visitar uma sala secreta com moedas e uma medalha. A saída fica mais à frente na fase.
 - **Medalhas do Sol**: cinco por ilha. Juntar todas na mesma partida enche a vida e dá uma Casca de Cristal. O recorde fica salvo.
 - **Cenoura-Cometa**: por 9 segundos, o coelho não leva dano e derrota inimigos comuns só de encostar. O brilho pisca no fim. O Guardião não é afetado.

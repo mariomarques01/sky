@@ -76,10 +76,8 @@ O contato desses três inimigos causa dano após 150 ms de sobreposição contí
 Golpes válidos ainda podem derrotá-los durante a antecipação. Ao fim da
 animação de derrota, cada inimigo libera oito partículas de CPU de vida curta.
 O impacto vertical também atinge espinhos próximos pelo sinal `ground_pound`.
-O Casco de Pedra pertence a `slam_target` e recebe `take_ground_pound(player)`
-só quando o jogador aterrissa com impacto vertical no raio de 1,45. O pisão
-chama `tuck`, e um novo contato chama `kick` na Pedra Rolante. Outros
-alvos do grupo preservam a chamada `take_movement_hit`. O barril usa um
+Alvos do grupo `slam_target` recebem `take_ground_pound(player)`, ou
+`take_movement_hit`, quando o jogador aterrissa com impacto vertical no raio de 1,45. O barril usa um
 RigidBody3D restrito ao plano e uma Area3D para distinguir o rolo do contato que causa dano.
 
 O Guardião alterna saltos, investidas e ondas de chão conforme perde seus três pontos de vida. No Ocaso, as duas primeiras fases se invertem. Cada ataque começa com um aviso sonoro, um brilho de contorno (`telegraph.gdshader`, como segundo passe da piscada) e uma pose própria. O brilho preserva a textura e o rosto. As repetições alternam o alcance do salto, a duração da investida ou a velocidade das ondas. Pisão e impacto vertical causam dano. O contato durante o ataque machuca o jogador mesmo durante o rolo. Após um acerto, o Guardião fica invulnerável por 0,85 s. O HUD recebe `health_changed` e exibe `ui/boss_bar.gd` durante a luta, com uma gema por golpe, entre os controles e abaixo da ação. A câmera enquadra a arena e aproxima o Guardião na derrota.
@@ -105,7 +103,7 @@ independente do cristal que conclui a fase.
 | --- | --- | --- |
 | `WindWalk` | 102–125 | Plataforma móvel isolada, rajadas entre ilhas, dois voadores e ferry sob vento. A ilha de descanso dá acesso ao tesouro alto. |
 | `CascadeRuins` | 125–156 | Poste, degraus e paredes para ensaiar o salto de parede, depois plataforma que cai sobre uma rota de recuperação. O patamar central tem checkpoint, coração e acesso ao nicho alto. |
-| `SpikeCorridor` | 155–187 | Espinhos e Casco de Pedra apresentados em separado antes da patrulha combinada. A rota alta guarda um tesouro e desemboca no descanso com checkpoint e caixa surpresa. |
+| `SpikeCorridor` | 155–187 | Espinhos apresentados em separado antes do segundo encontro. A rota alta guarda um tesouro e desemboca no descanso com checkpoint e caixa surpresa. |
 | `LookoutTrail` | 187–224 | Rampa dos barris, canhão e cipó, último checkpoint e arena do Guardião (x=219). |
 
 As posições e os limites de patrulha do trecho final são locais à cena,

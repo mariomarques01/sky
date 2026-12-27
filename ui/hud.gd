@@ -23,7 +23,6 @@ const CONTEXT_HINTS := {
 	&"pound": ["No ar, direcional [↓] para o impacto vertical", "No ar, [S] ou [↓] para o impacto vertical", "No ar, direcional [↓] para o impacto vertical"],
 	&"sprint": ["Segure [Rolo] correndo para disparar", "Segure [X] correndo para disparar", "Segure [Botão esquerdo] correndo para disparar"],
 	&"spin": ["No ar, [Rolo] gira e quica até nos espinhos", "No ar, [X] gira e quica até nos espinhos", "No ar, [Botão esquerdo] gira e quica até nos espinhos"],
-	&"kick": ["Pise no casco e depois encoste para chutar", "Pise no casco e depois encoste para chutar", "Pise no casco e depois encoste para chutar"],
 	&"lantern": ["Pule e bata a cabeça na lanterna", "Pule e bata a cabeça na lanterna", "Pule e bata a cabeça na lanterna"],
 	&"switch": ["Pise no Botão do Sol e corra!", "Pise no Botão do Sol e corra!", "Pise no Botão do Sol e corra!"],
 	&"cannon": ["[Pulo] para disparar", "[Espaço] para disparar", "[Botão inferior] para disparar"],
@@ -267,8 +266,6 @@ func show_context_hints() -> void:
 	if not hint_seen(&"pound") and near_hint_target(&"slam_target", 1.7) and context_hint(&"pound"):
 		return
 	if is_instance_valid(player.cannon) and context_hint(&"cannon"):
-		return
-	if not hint_seen(&"kick") and near_hint_target(&"kick_shell", 3.6) and context_hint(&"kick"):
 		return
 	if not hint_seen(&"spin") and near_hint_target(&"spiked", 4.0) and context_hint(&"spin"):
 		return

@@ -8,7 +8,6 @@ const MOVES := [
 	["Rolar", "[Rolo] ou [X] · Derruba inimigos e quebra caixas"],
 	["Disparada", "Correndo, segure [Rolo] ou [X] · Mais velocidade e salto mais alto"],
 	["Giro", "No ar, [Rolo] ou [X] · Quica em qualquer inimigo, até nos espinhos"],
-	["Casco", "Pise para ele se fechar e encoste para chutar"],
 	["Sequência", "Cinco inimigos sem tocar o chão valem um coração"],
 	["Agachar e deslizar", "[↓] ou [S] · Correndo, o coelho desliza"],
 	["Bordas", "Pule em direção à quina: o coelho se segura e sobe"],

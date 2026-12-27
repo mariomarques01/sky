@@ -148,7 +148,6 @@ func _ready() -> void:
 		if child.get_script() == preload("res://environment/effects/sparkles.gd") and child.tint == Color("#ffca83"):
 			boss_spores = child.burst_amount == 8
 	)
-	await check_stone_shell()
 	var phase_loop := preload("res://audio/music/celestial_gardens_loop.wav")
 	Audio.play_stage_music(null, phase_loop)
 	await check_boss(phase_loop)
@@ -331,51 +330,3 @@ func check_boss(phase_loop: AudioStreamWAV) -> void:
 	for voice in Audio.voices:
 		victory_playing = victory_playing or (voice.stream == Audio.EFFECTS[&"victory"] and voice.playing)
 	check(Game.complete and victory_playing and not Audio.music.playing, "coletar o cristal conclui a fase antes do jingle")
-
-func check_stone_shell() -> void:
-	var shell := preload("res://enemies/variants/StoneShell.tscn").instantiate() as Area3D
-	shell.position = Vector3(10.8, 0, 0)
-	shell.limits = Vector2(10.1, 11.4)
-	arena.add_child(shell)
-	player.position = shell.position + Vector3.UP * .55
-	player.velocity.y = -4
-	shell.contact_player(player)
-	player.start_roll()
-	shell.contact_player(player)
-	check(shell.is_in_group("slam_target") and not shell.defeated, "casco resiste a pisão e rolo")
-	player.reset_moves()
-	player.position = shell.position + Vector3.UP * 1.55
-	player.air_move = AirMotion.Move.GROUND_POUND
-	player.velocity.y = -9.0
-	player.set_physics_process(true)
-	await frames(16)
-	player.set_physics_process(false)
-	check(shell.defeated, "ground pound no chão derrota o casco")
-	var rock := arena.get_node_or_null("RollingStone") as CharacterBody3D
-	check(is_instance_valid(rock) and absf(rock.position.x - shell.position.x) < .05,
-		"Casco derrotado vira Pedra Rolante no mesmo lugar")
-	if not is_instance_valid(rock):
-		return
-	player.position.x = rock.position.x - 2.0
-	await frames(4)
-	var crate := preload("res://worlds/world_01/level_01/expansion/SurpriseCrate.tscn").instantiate() as StaticBody3D
-	crate.position = rock.position + Vector3.RIGHT * 2.0
-	arena.add_child(crate)
-	var patrol := preload("res://enemies/mushroom/Mushroom.tscn").instantiate() as Area3D
-	patrol.position = rock.position + Vector3.RIGHT * 2.7
-	patrol.speed = 0.0
-	arena.add_child(patrol)
-	player.position = rock.position - Vector3.RIGHT * .5
-	player.facing = 1.0
-	player.start_roll()
-	var start_x := rock.position.x
-	await frames(8)
-	check(rock.roll_direction > 0 and rock.position.x > start_x + .4, "rolo empurra a Pedra Rolante")
-	player.reset_moves()
-	player.position.y += 4.0
-	await frames(34)
-	check(not is_instance_valid(crate), "Pedra Rolante quebra a caixa no caminho")
-	check(not is_instance_valid(patrol) or patrol.defeated, "Pedra Rolante derrota uma patrulha no caminho")
-	if is_instance_valid(rock):
-		rock.queue_free()
-	shell.queue_free()

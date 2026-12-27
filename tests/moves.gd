@@ -1,11 +1,9 @@
 extends Node
 
-## Sprint, spin, kicked shells and enemy chains.
+## Sprint, spin and enemy chains.
 const PLAYER := preload("res://player/player.tscn")
 const AirMotion := preload("res://player/states/air_motion.gd")
-const CRAWLER := preload("res://enemies/mushroom/Mushroom.tscn")
 const SPIKED := preload("res://enemies/variants/spiked.tscn")
-const SHELL := preload("res://enemies/variants/StoneShell.tscn")
 const Pad := preload("res://ui/touch_pad.gd")
 var failures := 0
 var player: CharacterBody3D
@@ -76,7 +74,6 @@ func _ready() -> void:
 	Game.chain_reward.connect(func(_healed: bool) -> void: rewards += 1)
 	await check_sprint()
 	await check_spin()
-	await check_shell()
 	await check_chain()
 	await check_thumb()
 	print("MOVES failures=%d" % failures)
@@ -152,46 +149,6 @@ func check_spin() -> void:
 	await tap(&"roll")
 	await frames(3)
 	check(not player.is_spinning() and player.is_rolling(), "rolo apertado rente ao chão ainda rola ao pousar")
-
-func check_shell() -> void:
-	await set_stage(Vector3(-4, .1, 0))
-	block(Vector3(14, 1, 0), Vector3(1, 3, 4))
-	var shell := still(SHELL, Vector3(0, 0, 0))
-	var line: Array[Area3D] = []
-	for index in 3:
-		line.append(still(CRAWLER, Vector3(4 + index * 2.2, 0, 0)))
-	player.position = Vector3(0, 2.0, 0)
-	player.velocity = Vector3(0, -2, 0)
-	check(await until(func() -> bool: return shell.tucked > 0.0), "pisão fecha o casco")
-	check(Game.health == 3 and player.velocity.y > 0.0, "pisar no casco quica sem dano")
-	await frames(3)
-	check(not shell.defeated, "o mesmo salto não chuta o casco")
-	player.position = Vector3(-2.5, .1, 0)
-	player.velocity = Vector3.ZERO
-	await frames(4)
-	Input.action_press("right")
-	check(await until(func() -> bool: return shell.defeated, 60), "encostar no casco fechado chuta")
-	Input.action_release("right")
-	await frames(2)
-	var stone := stage.get_node_or_null("RollingStone") as CharacterBody3D
-	check(is_instance_valid(stone) and stone.roll_direction > 0.0 and Game.health == 3, "casco sai rolando para longe do jogador")
-	if not is_instance_valid(stone):
-		return
-	await frames(66)
-	check(line.all(func(enemy: Variant) -> bool: return not is_instance_valid(enemy) or enemy.defeated) and stone.chain == 3,
-		"casco derruba os três inimigos em sequência")
-	player.health.shield = 0.0
-	check(await until(func() -> bool: return stone.roll_direction < 0.0), "casco ricocheteia na parede")
-	check(await until(func() -> bool: return Game.health == 2, 160), "casco que volta fere o jogador")
-	await set_stage(Vector3(-4, .1, 0))
-	stone = preload("res://enemies/variants/RollingStone.tscn").instantiate()
-	stone.position = Vector3(0, .1, 0)
-	stage.add_child(stone)
-	stone.roll_direction = -1.0
-	player.position = Vector3(-1.2, 1.9, 0)
-	player.velocity = Vector3(0, -3, 0)
-	check(await until(func() -> bool: return is_zero_approx(stone.roll_direction), 40) and Game.health == 3,
-		"pisar no casco em movimento o faz parar")
 
 func check_chain() -> void:
 	await set_stage(Vector3(0, .1, 0))

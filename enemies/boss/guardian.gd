@@ -485,9 +485,6 @@ func _on_player_state(state: StringName) -> void:
 func take_comet_hit(_body: CharacterBody3D) -> bool:
 	return false
 
-func take_rolling_stone_hit(_stone: CharacterBody3D) -> void:
-	pass
-
 func burst() -> void:
 	stars.hide()
 	emit_defeat_particles()

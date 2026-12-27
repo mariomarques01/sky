@@ -5,7 +5,6 @@ const PLAYER := preload("res://player/player.tscn")
 const KINDS := {
 	"rastejante": preload("res://enemies/mushroom/Mushroom.tscn"),
 	"espinhos": preload("res://enemies/variants/spiked.tscn"),
-	"casco": preload("res://enemies/variants/StoneShell.tscn"),
 	"voador": preload("res://enemies/variants/flyer.tscn"),
 }
 var failures := 0
