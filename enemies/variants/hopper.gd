@@ -4,6 +4,7 @@ extends "res://enemies/mushroom/patrol.gd"
 
 const CROUCH := .34
 const REST := .75
+const EAGER_REST := .38
 const HOP_TIME := .72
 
 @export var hop_height := 1.5
@@ -16,18 +17,24 @@ var landing_x := 0.0
 
 func advance_patrol(dt: float) -> void:
 	phase_time += dt
+	var hunting := sees_player(sight.x, sight.y)
+	update_pursuit(dt, hunting)
 	match phase:
 		&"rest":
-			if phase_time >= REST:
+			if phase_time >= (EAGER_REST if hunting else REST):
 				phase = &"crouch"
 				phase_time = 0.0
 		&"crouch":
 			if phase_time >= CROUCH:
 				start = position
 				var side := float(direction)
-				if sees_player(6.0, 3.0):
-					side = signf(player.global_position.x - global_position.x)
-				landing_x = clampf(position.x + side * hop_length, limits.x, limits.y)
+				var reach := hop_length
+				if hunting:
+					# Lands on the player instead of always covering the same distance.
+					var offset := face_player() + player.velocity.x * .2
+					side = signf(offset) if not is_zero_approx(offset) else side
+					reach = clampf(absf(offset), .4, hop_length * 1.4)
+				landing_x = clampf(position.x + side * reach, limits.x, limits.y)
 				if absf(landing_x - position.x) < .1:
 					landing_x = clampf(position.x - side * hop_length, limits.x, limits.y)
 				direction = 1 if landing_x >= position.x else -1
@@ -54,3 +61,4 @@ func animate_motion(dt: float) -> void:
 	var blend := minf(dt * 20.0, 1.0)
 	visual.scale = visual.scale.lerp(visual_scale * Vector3(1.0 + squash * .6, 1.0 - squash, 1.0 + squash * .6), blend)
 	visual.rotation.z = lerpf(visual.rotation.z, -.14 * direction if phase == &"hop" else 0.0, blend)
+	face_travel(dt)

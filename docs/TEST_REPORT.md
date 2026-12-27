@@ -1,5 +1,19 @@
 # Relatório de validação
 
+## Ataques, quinas, carregamento e interface
+
+`tests/combat.tscn` coloca rastejante, espinhos, casco e voador diante do
+coelho e verifica o aviso, o bote, o acerto e o descanso. Também confirma
+que o pisão vence o bote e que o inimigo não salta para fora da plataforma.
+Quatro quinas, de 2,2 a 3,0 m, exigem que o coelho se segure, suba e
+continue correndo. `tests/calm.gd` desliga o bote e reduz a visão dos
+inimigos nos testes de rota, que dependem da posição deles.
+
+`procedural/optimize_models.py` reduz os triângulos dos modelos e mantém
+UVs, esqueleto e animações. O download da Web caiu de 63 MB para 16 MB.
+Os números vêm de Chromium com renderização por software. Falta medir em
+aparelhos reais.
+
 ## Pegadas nas Cascatas e no Mirante
 
 O percurso de expansão usa eventos de toque para subir o poste das
@@ -44,7 +58,7 @@ sem impedir a coleta da cenoura nem a travessia padrão.
 Para repetir a suíte com saves isolados:
 
 ```sh
-for cena in route playthrough expansion enemies movement powers islands audio; do
+for cena in route playthrough expansion enemies movement powers islands ocaso adventure combat audio; do
   XDG_DATA_HOME="$(mktemp -d)" godot --headless "tests/$cena.tscn" || exit 1
 done
 ```

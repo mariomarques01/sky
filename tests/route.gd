@@ -1,5 +1,8 @@
 extends Node
+
+const Calm = preload("res://tests/calm.gd")
 func _ready() -> void:
+	Calm.enemies(get_tree())
 	var player := $World/Player as CharacterBody3D
 	await get_tree().physics_frame
 	Input.action_press("right")

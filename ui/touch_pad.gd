@@ -3,6 +3,7 @@ extends Control
 const STICK = preload("res://ui/hud_art/stick.png")
 const THUMB = preload("res://ui/hud_art/stick_thumb.png")
 const JUMP = preload("res://ui/hud_art/jump.png")
+const ROLL = preload("res://ui/hud_art/roll.svg")
 
 var stick_center := Vector2.ZERO
 var jump_center := Vector2.ZERO
@@ -37,22 +38,11 @@ func _draw() -> void:
 		return
 	paint(STICK, stick_center, 190, Color(1, 1, 1, .78))
 	paint(THUMB, stick_center + stick_vector * 42 * unit, 73, Color.WHITE)
-	draw_roll_button()
-	paint(JUMP, jump_center, 130, Color(1, .86, .58) if not jump_fingers.is_empty() else Color.WHITE)
+	press(ROLL, roll_center, 100, roll_finger >= 0)
+	press(JUMP, jump_center, 130, not jump_fingers.is_empty())
 
-func draw_button_background(center: Vector2) -> void:
-	draw_circle(center, 48 * unit, Color("#443c38"))
-	draw_arc(center, 46 * unit, 0, TAU, 48, Color("#efba66"), 3 * unit, true)
-
-func draw_roll_button() -> void:
-	draw_button_background(roll_center)
-	var ink := Color("#ffcd82") if roll_finger >= 0 else Color.WHITE
-	draw_arc(roll_center, 19 * unit, -.7, 4.66, 32, ink, 4 * unit, true)
-	draw_colored_polygon(PackedVector2Array([
-		roll_center + Vector2(10, -19) * unit,
-		roll_center + Vector2(-5, -28) * unit,
-		roll_center + Vector2(-5, -10) * unit,
-	]), ink)
+func press(texture: Texture2D, center: Vector2, diameter: float, held: bool) -> void:
+	paint(texture, center, diameter * (.92 if held else 1.0), Color(1, .86, .58) if held else Color.WHITE)
 
 func set_action(action: StringName, strength: float) -> void:
 	var previous := float(active_actions.get(action, 0.0))

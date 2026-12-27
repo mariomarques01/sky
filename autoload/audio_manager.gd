@@ -16,7 +16,7 @@ const IMPACT_DUCK_DB := {
 	&"boss_land": 6.0, &"boss_roar": 7.0, &"medal": 5.0, &"reward": 5.0, &"fall": 9.0,
 }
 # Only unpitched sounds vary at random. Tuned ones stay in key with the music.
-const VARIED_EFFECTS := [&"land", &"pound", &"crate", &"stomp", &"hop", &"cannon",
+const VARIED_EFFECTS := [&"land", &"pound", &"crate", &"stomp", &"hop", &"pounce", &"cannon",
 	&"step_grass", &"step_stone", &"step_wood", &"boss_land", &"wind_feather", &"ear_glide"]
 const THEMES := {
 	&"burrow": preload("res://audio/music/burrow_loop.wav"),
@@ -59,6 +59,8 @@ const EFFECTS := {
 	&"cannon": preload("res://audio/sfx/cannon.wav"),
 	&"burrow": preload("res://audio/sfx/burrow.wav"),
 	&"burrow_out": preload("res://audio/sfx/burrow_out.wav"),
+	&"alert": preload("res://audio/sfx/alert.wav"),
+	&"pounce": preload("res://audio/sfx/pounce.wav"),
 	&"hop": preload("res://audio/sfx/hop.wav"),
 	&"boss_roar": preload("res://audio/sfx/boss_roar.wav"),
 	&"boss_land": preload("res://audio/sfx/boss_land.wav"),
@@ -112,6 +114,7 @@ func _ready() -> void:
 	music_bus = AudioServer.get_bus_index(MUSIC_BUS)
 	theme_bus = AudioServer.get_bus_index(&"Tema")
 	music_bus_db = AudioServer.get_bus_volume_db(music_bus)
+	apply_sound_setting()
 	last_mix_msec = Time.get_ticks_msec()
 	music.finished.connect(_play_music_loop.bind(music))
 	spare_music.finished.connect(_play_music_loop.bind(spare_music))
@@ -395,3 +398,15 @@ func stop_all() -> void:
 func vibrate(duration_ms: int) -> void:
 	if supports_haptics:
 		Input.vibrate_handheld(duration_ms)
+
+const SOUND_NAMES := ["Tudo", "Só efeitos", "Desligado"]
+
+## 0 plays everything, 1 silences the music, 2 silences the game.
+func sound_setting() -> int:
+	return clampi(int(Save.data.get_value("audio", "som", 0)), 0, SOUND_NAMES.size() - 1)
+
+func apply_sound_setting() -> void:
+	var setting := sound_setting()
+	AudioServer.set_bus_mute(0, setting == 2)
+	for bus in [music_bus, theme_bus]:
+		AudioServer.set_bus_mute(bus, setting > 0)

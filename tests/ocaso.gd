@@ -1,5 +1,6 @@
 extends Node
 
+const Calm = preload("res://tests/calm.gd")
 ## Percorre com entradas reais os trechos novos do Ocaso e vence o Guardião.
 
 const AirMotion = preload("res://player/states/air_motion.gd")
@@ -77,6 +78,7 @@ func place(point: Vector3) -> void:
 	await frames(8)
 
 func _ready() -> void:
+	Calm.enemies(get_tree())
 	process_mode = PROCESS_MODE_ALWAYS
 	world.process_mode = PROCESS_MODE_PAUSABLE
 	player.get_node("State").entered.connect(func(state: StringName) -> void:

@@ -1,5 +1,6 @@
 extends Node
 
+const Calm = preload("res://tests/calm.gd")
 const AirMotion = preload("res://player/states/air_motion.gd")
 
 @onready var arena := $Arena
@@ -17,6 +18,7 @@ func frames(count: int) -> void:
 		await get_tree().physics_frame
 
 func _ready() -> void:
+	Calm.enemies(get_tree())
 	await check_patrol_sight()
 	var crawler := preload("res://enemies/mushroom/Mushroom.tscn").instantiate() as Area3D
 	crawler.position = Vector3(-30, 0, 0)

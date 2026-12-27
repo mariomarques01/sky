@@ -75,6 +75,7 @@ var sliding := false
 const CHAIN_WINDOW := .25
 const WALL_WINDOW := .233
 const POUND_WINDUP := .5
+const CORNER_SLIP := .24
 
 var air_move: AirMotion.Move = AirMotion.Move.NONE
 var chain_stage := 0
@@ -94,10 +95,12 @@ var ledge: Node3D
 var ledge_local_top := Vector3.ZERO
 var ledge_local_hang := Vector3.ZERO
 var ledge_elapsed := 0.0
+var ledge_entry_speed := 0.0
 var ledge_cooldown := 0.0
 var standing_capsule: CapsuleShape3D
 var capsule_query := PhysicsShapeQueryParameters3D.new()
 var step_contact := KinematicCollision3D.new()
+var ceiling_contact := KinematicCollision3D.new()
 var climb_poles: Array[Node3D] = []
 var wind_zones: Array[Area3D] = []
 var ground_dust_pool: Array[CPUParticles3D] = []
@@ -531,17 +534,25 @@ func _physics_process(dt: float) -> void:
 	var pre_velocity := velocity
 	var rushing: bool = sliding or is_rolling()
 	var stepped := floor_before and not is_rolling() and air_move == AirMotion.Move.NONE and pre_velocity.y <= 0 and Grounded.try_step_up(self, dt)
+	if velocity.y > 0.0:
+		slip_past_ceiling(dt)
 	var feet_before := global_position
+	var grabbed := false
 	move_and_slide()
+	if stun <= 0.0 and not is_on_floor() and not is_rolling() and air_move not in [AirMotion.Move.GROUND_POUND, AirMotion.Move.POUND_WINDUP] \
+		and absf(raw_axis) > .1 and not is_instance_valid(ledge):
+		if Traversal.seek_ledge(self, signf(raw_axis)):
+			grabbed = true
 	if pre_velocity.y > 0.0 and is_on_ceiling():
 		hit_ceiling()
 	if is_on_floor() or is_on_wall():
 		guided_flight = false
 	if stepped:
 		apply_floor_snap()
-	if not is_on_wall():
+	if not is_on_wall() and not grabbed:
 		velocity.x -= wind
-	Airborne.handle_wall(self, pre_velocity, floor_before, rushing)
+	if not grabbed:
+		Airborne.handle_wall(self, pre_velocity, floor_before, rushing)
 	if not is_on_floor():
 		if is_rolling():
 			stop_roll()
@@ -574,6 +585,24 @@ func _physics_process(dt: float) -> void:
 	update_footsteps(next, absf(global_position.x - feet_before.x))
 	states.enter(next)
 	$Visual.update_pose(next,facing,absf(velocity.x),dt,health.shield,velocity.y,landing)
+
+## Slides around the corner of a block overhead instead of losing the whole jump to it.
+func slip_past_ceiling(dt: float) -> void:
+	var rise := Vector3.UP * velocity.y * dt
+	if not test_move(global_transform, rise, ceiling_contact) or ceiling_contact.get_normal().y > -.5:
+		return
+	var block := ceiling_contact.get_collider() as Node
+	if is_instance_valid(block) and block.has_method("take_head_hit"):
+		return
+	for offset: float in [.08, .16, CORNER_SLIP]:
+		for side: float in [1.0, -1.0]:
+			var shift := Vector3.RIGHT * offset * side
+			if velocity.x * side < -.5 or test_move(global_transform, shift) \
+				or test_move(global_transform.translated(shift), rise):
+				continue
+			global_position += shift
+			visual.soften_ledge_snap(-shift)
+			return
 
 func hit_ceiling() -> void:
 	for index in get_slide_collision_count():

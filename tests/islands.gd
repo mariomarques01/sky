@@ -1,5 +1,6 @@
 extends Node
 
+const Calm = preload("res://tests/calm.gd")
 const AirMotion = preload("res://player/states/air_motion.gd")
 
 var failures := 0
@@ -14,6 +15,7 @@ func frames(count: int) -> void:
 		await get_tree().physics_frame
 
 func _ready() -> void:
+	Calm.enemies(get_tree())
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	run.call_deferred()
 

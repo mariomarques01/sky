@@ -39,9 +39,11 @@ jobs:
           done
           mkdir -p build/web
           godot --headless --export-release Web build/web/index.html
+          godot --headless --export-pack "Web Celular" build/web/index.mobile.pck
           python3 web/package_pwa.py build/web "$GITHUB_SHA"
           test -s "build/web/releases/$GITHUB_SHA/index.wasm"
           test -s "build/web/releases/$GITHUB_SHA/index.pck.gz"
+          test -s "build/web/releases/$GITHUB_SHA/index.mobile.pck.gz"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: build/web

@@ -1,5 +1,6 @@
 extends Node
 
+const Calm = preload("res://tests/calm.gd")
 const AirMotion = preload("res://player/states/air_motion.gd")
 
 const World = preload("res://worlds/world_01/level_01/World_01_Level_01.tscn")
@@ -348,12 +349,12 @@ func test_final_trail(hud: Node, lookout_time: float) -> void:
 	check(Game.complete, "cristal do Guardião conclui a fase")
 	var seconds := floori(Game.run_time)
 	var displayed_time := "Tempo · %02d:%02d" % [seconds / 60, seconds % 60]
-	check(Game.treasure_progress() == "8/9" and hud.status_view.treasure_label.text == "Tesouros · 8/9",
+	check(Game.treasure_progress() == "8/9" and hud.status_view.treasure_label.text == "8/9",
 		"HUD conta oito dos nove tesouros únicos da fase")
 	check("Tesouros · 8/9" in hud.pause_menu.result.text and "Estrelas · ★★☆" in hud.pause_menu.result.text,
 		"resultado mostra tesouros e uma estrela por terço coletado")
 	check(Game.goal_bonus == 0, "meta ao nível do chão conclui sem bônus de altura")
-	check("Cenouras 0/3" in hud.pause_menu.result.text, "resultado mostra o progresso de cenouras")
+	check("Cenouras · 0/3" in hud.pause_menu.result.text, "resultado mostra o progresso de cenouras")
 	check(hud.pause_menu.result.is_visible_in_tree() and displayed_time in hud.pause_menu.result.text
 		and ("Moedas · %d" % Game.counts[1]) in hud.pause_menu.result.text, "resultado exibe tempo e moedas da partida")
 	var previous_split := 0.0
@@ -580,6 +581,7 @@ func check_touch_grips() -> void:
 	pad.release_all()
 
 func _ready() -> void:
+	Calm.enemies(get_tree())
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	world.process_mode = Node.PROCESS_MODE_PAUSABLE
 	await frames(5)

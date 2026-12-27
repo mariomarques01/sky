@@ -3,13 +3,25 @@ const Spores = preload("res://environment/effects/sparkles.gd")
 const RenderWarmup = preload("res://environment/effects/render_warmup.gd")
 const ANTICIPATION := .15
 const ALERT_TIME := .24
-const CHASE_MARGIN := .95
+const CHASE_MARGIN := 2.2
+const ALERT_REPEAT := 3.0
+const ComboPop = preload("res://environment/adventure/combo_pop.gd")
+## Roam until the player shows up, warn, leap at them, then stay open for a moment.
+enum Mood { ROAM, WINDUP, POUNCE, REST }
 const CRAWLER_MODEL := preload("res://enemies/mushroom/GrumpyGloop.glb")
 const BLINK_SHADER := preload("res://enemies/mushroom/slime_blink.gdshader")
 
 @export var limits := Vector2(11.0,15.2)
 @export var speed := 1.1
 @export var chase_margin := CHASE_MARGIN
+@export var sight := Vector2(5.0, 2.2)
+@export_group("Bote")
+@export var pounce_range := 2.1
+@export var pounce_height := .75
+@export var pounce_windup := .4
+@export var pounce_time := .46
+@export var pounce_rest := .75
+@export_group("")
 @export var roll_vulnerable := false
 @export var spore_tint := Color("#ffca83")
 @export var blink_eye := Vector4(0.24, 0.025, 0.16, 0.165)
@@ -26,6 +38,11 @@ var blink_time := 0.0
 var alert_remaining := 0.0
 var pursuing := false
 var motion := 0.0
+var alert_cooldown := 0.0
+var mood := Mood.ROAM
+var mood_time := 0.0
+var pounce_from := Vector3.ZERO
+var pounce_to := Vector3.ZERO
 @onready var visual := $Visual as Node3D
 @onready var visual_scale := visual.scale
 @onready var player := get_tree().get_first_node_in_group("player") as CharacterBody3D
@@ -69,6 +86,7 @@ func _physics_process(dt: float) -> void:
 			var closure := clampf(1.0 - absf(blink_time - 3.32) / 0.105, 0.0, 1.0)
 			blink_material.set_shader_parameter("closure", minf(1.0, closure * 1.35))
 	clock += dt
+	alert_cooldown = maxf(0.0, alert_cooldown - dt)
 	var previous_position := position
 	advance_patrol(dt)
 	motion = clampf((position.x - previous_position.x) / (dt * maxf(speed, .1)), -1.0, 1.0)
@@ -98,7 +116,7 @@ func _physics_process(dt: float) -> void:
 	animate_motion(dt)
 
 func sees_player(distance: float, height: float) -> bool:
-	if not is_instance_valid(player):
+	if not is_instance_valid(player) or player.recovery > 0.0 or player.travelling:
 		return false
 	var offset := player.global_position - global_position
 	if absf(offset.x) > distance or absf(offset.y) > height or absf(offset.z) > 1.0:
@@ -114,6 +132,10 @@ func clear_path(from: Vector3, to: Vector3) -> bool:
 func update_pursuit(dt: float, visible: bool) -> bool:
 	if visible and not pursuing:
 		alert_remaining = ALERT_TIME
+		if alert_cooldown <= 0.0:
+			ComboPop.show_alert(get_parent(), global_position)
+			Audio.play_near(&"alert", global_position, -4.0)
+		alert_cooldown = ALERT_REPEAT
 	elif not visible:
 		alert_remaining = 0.0
 	pursuing = visible
@@ -123,32 +145,108 @@ func update_pursuit(dt: float, visible: bool) -> bool:
 func animate_motion(dt: float) -> void:
 	var attack_cue := 1.0 - attack_remaining / ANTICIPATION if is_instance_valid(attack_target) else 0.0
 	var alert := sin(PI * alert_remaining / ALERT_TIME)
-	var stride := sin(clock * (11.0 if pursuing else 6.0)) * absf(motion)
+	var stride := sin(clock * (13.0 if pursuing else 6.0)) * absf(motion) if mood == Mood.ROAM else 0.0
 	var squash := .18 * maxf(turn_cue(), attack_cue) - .13 * alert + .065 * stride
 	var lean := -.17 * motion - .12 * direction * attack_cue
-	var blend := minf(dt * 16.0, 1.0)
+	match mood:
+		Mood.WINDUP:
+			var charge := smoothstep(0.0, 1.0, mood_time / pounce_windup)
+			squash = .36 * charge + .03 * sin(clock * 62.0) * charge
+			lean = .20 * direction * charge
+		Mood.POUNCE:
+			squash = -.24 * cos(PI * minf(mood_time / pounce_time, 1.0))
+			lean = -.30 * direction
+		Mood.REST:
+			squash = .34 * exp(-mood_time * 8.0) * cos(mood_time * 16.0)
+	var blend := minf(dt * (24.0 if mood != Mood.ROAM else 16.0), 1.0)
 	var pose := visual_scale * Vector3(1.0 + squash * .55, 1.0 - squash, 1.0 + squash * .55)
 	visual.scale = visual.scale.lerp(pose, blend)
-	visual.position.y = lerpf(visual.position.y, .045 * absf(stride) + .10 * alert, blend)
+	visual.position.y = lerpf(visual.position.y, .045 * absf(stride) + .26 * alert, blend)
 	visual.rotation.z = lerpf(visual.rotation.z, lean + .06 * stride, blend)
+	face_travel(dt)
+
+func face_travel(dt: float) -> void:
+	var yaw := direction * (.95 if pursuing or mood != Mood.ROAM else .5)
+	visual.rotation.y = lerp_angle(visual.rotation.y, yaw, 1.0 - exp(-9.0 * dt))
+
+func set_mood(next: Mood) -> void:
+	mood = next
+	mood_time = 0.0
+
+func home() -> Node3D:
+	return get_parent() as Node3D
+
+func face_player() -> float:
+	var offset := home().to_local(player.global_position).x - position.x
+	if absf(offset) > .05:
+		direction = 1 if offset > 0.0 else -1
+		$Edge.position.x = direction * .48
+	return offset
+
+## Runs the leap once it has begun. Returns false while the enemy is free to walk.
+func advance_pounce(dt: float) -> bool:
+	if mood == Mood.ROAM:
+		return false
+	mood_time += dt
+	match mood:
+		Mood.WINDUP:
+			if is_instance_valid(player):
+				face_player()
+			if mood_time >= pounce_windup:
+				start_pounce()
+		Mood.POUNCE:
+			var progress := minf(mood_time / pounce_time, 1.0)
+			position = pounce_from.lerp(pounce_to, progress) + Vector3.UP * 4.0 * pounce_height * progress * (1.0 - progress)
+			if progress >= 1.0:
+				Audio.play_near(&"land", global_position, -9.0)
+				set_mood(Mood.REST)
+		Mood.REST:
+			if mood_time >= pounce_rest:
+				set_mood(Mood.ROAM)
+	return true
+
+func start_pounce() -> void:
+	pounce_from = position
+	pounce_to = position
+	# Aim a little ahead of a running player, but only over ground this enemy can land on.
+	var goal := position.x + clampf(face_player() + player.velocity.x * .16, -pounce_range, pounce_range)
+	goal = clampf(goal, limits.x - chase_margin * 1.4, limits.y + chase_margin * 1.4)
+	var side := signf(goal - position.x)
+	var travelled := 0.0
+	while travelled < absf(goal - position.x):
+		travelled = minf(travelled + .25, absf(goal - position.x))
+		var spot := position + Vector3.RIGHT * side * travelled
+		var ground := ground_below(home().to_global(spot + Vector3.RIGHT * side * .3))
+		if ground.is_empty() or not clear_path(global_position + Vector3.UP * .5, home().to_global(spot) + Vector3(side * .5, .5, 0)):
+			break
+		pounce_to = Vector3(spot.x, home().to_local(ground.position).y, position.z)
+	set_mood(Mood.POUNCE)
+	Audio.play_near(&"pounce", global_position, -3.0)
+
+func ground_below(point: Vector3) -> Dictionary:
+	var query := PhysicsRayQueryParameters3D.create(point + Vector3.UP * .5, point - Vector3.UP * .5)
+	if is_instance_valid(player):
+		query.exclude = [player.get_rid()]
+	return get_world_3d().direct_space_state.intersect_ray(query)
 
 func advance_patrol(dt: float) -> void:
+	if advance_pounce(dt):
+		return
 	var edge := $Edge as RayCast3D
-	var local_player := position
-	var visible := speed > 0.0 and sees_player(3.2, 1.15)
-	if visible:
-		local_player = (get_parent() as Node3D).to_local(player.global_position)
-		visible = local_player.x >= limits.x - chase_margin and local_player.x <= limits.y + chase_margin
-	var can_chase := update_pursuit(dt, visible)
+	var can_chase := update_pursuit(dt, speed > 0.0 and sees_player(sight.x, sight.y))
 	if pursuing:
 		turn_remaining = 0.0
-		if absf(local_player.x - position.x) > .05:
-			direction = 1 if local_player.x > position.x else -1
-			edge.position.x = direction * .48
-			edge.force_raycast_update()
-			var chest := global_position + Vector3.UP * .43
-			if can_chase and edge.is_colliding() and clear_path(chest, chest + Vector3.RIGHT * direction * .62):
-				position.x = move_toward(position.x, local_player.x, maxf(speed * 1.5, 1.6) * dt)
+		var offset := face_player()
+		if not can_chase:
+			return
+		if absf(offset) <= pounce_range and absf(player.global_position.y - global_position.y) < 1.4:
+			set_mood(Mood.WINDUP)
+			return
+		var goal := clampf(position.x + offset, limits.x - chase_margin, limits.y + chase_margin)
+		edge.force_raycast_update()
+		var chest := global_position + Vector3.UP * .43
+		if (goal - position.x) * direction > 0.0 and edge.is_colliding() and clear_path(chest, chest + Vector3.RIGHT * direction * .62):
+			position.x = move_toward(position.x, goal, maxf(speed * 1.7, 1.9) * dt)
 		return
 	if position.x < limits.x or position.x > limits.y:
 		direction = 1 if position.x < limits.x else -1
@@ -176,7 +274,7 @@ func turn_cue() -> float:
 func prepare_attack(body: CharacterBody3D) -> void:
 	if not is_instance_valid(attack_target) or not overlaps_body(attack_target):
 		attack_target = body
-		attack_remaining = ANTICIPATION
+		attack_remaining = .05 if mood == Mood.POUNCE else ANTICIPATION
 
 func is_stomp(body: CharacterBody3D) -> bool:
 	return body.velocity.y < 0 and body.global_position.y > global_position.y + .48

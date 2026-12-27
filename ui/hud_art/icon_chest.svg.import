@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cr1ouji1poya3"
-path="res://.godot/imported/status.png-4f71d6161e53fb41a00bc668fcede11b.ctex"
+uid="uid://c3af5khkvh1on"
+path="res://.godot/imported/icon_chest.svg-215c982ce28b7509e65c55dcda1247b6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://ui/hud_art/status.png"
-dest_files=["res://.godot/imported/status.png-4f71d6161e53fb41a00bc668fcede11b.ctex"]
+source_file="res://ui/hud_art/icon_chest.svg"
+dest_files=["res://.godot/imported/icon_chest.svg-215c982ce28b7509e65c55dcda1247b6.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
@@ -38,3 +38,6 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
+svg/scale=2.0
+editor/scale_with_editor_scale=false
+editor/convert_colors_with_editor_theme=false

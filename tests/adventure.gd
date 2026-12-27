@@ -1,5 +1,6 @@
 extends Node
 
+const Calm = preload("res://tests/calm.gd")
 ## Tocas, medalhas, Cenoura-Cometa e mistura de som nas duas ilhas.
 
 var world: Node3D
@@ -31,6 +32,7 @@ func place(point: Vector3) -> void:
 	await frames(10)
 
 func _ready() -> void:
+	Calm.enemies(get_tree())
 	process_mode = PROCESS_MODE_ALWAYS
 	await visit("res://worlds/world_01/level_01/World_01_Level_01.tscn", "Expansion/Adventure", {
 		# Where a player stands before jumping, and which way to lean.

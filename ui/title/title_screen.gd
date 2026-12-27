@@ -3,8 +3,8 @@ extends Control
 const IslandMap = preload("res://ui/island_map.gd")
 const SafeArea = preload("res://ui/safe_area.gd")
 
-const FONT := preload("res://ui/fonts/hud.ttf")
-const CONTROLS := preload("res://ui/hud.gd").CONTROLS
+const Style := preload("res://ui/hud_style.gd")
+const ControlsGuide := preload("res://ui/controls_guide.gd")
 const SPLASH_ART := preload("res://ui/title/splash.webp")
 const MENU_ART := preload("res://ui/title/menu.webp")
 const START_ART := preload("res://ui/title/start.webp")
@@ -45,7 +45,7 @@ func _ready() -> void:
 
 	add_child(overlay)
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	overlay.color = Color("#190f21eb")
+	overlay.color = Color("#120d1cee")
 	overlay.add_child(scroll)
 	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -67,6 +67,11 @@ func _ready() -> void:
 	backdrop.texture = SPLASH_ART
 	layout()
 	start_button.grab_focus()
+	Scenes.prepare_islands()
+	if Scenes.map_requested:
+		Scenes.map_requested = false
+		show_menu()
+		show_islands()
 
 func _exit_tree() -> void:
 	if web_resize_callback != null:
@@ -110,14 +115,12 @@ func layout() -> void:
 
 func make_button(parent: Node, caption: String, action: Callable, art: Texture2D = null) -> Button:
 	var button := Button.new()
-	button.text = caption.to_upper()
+	button.text = caption
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.custom_minimum_size.y = 72
-	button.add_theme_font_override("font", FONT)
-	button.add_theme_font_size_override("font_size", 34)
-	button.add_theme_color_override("font_color", Color("#ffe5b2"))
-	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
-		if art and state != "focus":
+	Style.dress(button)
+	if art:
+		for state in ["normal", "hover", "pressed", "disabled"]:
 			var texture_frame := StyleBoxTexture.new()
 			texture_frame.texture = art
 			if state == "hover":
@@ -125,24 +128,9 @@ func make_button(parent: Node, caption: String, action: Callable, art: Texture2D
 			elif state == "pressed":
 				texture_frame.modulate_color = Color(.82, .82, .82)
 			button.add_theme_stylebox_override(state, texture_frame)
-			continue
-		var frame := StyleBoxFlat.new()
-		frame.bg_color = Color("#371727") if state == "normal" else Color("#5a2638")
-		frame.border_color = Color("#efa961")
-		frame.set_border_width_all(3)
-		frame.set_corner_radius_all(18)
-		frame.content_margin_left = 14
-		frame.content_margin_right = 14
-		if state == "focus":
-			frame.draw_center = false
-			frame.border_color = Color("#fff0bf")
-		elif state == "disabled":
-			frame.bg_color = Color("#342936")
-			frame.border_color = Color("#77606d")
-		button.add_theme_stylebox_override(state, frame)
 	if art:
 		button.add_theme_font_size_override("font_size", 1)
-		for color_name in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+		for color_name in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color", "font_outline_color"]:
 			button.add_theme_color_override(color_name, Color.TRANSPARENT)
 	parent.add_child(button)
 	button.pressed.connect(func():
@@ -176,9 +164,7 @@ func add_text(text: String, font_size: int) -> void:
 	label.text = text
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.add_theme_font_override("font", FONT)
-	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_color_override("font_color", Color("#ffe5b2"))
+	Style.label(label, font_size, Style.GOLD)
 	panel.add_child(label)
 
 func show_islands() -> void:
@@ -193,6 +179,7 @@ func show_islands() -> void:
 
 func show_settings() -> void:
 	open_panel("Configurações")
+	add_setting("Som", "audio", "som", Audio.SOUND_NAMES, 0)
 	add_setting("Gráficos", "video", "perfil", ["Baixo", "Médio", "Alto"], 1)
 	add_setting("Tremor de câmera", "video", "tremor_reduzido", ["Normal", "Reduzido"], false)
 	add_setting("Tamanho dos controles", "toque", "tamanho", ["80%", "100%", "125%"], 1)
@@ -206,6 +193,7 @@ func add_setting(name_text: String, section: String, key: String, values: Array,
 		var next := (index + 1) % values.size()
 		Save.write(section, key, bool(next) if default_value is bool else next)
 		Save.flush()
+		Audio.apply_sound_setting()
 		var focused := get_viewport().gui_get_focus_owner()
 		var row := focused.get_index() if focused and focused.get_parent() == panel else 1
 		show_settings()
@@ -214,11 +202,15 @@ func add_setting(name_text: String, section: String, key: String, values: Array,
 
 func show_help() -> void:
 	open_panel("Como jogar")
-	add_text(CONTROLS, 30)
+	var guide := ControlsGuide.new()
+	panel.add_child(guide)
+	guide.fit(26, 2)
 	add_back_button()
 
 func add_back_button() -> void:
-	make_button(panel, "Voltar", close_panel).grab_focus()
+	var back := make_button(panel, "Voltar", close_panel)
+	Style.dress(back, true)
+	back.grab_focus()
 
 func close_panel() -> void:
 	overlay.hide()

@@ -1,5 +1,6 @@
 extends Node
 
+const Calm = preload("res://tests/calm.gd")
 const DustScript = preload("res://environment/effects/ground_dust.gd")
 var failed := 0
 @onready var world := $World
@@ -340,6 +341,7 @@ func check_camera_tilt() -> void:
 	camera.release_arena()
 
 func _ready() -> void:
+	Calm.enemies(get_tree(), Vector2.ZERO)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	world.process_mode = Node.PROCESS_MODE_PAUSABLE
 	check_audio()
@@ -458,6 +460,10 @@ func _ready() -> void:
 	hud.pause_menu.change_size()
 	hud.pause_menu.change_opacity()
 	check((stick_x < pad.size.x / 2) != (pad.get("stick_center").x < pad.size.x / 2), "modo canhoto espelha o direcional")
+	for expected in [[true, false], [true, true], [false, false]]:
+		hud.pause_menu.cycle_sound()
+		check(AudioServer.is_bus_mute(AudioServer.get_bus_index(Audio.MUSIC_BUS)) == expected[0]
+			and AudioServer.is_bus_mute(0) == expected[1], hud.pause_menu.sound_button.text + " silencia só o que promete")
 	hud.pause_menu.toggle_camera_shake()
 	var camera := world.get_node("CameraRig")
 	check(camera.reduced_shake and "Reduzido" in hud.pause_menu.shake_button.text, "opção reduz tremor da câmera")

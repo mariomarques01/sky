@@ -527,6 +527,9 @@ def effects():
         layers.append((at, brush() * .3))
     layers.append((1.30, triangle(.7) * .15))
     save("sfx/victory.wav", mix(*layers), .62)
+    # New sounds go last: the noise of every earlier one depends on the order.
+    save("sfx/alert.wav", mix((0, marimba(hz("B4"), .12, 1.3)), (.06, marimba(hz("F#5"), .2, 1.3))), .36)
+    save("sfx/pounce.wav", mix((0, conga(196) * .5), (.01, hop(hz("B2"), hz("F#4"), .2, .5, .14, .8))), .42)
 
 
 if __name__ == "__main__":

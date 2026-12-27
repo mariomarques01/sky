@@ -5,6 +5,11 @@
 [node name="Flyer" instance=ExtResource("base")]
 script = ExtResource("script")
 roll_vulnerable = true
+sight = Vector2(5.5, 3)
+pounce_range = 3.0
+pounce_windup = 0.42
+pounce_time = 0.5
+pounce_rest = 1.2
 spore_tint = Color(0.53, 0.91, 1, 1)
 blink_eye = Vector4(0.157, 0.018, 0.106, 0.111)
 [node name="Slime" parent="Visual" index="0" instance=ExtResource("Slime")]

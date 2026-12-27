@@ -3,7 +3,7 @@ config_version=5
 config/name="Skybound — Ilhas Perdidas"
 run/main_scene="res://ui/title/loading.tscn"
 boot_splash/bg_color=Color(0.129, 0.075, 0.165, 1)
-boot_splash/image="res://ui/title/loading.png"
+boot_splash/image="res://ui/title/boot.png"
 config/features=PackedStringArray("4.7","Mobile")
 [autoload]
 Game="*res://autoload/game_manager.gd"

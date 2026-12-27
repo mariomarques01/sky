@@ -5,28 +5,32 @@ const Pad = preload("res://ui/touch_pad.gd")
 const StatusView = preload("res://ui/hud_status.gd")
 const PauseMenu = preload("res://ui/pause_menu.gd")
 const Style = preload("res://ui/hud_style.gd")
-const CONTROLS = PauseMenu.CONTROLS
 const SafeArea = preload("res://ui/safe_area.gd")
 enum InputKind { TOUCH, KEY, PAD }
 var hint_commands: Array = []
 var input_kind := InputKind.KEY
 const GARDEN_HINTS := [
-	[&"run", -4.0, -1.2, ["Direcional à direita para correr", "D ou seta direita para correr", "Analógico à direita para correr"]],
-	[&"double", -.4, 4.2, ["Toque Pulo duas vezes", "Espaço ou W duas vezes", "Botão inferior duas vezes"]],
-	[&"stomp", 9.6, 13.5, ["Toque Pulo e caia sobre o slime", "Espaço ou W e caia sobre o slime", "Botão inferior e caia sobre o slime"]],
+	[&"run", -4.0, -1.2, ["Direcional [→] para correr", "[D] ou [→] para correr", "Analógico [→] para correr"]],
+	[&"double", -.4, 4.2, ["[Pulo] duas vezes para ir mais alto", "[Espaço] duas vezes para ir mais alto", "[Botão inferior] duas vezes para ir mais alto"]],
+	[&"stomp", 9.6, 13.5, ["[Pulo] e caia sobre o slime", "[Espaço] e caia sobre o slime", "[Botão inferior] e caia sobre o slime"]],
 ]
 const CONTEXT_HINTS := {
-	&"roll": ["Toque Rolo para atacar", "Aperte X para rolar", "Botão esquerdo para rolar"],
-	&"wall": ["Toque Pulo junto à parede", "Espaço ou W junto à parede", "Botão inferior junto à parede"],
-	&"ledge": ["Toque Pulo para subir da borda", "Espaço ou W para subir da borda", "Botão inferior para subir da borda"],
-	&"vine": ["Direcional para cima para agarrar o cipó", "Seta para cima para agarrar o cipó", "Direcional para cima para agarrar o cipó"],
-	&"pound": ["Direcional para baixo no ar para impacto vertical", "S ou seta para baixo no ar para impacto vertical", "Direcional para baixo no ar para impacto vertical"],
+	&"roll": ["[Rolo] para atacar", "[X] para rolar e atacar", "[Botão esquerdo] para rolar e atacar"],
+	&"wall": ["[Pulo] junto à parede para saltar", "[Espaço] junto à parede para saltar", "[Botão inferior] junto à parede para saltar"],
+	&"ledge": ["[Pulo] para subir da borda", "[Espaço] para subir da borda", "[Botão inferior] para subir da borda"],
+	&"vine": ["Direcional [↑] para agarrar o cipó", "[↑] para agarrar o cipó", "Direcional [↑] para agarrar o cipó"],
+	&"pound": ["No ar, direcional [↓] para o impacto vertical", "No ar, [S] ou [↓] para o impacto vertical", "No ar, direcional [↓] para o impacto vertical"],
 	&"lantern": ["Pule e bata a cabeça na lanterna", "Pule e bata a cabeça na lanterna", "Pule e bata a cabeça na lanterna"],
 	&"switch": ["Pise no Botão do Sol e corra!", "Pise no Botão do Sol e corra!", "Pise no Botão do Sol e corra!"],
-	&"cannon": ["Toque Pulo para disparar", "Espaço ou W para disparar", "Botão inferior para disparar"],
-	&"burrow": ["Direcional para baixo para entrar na toca", "S ou seta para baixo para entrar na toca", "Direcional para baixo para entrar na toca"],
-	&"glide": ["Segure Pulo ao cair para planar", "Segure Espaço ou W ao cair para planar", "Segure o botão inferior ao cair para planar"],
+	&"cannon": ["[Pulo] para disparar", "[Espaço] para disparar", "[Botão inferior] para disparar"],
+	&"burrow": ["Direcional [↓] para entrar na toca", "[S] ou [↓] para entrar na toca", "Direcional [↓] para entrar na toca"],
+	&"glide": ["Segure [Pulo] ao cair para planar", "Segure [Espaço] ao cair para planar", "Segure [Botão inferior] ao cair para planar"],
 }
+const ICON_HINT := preload("res://ui/hud_art/icon_hint.svg")
+const ICON_FLAG := preload("res://ui/hud_art/icon_flag.svg")
+const ICON_COIN := preload("res://ui/hud_art/icon_coin.svg")
+const ICON_MEDAL := preload("res://ui/hud_art/icon_medal.svg")
+const NoticeCard := preload("res://ui/notice_card.gd")
 var safe := Control.new()
 var status_view := StatusView.new()
 var pause_menu := PauseMenu.new()
@@ -43,7 +47,8 @@ var pause_button := TextureButton.new()
 var pad := Pad.new()
 var touch_visibility_overridden := false
 var boss_bar: ProgressBar
-var notice := Label.new()
+var boss_name := Label.new()
+var notice := NoticeCard.new()
 var notice_tween: Tween
 
 func _ready() -> void:
@@ -72,19 +77,16 @@ func _ready() -> void:
 	pad.resized.connect(pad.layout)
 	safe.add_child(reserve_button)
 	Style.button(reserve_button, "", use_reserve)
+	reserve_button.add_theme_constant_override("icon_max_width", 48)
 	reserve_button.focus_mode = Control.FOCUS_NONE
+	reserve_button.tooltip_text = "Usar o poder reservado"
 	Powers.reserve_changed.connect(refresh_reserve)
 	refresh_reserve()
 	safe.add_child(pause_menu)
 	pause_menu.setup(get_parent(), pad, status_view, toggle_pause)
 	safe.add_child(notice)
-	notice.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	notice.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	notice.icon.texture = ICON_FLAG
 	notice.text = "Checkpoint ativado"
-	Style.label(notice, 38, Color("#ffe4a7"))
-	notice.add_theme_stylebox_override("normal", Style.panel(Color("#182231e8"), Color.TRANSPARENT, 14))
 	warm_checkpoint_notice()
 	Game.checkpoint_activated.connect(show_checkpoint)
 	for candidate in get_tree().get_nodes_in_group("arena_boss"):
@@ -95,12 +97,20 @@ func _ready() -> void:
 			boss_bar.offset_left = -150
 			boss_bar.offset_right = 150
 			boss_bar.offset_top = 66
-			boss_bar.offset_bottom = 90
+			boss_bar.offset_bottom = 96
 			boss_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			boss_bar.show_percentage = false
-			boss_bar.add_theme_stylebox_override("background", Style.panel(Color("#2a1830"), Color("#e4a545"), 10))
-			boss_bar.add_theme_stylebox_override("fill", Style.panel(Color("#d8325a"), Color("#ffcf7a"), 10))
+			boss_bar.add_theme_stylebox_override("background", Style.panel(Color("#1a1420"), Style.RIM, 15))
+			boss_bar.add_theme_stylebox_override("fill", boss_fill())
 			boss_bar.max_value = candidate.MAX_HEALTH
+			boss_bar.add_child(boss_name)
+			boss_name.text = "GUARDIÃO"
+			boss_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			Style.label(boss_name, 34, Style.GOLD)
+			boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			boss_name.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+			boss_name.offset_top = -44
+			boss_name.offset_bottom = -4
 			boss_bar.hide()
 			candidate.health_changed.connect(update_boss_health.bind(candidate))
 			break
@@ -117,6 +127,14 @@ func _ready() -> void:
 			web_safe_area_observer.observe(guide)
 	fade_in()
 	layout()
+func boss_fill() -> StyleBoxFlat:
+	var fill := Style.panel(Color("#e2365a"), Color("#1a1420"), 15)
+	fill.border_color = Color("#ff93a0")
+	fill.set_border_width_all(0)
+	fill.border_width_top = 5
+	fill.set_expand_margin_all(-4)
+	return fill
+
 func _exit_tree() -> void:
 	if web_resize_callback != null:
 		var browser := JavaScriptBridge.get_interface("window")
@@ -141,17 +159,23 @@ func layout() -> void:
 	status_view.layout(unit, pixel)
 	var status := status_view.status
 	var status_scale := status.scale.x
-	var notice_width := minf(safe.size.x - 32.0 * unit, maxf(760.0, 260.0 * pixel))
-	notice.offset_left = -notice_width * .5
-	notice.offset_right = notice_width * .5
-	notice.offset_top = status.position.y + 270.0 * status_scale + 38.0 * pixel if portrait else 24.0 * unit
-	notice.add_theme_font_size_override("font_size", ceili(maxf(38.0, 14.0 * pixel)))
 	var dpi := DisplayServer.screen_get_dpi(DisplayServer.window_get_current_screen())
 	var touch_pixels := 44.0 if OS.has_feature("web") else 9.0 * maxi(dpi, 96) / 25.4
 	pad.minimum_target = ceilf(touch_pixels * pixel)
+	# Notices live between the status panel and the pause button, or below both in portrait.
+	var left := 16.0 * unit if portrait else status.position.x + status.size.x * status_scale + 14.0 * unit
+	var right := safe.size.x - (16.0 * unit if portrait else maxf(64.0 * unit, pad.minimum_target) + 32.0 * unit)
+	notice.position.y = status.position.y + status.size.y * status_scale + 24.0 * pixel if portrait else 18.0 * unit
+	notice.fit((left + right) * .5, right - left, ceili(maxf(30.0 * unit, 14.0 * pixel)))
+	if is_instance_valid(boss_bar):
+		var bar_width := maxf(380.0 * unit, 150.0 * pixel)
+		boss_bar.offset_left = -bar_width * .5
+		boss_bar.offset_right = bar_width * .5
+		boss_bar.offset_top = 62.0 * unit
+		boss_bar.offset_bottom = boss_bar.offset_top + maxf(30.0 * unit, 10.0 * pixel)
 	reserve_button.add_theme_font_size_override("font_size", ceili(maxf(30.0, 12.0 * pixel)))
 	reserve_button.custom_minimum_size = Vector2(pad.minimum_target, maxf(74.0 * unit, pad.minimum_target))
-	reserve_button.position = status.position + Vector2.DOWN * 270.0 * status_scale
+	reserve_button.position = status.position + Vector2.DOWN * (status.size.y + 8.0) * status_scale
 	reserve_button.reset_size()
 	pause_menu.layout(safe, unit, pixel)
 	var pause_diameter := 64.0 * unit * (1.25 if portrait else 1.0)
@@ -184,7 +208,8 @@ func refresh_reserve() -> void:
 	var power := Powers.reserved_power
 	reserve_button.visible = power != &"" and not Game.complete
 	if reserve_button.visible:
-		reserve_button.text = "Reserva · %s" % Powers.DETAILS[power][0]
+		reserve_button.text = Powers.DETAILS[power][0]
+		reserve_button.icon = status_view.POWER_ICONS[Powers.DETAILS[power][2]]
 		reserve_button.reset_size()
 
 func use_reserve() -> void:
@@ -198,21 +223,21 @@ func use_reserve() -> void:
 
 func show_power_notice(power: StringName) -> void:
 	var details: Array = Powers.DETAILS[power]
-	show_notice("%s\n%s" % [details[0], details[1]], 3.0)
+	show_notice("%s\n%s" % [details[0], details[1]], 3.0, status_view.POWER_ICONS[details[2]])
 
 func show_medal(found: int, total: int) -> void:
 	if found == total:
 		player.health.crystal_guard = true
-		show_notice("Todas as medalhas! Vida cheia e Casca de Cristal", 2.8)
+		show_notice("Todas as medalhas!\nVida cheia e Casca de Cristal", 2.8, ICON_MEDAL)
 	else:
-		show_notice("Medalha do Sol · %d/%d" % [found, total], 1.8)
+		show_notice("Medalha do Sol  %d/%d" % [found, total], 1.8, ICON_MEDAL)
 
 func show_coin_reward(healed: bool) -> void:
 	if healed:
-		show_notice("%d moedas · +1 coração" % Game.COINS_PER_REWARD, 1.8)
+		show_notice("%d moedas\nVocê ganhou um coração" % Game.COINS_PER_REWARD, 1.8, ICON_COIN)
 	else:
 		player.health.crystal_guard = true
-		show_notice("%d moedas · Casca de Cristal" % Game.COINS_PER_REWARD, 1.8)
+		show_notice("%d moedas\nVocê ganhou uma Casca de Cristal" % Game.COINS_PER_REWARD, 1.8, ICON_COIN)
 
 func _notification(what: int) -> void:
 	if what not in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT]:
@@ -226,11 +251,11 @@ func show_checkpoint() -> void:
 	var message := "Checkpoint ativado"
 	if not is_nan(delta):
 		if absf(delta) < .05:
-			message = "Checkpoint · empatado"
+			message = "Checkpoint ativado\nEmpatado com o seu recorde"
 		else:
 			var seconds := ("%.1f" % absf(delta)).replace(".", ",")
-			message = "Checkpoint · %s s %s" % [seconds, "à frente" if delta < 0 else "atrás"]
-	show_notice(message, 2.0)
+			message = "Checkpoint ativado\n%s s %s do seu recorde" % [seconds, "à frente" if delta < 0 else "atrás"]
+	show_notice(message, 2.0, ICON_FLAG)
 
 func show_context_hints() -> void:
 	if Game.complete or pause_menu.visible:
@@ -287,21 +312,23 @@ func context_hint(id: StringName, commands: Array = []) -> bool:
 	if commands.is_empty():
 		commands = CONTEXT_HINTS[id]
 	Save.schedule_flush()
-	show_notice(commands[input_kind], 2.6)
+	show_notice(commands[input_kind], 3.2, ICON_HINT, true)
 	hint_commands = commands
 	return true
 
 func show_power_loss(power: StringName) -> void:
-	show_notice("Poder perdido · " + str(Powers.DETAILS[power][0]), 2.0)
+	show_notice("Poder perdido\n" + str(Powers.DETAILS[power][0]), 2.0, status_view.POWER_ICONS[Powers.DETAILS[power][2]])
 
-func show_notice(message: String, seconds: float) -> void:
+func show_notice(message: String, seconds: float, icon: Texture2D, hint := false) -> void:
 	hint_commands = []
+	notice.icon.texture = icon
+	notice.is_hint = hint
 	notice.text = message
-	notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if notice_tween:
 		notice_tween.kill()
 	notice.modulate.a = 1
 	notice.show()
+	notice.appear()
 	notice_tween = create_tween()
 	notice_tween.tween_interval(seconds)
 	notice_tween.tween_property(notice, "modulate:a", 0.0, .3)
@@ -315,19 +342,22 @@ func toggle_pause() -> void:
 		return
 	Audio.play(&"pause")
 	pause_menu.visible = not pause_menu.visible
+	notice.hide()
 	get_tree().paused = pause_menu.visible
 	Audio.paused_mix = pause_menu.visible
 	Save.flush()
-	pause_menu.title.text = Game.level.title
 	reserve_button.visible = not pause_menu.visible and Powers.reserved_power != &""
 	pad.release_all()
 	pad.set_process_input(not pause_menu.visible)
 	pause_menu.update_profile()
-	if pause_menu.visible: pause_menu.resume.grab_focus()
+	if pause_menu.visible:
+		pause_menu.open()
+		pause_menu.resume.grab_focus()
 func finish() -> void:
 	notice.hide()
 	reserve_button.hide()
 	pause_menu.show_result()
+	layout()
 	pad.release_all()
 	pad.set_process_input(false)
 	get_tree().paused = true
@@ -339,7 +369,7 @@ func _input(event: InputEvent) -> void:
 		input_kind = InputKind.KEY
 	elif event is InputEventJoypadButton and event.pressed or event is InputEventJoypadMotion and absf(event.axis_value) > .35:
 		input_kind = InputKind.PAD
-	if notice.visible and not hint_commands.is_empty():
+	if notice.visible and not hint_commands.is_empty() and notice.text != hint_commands[input_kind]:
 		notice.text = hint_commands[input_kind]
 	if event.is_action_pressed("reserve"):
 		use_reserve()

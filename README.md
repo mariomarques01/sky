@@ -63,12 +63,16 @@ Depois do Guardião, atravesse a meta luminosa mais alto para ganhar até nove
 moedas. Os tesouros persistentes rendem uma estrela por terço encontrado.
 O **Mapa das ilhas** abre ao escolher **Jogar** no menu principal e aparece de novo na conclusão da fase. Mostra os caminhos, as estrelas e as ilhas disponíveis. Conclua os Jardins Celestiais para abrir as **Ilhas do Ocaso** pelo mapa ou pelo botão **Próxima fase**. O Ocaso tem sete checkpoints, uma subida de parede, o caminho do Botão do Sol, a corrida da avalanche, a sequência de canhões, um slime que foge e volta ao seu ponto de origem, as cenouras de Salto Dourado e Orelhas Planadoras e um Guardião que começa pela investida. Pisões consecutivos antes de pousar rendem moedas crescentes, até cinco por inimigo.
 
-O menu de pausa permite reduzir o tremor da câmera. Os passos de grama, pedra
+O menu de pausa permite escolher o som (tudo, só efeitos ou desligado), sair para o mapa e reduzir o tremor da câmera. Os passos de grama, pedra
 e madeira usam sons gerados por `procedural/bake_score.py`.
 
 ## Dicas e regras de combate
 
 As dicas contextuais de rolo, parede, borda, cipó, impacto vertical e planeio aparecem na primeira oportunidade de cada ilha. O texto acompanha o uso de toque, teclado ou controle.
+
+Pule em direção a uma quina para o coelho se segurar. Mantendo o direcional, ele sobe sozinho e continua a corrida. Uma borda pouco acima dos pés é vencida sem parar, e a quina de um bloco no alto desvia o pulo em vez de interrompê-lo.
+
+Inimigos percebem o coelho a cerca de 5 m: mostram um "!", correm atrás e agacham antes de dar o bote. Voadores mergulham. Depois do bote eles ficam parados por um instante, a melhor hora para atacar. O pisão vence o bote. Eles não saltam para fora da plataforma.
 
 O rolo dura 1,95 s e recarrega em 0,45 s. Rastejantes e voadores ao alcance podem ser derrotados com rolo ou pisão. Espinhos e Cascos de Pedra exigem impacto vertical. O Guardião mantém três pontos de vida, com cores e poses de antecipação próprias para salto, investida e ondas.
 
@@ -129,12 +133,15 @@ Abra [Skybound no GitHub Pages](https://mariomarques01.github.io/sky/) em um nav
 
 Na primeira abertura, aguarde o navegador preparar o cache offline depois que o jogo carregar. O pacote guarda as duas ilhas para que o mapa funcione também sem internet. Com internet, ele verifica atualizações ao voltar para a tela, ao reconectar e a cada minuto. Quando o download da versão nova termina, o jogo recarrega automaticamente.
 
+São dois pacotes de cerca de 16 MB: um com texturas para computador e outro para celular. O navegador baixa só o que a placa de vídeo dele usa.
+
 O workflow de Pages exporta a cena principal com o Godot 4.7.2 a cada push para main. Para reproduzir a publicação localmente, instale os templates dessa versão e execute os comandos abaixo. Acesse http://localhost:8000.
 
 ```sh
 godot --headless --editor --import
 mkdir -p build/web
 godot --headless --export-release Web build/web/index.html
+godot --headless --export-pack "Web Celular" build/web/index.mobile.pck
 python3 web/package_pwa.py build/web "$(git rev-parse HEAD)"
 python3 -m http.server 8000 --directory build/web
 ```

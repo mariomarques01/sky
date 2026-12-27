@@ -1,6 +1,8 @@
 extends Control
 
-const FONT := preload("res://ui/fonts/hud.ttf")
+const FONT := preload("res://ui/fonts/title.ttf")
+const STAR_FULL := preload("res://ui/hud_art/star_full.svg")
+const STAR_EMPTY := preload("res://ui/hud_art/star_empty.svg")
 const GOLD := Color("#ffd588")
 const LANDSCAPE := preload("res://ui/title/island_landscape.webp")
 const ART_SIZE := Vector2(1280, 720)
@@ -150,8 +152,10 @@ func draw_medallion(index: int) -> void:
 		return
 	var stars := clampi(int(Save.data.get_value(entry[1], "estrelas", 0)), 0, 3)
 	for star in 3:
-		var position := center + Vector2((star - 1) * 31, 71)
-		draw_centered("★" if star < stars else "☆", position, 33, GOLD_LIGHT)
+		var position := center + Vector2((star - 1) * 36, 72)
+		var side := 40.0
+		draw_texture_rect(STAR_FULL if star < stars else STAR_EMPTY,
+			Rect2(position - Vector2(side * .5, side * .75), Vector2.ONE * side), false)
 	if current:
 		draw_plaque(Rect2(center + Vector2(-68, 84), Vector2(136, 30)),
 			"ILHA ATUAL", 16, BURGUNDY, GOLD_LIGHT)

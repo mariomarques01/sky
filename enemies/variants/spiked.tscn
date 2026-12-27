@@ -5,6 +5,10 @@
 [node name="Spiked" instance=ExtResource("base")]
 script = ExtResource("script")
 roll_vulnerable = false
+pounce_range = 2.5
+pounce_height = 0.3
+pounce_windup = 0.48
+pounce_rest = 0.95
 spore_tint = Color(0.90, 0.70, 1, 1)
 blink_eye = Vector4(0.244, -0.061, 0.151, 0.14)
 blink_color = Color(0.63, 0.06, 0.74, 1)

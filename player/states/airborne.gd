@@ -3,7 +3,6 @@ extends RefCounted
 const AirMotion = preload("res://player/states/air_motion.gd")
 
 const Grounded = preload("res://player/states/grounded.gd")
-const Traversal = preload("res://player/states/traversal.gd")
 
 static func try_jump(player: CharacterBody3D, axis: float, wants_crouch: bool) -> void:
 	Grounded.update_stance(player, false)
@@ -120,8 +119,6 @@ static func handle_wall(player: CharacterBody3D, pre_velocity: Vector3, grounded
 		if not grounded_before and pre_velocity.x * normal.x < 0.0 and player.velocity.x * normal.x > 0.0:
 			player.velocity.x = 0.0
 		if incoming < 3.3 and not (grip_wall and holding_wall):
-			return
-		if holding_wall and Traversal.try_ledge(player, normal):
 			return
 		for index in player.get_slide_collision_count():
 			var contact := player.get_slide_collision(index)

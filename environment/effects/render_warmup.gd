@@ -14,11 +14,10 @@ static func stage(source: Node3D, resource_key: Resource) -> void:
 
 func _init() -> void:
 	size = Vector2i(128, 128)
-	own_world_3d = true
+	world_3d = World3D.new()
 	render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	add_child(camera)
-	add_child(DirectionalLight3D.new())
 
 func _stage(source: Node3D, resource_key: Resource) -> void:
 	if staged_resources.has(resource_key):
@@ -31,8 +30,22 @@ func _stage(source: Node3D, resource_key: Resource) -> void:
 	camera.size = 4.0 * staged_resources.size()
 	camera.position = Vector3(visual.position.x * .5, .5, 6)
 
+## Copies the light and sky of the level. Other settings would compile unused shaders.
+func _match_level() -> void:
+	var level := get_tree().current_scene
+	var sun: DirectionalLight3D
+	if level:
+		for surroundings: WorldEnvironment in level.find_children("*", "WorldEnvironment", true, false):
+			world_3d.environment = surroundings.environment
+		var lights := level.find_children("*", "DirectionalLight3D", true, false)
+		if not lights.is_empty():
+			sun = lights[0].duplicate(0)
+	add_child(sun if sun else DirectionalLight3D.new())
+	scaling_3d_scale = get_tree().root.scaling_3d_scale
+
 func _ready() -> void:
 	pending = null
+	_match_level()
 	for particles: CPUParticles3D in find_children("*", "CPUParticles3D", true, false):
 		particles.restart()
 	for frame in 3:

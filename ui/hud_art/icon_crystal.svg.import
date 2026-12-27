@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dxlg2lbrhs6i0"
-path="res://.godot/imported/loading.png-2540c145f3e35c66f3dcdccafee7553e.ctex"
+uid="uid://d2rkoktsxpper"
+path="res://.godot/imported/icon_crystal.svg-55d4f8b6b3839eaa4c93f03c5a38aff3.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://ui/title/loading.png"
-dest_files=["res://.godot/imported/loading.png-2540c145f3e35c66f3dcdccafee7553e.ctex"]
+source_file="res://ui/hud_art/icon_crystal.svg"
+dest_files=["res://.godot/imported/icon_crystal.svg-55d4f8b6b3839eaa4c93f03c5a38aff3.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
@@ -38,3 +38,6 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
+svg/scale=2.0
+editor/scale_with_editor_scale=false
+editor/convert_colors_with_editor_theme=false

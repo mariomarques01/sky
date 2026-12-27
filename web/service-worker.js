@@ -1,5 +1,7 @@
 const VERSION = /* BUILD_VERSION */ null;
 const PRECACHE = /* PRECACHE_FILES */ [];
+// The page names the only pack this device needs, so the other is never downloaded.
+const PACK = new URL(self.location.href).searchParams.get("pack");
 const scope = new URL(self.registration.scope);
 const cachePrefix = `skybound:${scope.pathname}:`;
 const cacheName = cachePrefix + VERSION;
@@ -9,7 +11,8 @@ self.addEventListener("install", (event) => {
     event.waitUntil((async () => {
         const cache = await caches.open(cacheName);
         // Activate only after the entire playable release is available.
-        await cache.addAll(PRECACHE.map((path) => new URL(path, scope).href));
+        const wanted = PRECACHE.filter((path) => !path.endsWith(".pck.gz") || path.endsWith(`/${PACK}.gz`));
+        await cache.addAll(wanted.map((path) => new URL(path, scope).href));
         await self.skipWaiting();
     })());
 });

@@ -20,17 +20,20 @@ def package(output: Path, version: str) -> None:
     shell = shell_path.read_text(encoding="utf-8")
     if '<meta name="skybound-version"' in shell:
         raise ValueError("Exporte o jogo no Godot antes de empacotar uma nova versão.")
-    for filename in ("index.js", "index.wasm", "index.pck"):
+    for filename in ("index.js", "index.wasm", "index.pck", "index.mobile.pck"):
         if (output / filename).stat().st_size == 0:
             raise ValueError(f"Exportação vazia: {filename}")
 
     release = output / "releases" / version
     release.mkdir(parents=True, exist_ok=True)
     for artifact in sorted(output.glob("index.*")):
-        if artifact.name == "index.pck":
+        if artifact.name == "index.png":
+            # The shell shows a much lighter copy of this splash.
+            artifact.unlink()
+        elif artifact.suffix == ".pck":
             # Pages can serve the compressed pack without content-encoding configuration.
-            with artifact.open("rb") as raw, (release / "index.pck.gz").open("wb") as output_file:
-                with gzip.GzipFile(filename="", mode="wb", fileobj=output_file, compresslevel=5, mtime=0) as packed:
+            with artifact.open("rb") as raw, (release / f"{artifact.name}.gz").open("wb") as output_file:
+                with gzip.GzipFile(filename="", mode="wb", fileobj=output_file, compresslevel=9, mtime=0) as packed:
                     shutil.copyfileobj(raw, packed)
             artifact.unlink()
         elif artifact != shell_path and artifact.is_file():
@@ -75,7 +78,8 @@ def package(output: Path, version: str) -> None:
         shell,
         count=1,
     )
-    if loading_count != 1:
+    shell, splash_count = re.subn(r'(<img id="status-splash"[^>]*\bsrc=")index\.png"', r'\1loading.webp"', shell)
+    if loading_count != 1 or splash_count != 1:
         raise ValueError("Tela de carregamento do Godot ausente.")
     shell = shell.replace("<body>", '<body><div id="skybound-safe-area" aria-hidden="true"></div>', 1)
     start = "engine.startGame({"
@@ -90,6 +94,7 @@ def package(output: Path, version: str) -> None:
 
     shutil.copyfile(SOURCE / "pack-loader.js", release / "pack-loader.js")
     shutil.copyfile(SOURCE / "loading.css", release / "loading.css")
+    shutil.copyfile(SOURCE / "loading.webp", release / "loading.webp")
 
     manifest = {
         "id": "./",

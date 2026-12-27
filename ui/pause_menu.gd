@@ -3,22 +3,17 @@ extends ColorRect
 const IslandMap = preload("res://ui/island_map.gd")
 const Style = preload("res://ui/hud_style.gd")
 
-const CONTROLS := """Mover · Direcional / A, D ou ← →
-Pular · Pulo / Espaço ou W
-Repita Pulo no ar. O Salto Dourado dá o terceiro.
-Rolar · Rolo / X
-Agachar ou deslizar ao correr · Direcional para baixo / S ou ↓
-Parede · Encoste no ar e aperte Pulo
-Canhão · Aperte Pulo para disparar
-Lanterna · Bata a cabeça por baixo para tirar moedas
-Botão do Sol · Pise para revelar o caminho por alguns segundos
-Toca · Agache sobre a entrada
-Cenoura-Cometa · Derrote inimigos só de encostar por 9 segundos
-30 moedas · Um coração, ou uma Casca de Cristal com a vida cheia
-Cipó · Segure ↑ no ar para agarrar e aperte Pulo para soltar
-Impacto vertical · No ar, direcional para baixo / S ou ↓
-Reserva · Toque no item / R
-Agache ao pegar uma cenoura para guardá-la."""
+const ResultCard = preload("res://ui/result_card.gd")
+const ControlsGuide = preload("res://ui/controls_guide.gd")
+const ICONS := {
+	"clock": preload("res://ui/hud_art/icon_clock.svg"),
+	"coin": preload("res://ui/hud_art/icon_coin.svg"),
+	"crystal": preload("res://ui/hud_art/icon_crystal.svg"),
+	"chest": preload("res://ui/hud_art/icon_chest.svg"),
+	"carrot": preload("res://ui/hud_art/icon_carrot.svg"),
+	"medal": preload("res://ui/hud_art/icon_medal.svg"),
+	"flag": preload("res://ui/hud_art/icon_flag.svg"),
+}
 
 var title := Label.new()
 var resume := Button.new()
@@ -32,11 +27,16 @@ var side_button := Button.new()
 var size_index := 1
 var opacity_index := 3
 var menu_buttons: Array[Button] = []
-var result := Label.new()
+var result := ResultCard.new()
+var card := PanelContainer.new()
+var options := GridContainer.new()
+var heading := Label.new()
+var open_map := Button.new()
+var sound_button := Button.new()
 var restart := Button.new()
 var next_level := Button.new()
 var island_map := IslandMap.new()
-var help := Label.new()
+var help := ControlsGuide.new()
 var help_button := Button.new()
 var stack := VBoxContainer.new()
 var power_menu := Label.new()
@@ -49,7 +49,7 @@ func setup(level_world: Node, touch_pad: Control, status_panel: Control, on_resu
 	pad = touch_pad
 	status_view = status_panel
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	color = Color("#14151edc")
+	color = Color("#0e1220b8")
 	var center := CenterContainer.new()
 	var scroll := ScrollContainer.new()
 	add_child(scroll)
@@ -59,63 +59,75 @@ func setup(level_world: Node, touch_pad: Control, status_panel: Control, on_resu
 	scroll.add_child(center)
 	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	center.add_child(stack)
-	stack.custom_minimum_size.x = 520
-	stack.add_theme_constant_override("separation",18)
+	var air := MarginContainer.new()
+	for side in ["margin_top", "margin_bottom"]:
+		air.add_theme_constant_override(side, 12)
+	center.add_child(air)
+	air.add_child(card)
+	card.add_theme_stylebox_override("panel", Style.card(34, Vector2(28, 16)))
+	card.add_child(stack)
+	stack.add_theme_constant_override("separation", 9)
+	stack.add_child(heading)
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Style.label(heading, 24, Style.CREAM, false)
 	stack.add_child(title)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	Style.label(title,52,Color("#ffe4a7"))
+	Style.label(title, 52, Style.GOLD)
 	stack.add_child(resume)
-	Style.button(resume,"Continuar",on_resume)
-	stack.add_child(profile)
-	Style.button(profile,"",cycle_profile)
-	stack.add_child(shake_button)
-	Style.button(shake_button, "", toggle_camera_shake)
+	Style.button(resume, "Continuar", on_resume, true)
+	stack.add_child(options)
+	options.add_theme_constant_override("h_separation", 12)
+	options.add_theme_constant_override("v_separation", 9)
+	add_option(restart, "Reiniciar fase", Scenes.restart)
+	add_option(open_map, "Sair para o mapa", Scenes.open_map)
+	add_option(help_button, "Como jogar", show_help)
+	add_option(sound_button, "", cycle_sound)
+	update_sound_button()
+	add_option(profile, "", cycle_profile)
+	add_option(size_button, "", change_size)
+	add_option(opacity_button, "", change_opacity)
+	add_option(side_button, "", change_side)
+	add_option(shake_button, "", toggle_camera_shake)
 	update_shake_button()
-	stack.add_child(size_button)
-	Style.button(size_button, "", change_size)
-	stack.add_child(opacity_button)
-	Style.button(opacity_button, "", change_opacity)
-	stack.add_child(side_button)
-	Style.button(side_button, "", change_side)
 	size_index = clampi(int(Save.data.get_value("toque", "tamanho", 1)), 0, SIZES.size()-1)
 	opacity_index = clampi(int(Save.data.get_value("toque", "opacidade", 3)), 0, OPACITIES.size()-1)
 	pad.left_handed = bool(Save.data.get_value("toque", "canhoto", false))
 	apply_touch_settings()
-	stack.add_child(help_button)
-	Style.button(help_button, "Como jogar", show_help)
 	stack.add_child(help)
-	Style.label(help, 26, Color.WHITE)
-	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	help.text = CONTROLS
 	help.hide()
 	stack.add_child(power_menu)
-	Style.label(power_menu, 27, Color("#ffe5a2"))
+	Style.label(power_menu, 27, Style.CREAM, false)
 	power_menu.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	power_menu.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	stack.add_child(result)
-	Style.label(result, 36, Color.WHITE)
-	result.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	result.hide()
-	stack.add_child(restart)
-	Style.button(restart,"Reiniciar fase",Scenes.restart)
 	stack.add_child(island_map)
 	island_map.hide()
 	stack.add_child(next_level)
-	Style.button(next_level, "Próxima fase", Scenes.advance)
+	Style.button(next_level, "Próxima fase", Scenes.advance, true)
+	stack.move_child(next_level, island_map.get_index())
 	next_level.hide()
-	menu_buttons = [resume, profile, shake_button, size_button, opacity_button, side_button, restart, next_level, help_button]
+	menu_buttons = [resume, profile, shake_button, size_button, opacity_button, side_button, restart, open_map, sound_button, next_level, help_button]
 	hide()
 
+func add_option(button: Button, caption: String, callback: Callable) -> void:
+	options.add_child(button)
+	Style.button(button, caption, callback)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
 func layout(safe: Control, unit: float, pixel: float) -> void:
-	stack.custom_minimum_size.x = minf(maxf(520.0, 255.0 * pixel), maxf(safe.size.x - 32.0, 0.0))
-	title.add_theme_font_size_override("font_size", ceili(maxf(52.0, 17.0 * pixel)))
-	help.add_theme_font_size_override("font_size", ceili(maxf(26.0, 12.0 * pixel)))
-	power_menu.add_theme_font_size_override("font_size", ceili(maxf(27.0, 12.0 * pixel)))
-	result.add_theme_font_size_override("font_size", ceili(maxf(36.0, 13.0 * pixel)))
+	var portrait := safe.size.x < safe.size.y
+	var body := ceili(maxf(22.0 * unit, 12.0 * pixel))
+	stack.custom_minimum_size.x = maxf(0.0, minf(maxf(900.0 * unit, 330.0 * pixel), safe.size.x - 100.0))
+	options.columns = 1 if portrait or Game.complete else 2
+	heading.add_theme_font_size_override("font_size", body)
+	title.add_theme_font_size_override("font_size", ceili(maxf(40.0 * unit, 18.0 * pixel)))
+	help.fit(body, 1 if portrait else 2)
+	power_menu.add_theme_font_size_override("font_size", body)
+	result.fit(body, 1 if portrait else 2)
 	for item in menu_buttons:
-		item.add_theme_font_size_override("font_size", ceili(maxf(32.0, 13.0 * pixel)))
-		item.custom_minimum_size.y = maxf(74.0, pad.minimum_target)
+		item.add_theme_font_size_override("font_size", ceili(maxf(28.0 * unit, 14.0 * pixel)))
+		item.custom_minimum_size.y = maxf(56.0 * unit, pad.minimum_target)
 
 func change_size() -> void:
 	size_index = (size_index + 1) % SIZES.size()
@@ -148,6 +160,14 @@ func cycle_profile() -> void:
 	update_profile()
 func update_profile() -> void:
 	profile.text = "Gráficos · "+str(["Baixo","Médio","Alto"][int(world.get("quality"))])
+func cycle_sound() -> void:
+	Save.write("audio", "som", (Audio.sound_setting() + 1) % Audio.SOUND_NAMES.size())
+	Audio.apply_sound_setting()
+	update_sound_button()
+
+func update_sound_button() -> void:
+	sound_button.text = "Som · %s" % Audio.SOUND_NAMES[Audio.sound_setting()]
+
 func toggle_camera_shake() -> void:
 	var reduced := not bool(Save.data.get_value("video", "tremor_reduzido", false))
 	Save.write("video", "tremor_reduzido", reduced)
@@ -160,29 +180,57 @@ func update_shake_button() -> void:
 	shake_button.text = "Tremor de câmera · %s" % ("Reduzido" if Save.data.get_value("video", "tremor_reduzido", false) else "Normal")
 
 func set_pause_options(enabled: bool) -> void:
-	for item in [resume, profile, shake_button, size_button, opacity_button, side_button, restart]:
-		item.visible = enabled
+	for item in options.get_children():
+		item.visible = enabled or item == help_button
+	options.columns = 1 if not enabled or size.x < size.y else 2
+	resume.visible = enabled
 	power_menu.visible = enabled and status_view.power_icons.get_child_count() > 0
 
 func show_help() -> void:
 	help.visible = not help.visible
 	set_pause_options(not help.visible)
+	stack.move_child(options, help.get_index() if help.visible else resume.get_index() + 1)
+	heading.text = Game.level.title if help.visible else "Jogo pausado"
 	title.text = "Como jogar" if help.visible else Game.level.title
 	help_button.text = "Voltar" if help.visible else "Como jogar"
 	help_button.grab_focus()
 
+## Called each time the pause opens: the card drops in with the island's name.
+func open() -> void:
+	heading.text = "Jogo pausado"
+	title.text = Game.level.title
+	drop_in()
+
+func drop_in() -> void:
+	card.pivot_offset = card.size * .5
+	card.scale = Vector2.ONE * .92
+	modulate.a = 0.0
+	var tween := create_tween().set_parallel().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tween.tween_property(card, "scale", Vector2.ONE, .2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(self, "modulate:a", 1.0, .12)
+
 func show_result() -> void:
+	heading.text = Game.level.title
 	title.text = Game.level.completion_title
-	for item in [resume, profile, shake_button, size_button, opacity_button, side_button, power_menu, help_button, help]:
+	for item in [resume, profile, shake_button, size_button, opacity_button, side_button, power_menu, help_button, open_map, sound_button, help]:
 		item.hide()
+	stack.move_child(options, next_level.get_index() + 1)
+	restart.text = "Jogar de novo"
+	options.columns = 1
 	var seconds := floori(Game.run_time)
-	result.text = "Tempo · %02d:%02d\nMoedas · %d\nRecorde de cristais dourados · %d\nTesouros · %s\nCenouras %s" % [
-		seconds / 60, seconds % 60, Game.counts[1], Save.data.get_value(Game.level.save_section, "recorde", 0), Game.treasure_progress(), Powers.carrot_progress()]
-	result.text += "\nEstrelas · %s" % Game.treasure_rating()
+	var rows := [
+		[ICONS.clock, "Tempo", "%02d:%02d" % [seconds / 60, seconds % 60]],
+		[ICONS.coin, "Moedas", str(Game.counts[1])],
+		[ICONS.chest, "Tesouros", Game.treasure_progress()],
+		[ICONS.carrot, "Cenouras", Powers.carrot_progress()],
+		[ICONS.crystal, "Recorde de cristais", str(Save.data.get_value(Game.level.save_section, "recorde", 0))],
+	]
 	if Game.medal_total > 0:
-		result.text += "\nMedalhas do Sol · %s" % Game.medal_progress()
+		rows.append([ICONS.medal, "Medalhas do Sol", Game.medal_progress()])
 	if Game.goal_bonus > 0:
-		result.text += "\nBônus de altura · +%d moedas" % Game.goal_bonus
+		rows.append([ICONS.flag, "Bônus de altura", "+%d moedas" % Game.goal_bonus])
+	result.show_rows(rows, Game.treasure_stars())
+	drop_in()
 	result.show()
 	show()
 	update_profile()

@@ -1,7 +1,7 @@
 extends Control
 
 const MENU := "res://ui/title/title_screen.tscn"
-const ART := "res://ui/title/loading.png"
+const ART := "res://ui/title/loading_screen.webp"
 const BACKGROUND := Color("#21132a")
 
 var frame := Rect2()
