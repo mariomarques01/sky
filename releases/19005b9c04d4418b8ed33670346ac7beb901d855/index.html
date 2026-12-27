@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 	<head>
-        <base href="./releases/e014926c37a1dbbf362268ad3cefacaedb4707d2/">
-        <meta name="skybound-version" content="e014926c37a1dbbf362268ad3cefacaedb4707d2">
+        <base href="./releases/19005b9c04d4418b8ed33670346ac7beb901d855/">
+        <meta name="skybound-version" content="19005b9c04d4418b8ed33670346ac7beb901d855">
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
         <meta name="theme-color" content="#142536">
         <meta name="apple-mobile-web-app-capable" content="yes">
@@ -12,7 +12,7 @@
         <link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
         <script src="pwa-client.js" defer></script>
         <style>
-            html, body { position: fixed; inset: 0; width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none; }
+            html, body { position: fixed; inset: 0; width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none; background: #142536; }
             #canvas { position: fixed; inset: 0; width: 100%; height: 100%; height: 100dvh; }
             #canvas.skybound-rotated { transform-origin: top left; transform: translateX(100vw) rotate(90deg); }
             #skybound-safe-area {
@@ -128,13 +128,13 @@ body {
 		</noscript>
 
 		<div id="status">
-			<div class="skybound-loading"><img id="status-splash" class="show-image--true fullsize--true use-filter--true" src="index.png" alt=""><div class="skybound-loading-track"><progress id="status-progress" aria-label="Carregando Skybound"></progress></div></div>
+			<div class="skybound-loading"><img id="status-splash" class="show-image--true fullsize--true use-filter--true" src="loading.webp" alt=""><div class="skybound-loading-track"><progress id="status-progress" aria-label="Carregando Skybound"></progress></div></div>
 			<div id="status-notice"></div>
 		</div>
 
 		<script src="index.js"></script><script src="pack-loader.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":84681492,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":22779620,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 

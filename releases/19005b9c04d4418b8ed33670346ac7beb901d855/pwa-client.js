@@ -18,7 +18,7 @@
     });
     serviceWorker.addEventListener("controllerchange", requestVersion);
 
-    const workerUrl = new URL("../../service-worker.js", document.baseURI);
+    const workerUrl = new URL(`../../service-worker.js?pack=${skyboundPack}`, document.baseURI);
     window.addEventListener("skybound-started", () => {
         serviceWorker.register(workerUrl, { updateViaCache: "none" }).then((registration) => {
             function checkForUpdate() {

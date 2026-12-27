@@ -3,9 +3,31 @@ const skyboundMobile = navigator.maxTouchPoints > 0 ||
     /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 document.documentElement.classList.toggle("skybound-mobile", skyboundMobile);
 
+// Each pack carries the textures of a single GPU family, which halves the download.
+const skyboundPack = (() => {
+    const context = document.createElement("canvas").getContext("webgl2");
+    const desktop = Boolean(context?.getExtension("WEBGL_compressed_texture_s3tc"));
+    const mobile = Boolean(context?.getExtension("WEBGL_compressed_texture_etc"));
+    context?.getExtension("WEBGL_lose_context")?.loseContext();
+    // Without either format Godot decompresses the desktop textures by itself.
+    return mobile && (skyboundMobile || !desktop) ? "index.mobile.pck" : "index.pck";
+})();
+
+// Installed on an iPhone, the page can end one status bar short of the screen.
+// The canvas then runs past the reported height, so no empty strip is left.
+function screenHeight() {
+    const { innerWidth, innerHeight, screen } = window;
+    const installed = navigator.standalone === true;
+    const longest = Math.max(screen.width, screen.height);
+    const missing = longest - innerHeight;
+    return installed && innerHeight > innerWidth && missing > 0 && missing <= 120 ? longest : innerHeight;
+}
+
 function setupMobileLandscape(canvas) {
     function resize() {
-        const { innerWidth, innerHeight, devicePixelRatio } = window;
+        const { innerWidth, devicePixelRatio } = window;
+        const innerHeight = screenHeight();
+        document.documentElement.style.height = `${innerHeight}px`;
         const rotated = innerHeight > innerWidth;
         const width = rotated ? innerHeight : innerWidth;
         const height = rotated ? innerWidth : innerHeight;
@@ -58,7 +80,7 @@ async function startSkybound(engine, config, progress) {
     if (typeof DecompressionStream !== "function") {
         throw new Error("Atualize o navegador para abrir esta versão do Skybound.");
     }
-    const pack = "index.pck";
+    const pack = skyboundPack;
     const init = engine.init(config.executable);
     const preload = (async () => {
         const response = await fetch(`${pack}.gz`);
